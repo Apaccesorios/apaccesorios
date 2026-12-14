@@ -147,6 +147,97 @@
       cursor: not-allowed;
     }
 
+    /* MÓDULO DE PEDIDOS DEL ADMINISTRADOR */
+    #ordersSection {
+      margin-top: 25px;
+    }
+
+    .orders-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .orders-toolbar select {
+      width: 100%;
+      min-height: 46px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    #ordersMessage {
+      margin: 12px 0;
+      overflow-wrap: anywhere;
+    }
+
+    #ordersList {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .order-card {
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+      min-width: 0;
+    }
+
+    .order-card h3 {
+      margin: 0 0 8px;
+      color: var(--gold2);
+      overflow-wrap: anywhere;
+    }
+
+    .order-card p {
+      margin: 6px 0;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .order-card select {
+      width: 100%;
+      min-height: 42px;
+      margin-top: 10px;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .order-products {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 9px;
+      background: var(--bg);
+    }
+
+    .order-products p {
+      margin: 5px 0;
+    }
+
+    .order-total {
+      margin-top: 12px !important;
+      color: var(--gold2);
+      font-size: 17px !important;
+      font-weight: 800;
+    }
+
+    .order-empty {
+      padding: 25px 15px;
+      text-align: center;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      color: var(--text);
+    }
+
     /* ÁREA DE CLIENTES */
     #customerSection {
       padding-bottom: 25px;
@@ -262,6 +353,15 @@
         flex-direction: row;
         justify-content: space-between;
         align-items: center;
+      }
+
+      .orders-toolbar {
+        flex-direction: row;
+        align-items: center;
+      }
+
+      .orders-toolbar select {
+        max-width: 260px;
       }
     }
   </style>
@@ -397,6 +497,7 @@
         </article>
       </section>
 
+      <!-- INVENTARIO -->
       <section class="section">
         <div class="section-heading">
           <h2>Inventario</h2>
@@ -452,6 +553,7 @@
         </form>
       </section>
 
+      <!-- PRODUCTOS REGISTRADOS -->
       <section class="section">
         <div class="section-heading">
           <h2>Productos registrados</h2>
@@ -465,110 +567,7 @@
         </div>
       </section>
 
-    </section>
-
-    /* MÓDULO DE PEDIDOS DEL ADMINISTRADOR */
-#ordersSection {
-  margin-top: 25px;
-}
-
-.orders-toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 15px;
-}
-
-.orders-toolbar select {
-  width: 100%;
-  min-height: 46px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 14px;
-}
-
-#ordersMessage {
-  margin: 12px 0;
-  overflow-wrap: anywhere;
-}
-
-#ordersList {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-
-.order-card {
-  padding: 15px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  min-width: 0;
-}
-
-.order-card h3 {
-  margin: 0 0 8px;
-  color: var(--gold2);
-  overflow-wrap: anywhere;
-}
-
-.order-card p {
-  margin: 6px 0;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-
-.order-card select {
-  width: 100%;
-  min-height: 42px;
-  margin-top: 10px;
-  padding: 9px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--bg);
-  color: var(--text);
-}
-
-.order-products {
-  margin-top: 12px;
-  padding: 10px;
-  border-radius: 9px;
-  background: var(--bg);
-}
-
-.order-products p {
-  margin: 5px 0;
-}
-
-.order-total {
-  margin-top: 12px !important;
-  color: var(--gold2);
-  font-size: 17px !important;
-  font-weight: 800;
-}
-
-.order-empty {
-  padding: 25px 15px;
-  text-align: center;
-  border: 1px dashed var(--line);
-  border-radius: 12px;
-  color: var(--text);
-}
-
-@media (min-width: 650px) {
-  .orders-toolbar {
-    flex-direction: row;
-    align-items: center;
-  }
-
-  .orders-toolbar select {
-    max-width: 260px;
-  }
-}
-          <!-- MÓDULO DE PEDIDOS -->
+      <!-- MÓDULO DE PEDIDOS -->
       <section class="section" id="ordersSection">
 
         <div class="section-heading">
@@ -609,7 +608,10 @@
 
       </section>
       <!-- FIN DEL MÓDULO DE PEDIDOS -->
-    
+
+    </section>
+    <!-- FIN DEL PANEL ADMINISTRATIVO -->
+
     <!-- ÁREA DEL CLIENTE -->
     <section id="customerSection" class="section" hidden>
 
@@ -656,6 +658,7 @@
 
     </section>
 
+    <!-- MENSAJES DEL SISTEMA -->
     <section class="notice" id="notice" aria-live="polite">
       <strong>AP ACCESORIOS</strong>
       <p id="systemMessage">Preparando aplicación...</p>
