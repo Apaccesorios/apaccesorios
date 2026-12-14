@@ -12,8 +12,6 @@
   <title>AP ACCESORIOS</title>
 
   <style>
-    /* Formulario organizado en una sola columna */
-
     #productForm {
       display: flex;
       flex-direction: column;
@@ -26,7 +24,8 @@
       color: var(--gold2);
     }
 
-    #productForm label {
+    #productForm label,
+    #registerForm label {
       display: block;
       width: 100%;
       margin-top: 8px;
@@ -36,7 +35,8 @@
     }
 
     #productForm input:not([type="hidden"]),
-    #productForm textarea {
+    #productForm textarea,
+    #registerForm input {
       display: block;
       width: 100%;
       min-height: 46px;
@@ -56,7 +56,8 @@
     }
 
     #productForm input:focus,
-    #productForm textarea:focus {
+    #productForm textarea:focus,
+    #registerForm input:focus {
       border-color: var(--gold);
     }
 
@@ -88,7 +89,8 @@
       margin-top: 15px;
     }
 
-    #productForm button {
+    #productForm button,
+    #registerForm button {
       width: 100%;
       min-height: 48px;
       border-radius: 10px;
@@ -96,10 +98,30 @@
       font-weight: 700;
     }
 
-    #productMessage {
+    #productMessage,
+    #registerMessage {
       min-height: 18px;
       margin: 5px 0 0;
       overflow-wrap: anywhere;
+    }
+
+    #registerForm {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .auth-switch {
+      display: block;
+      width: 100%;
+      margin-top: 15px;
+      padding: 12px;
+      text-align: center;
+      background: transparent;
+      color: var(--gold2);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      font-weight: 700;
     }
 
     .primary-btn {
@@ -135,7 +157,7 @@
       <div class="logo"><span>A</span><b>P</b></div>
       <div>
         <strong>AP <em>ACCESORIOS</em></strong>
-        <small>Administración del negocio</small>
+        <small>Tu tienda de confianza</small>
       </div>
     </div>
     <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema">◐</button>
@@ -143,12 +165,13 @@
 
   <main>
 
+    <!-- INICIO DE SESIÓN -->
     <section id="loginSection" class="section">
       <div class="welcome">
         <div>
           <p class="eyebrow">BIENVENIDO</p>
           <h1>Iniciar sesión</h1>
-          <p class="muted">Ingresa a tu cuenta administrativa.</p>
+          <p class="muted">Ingresa a tu cuenta de AP ACCESORIOS.</p>
         </div>
       </div>
 
@@ -165,8 +188,75 @@
         <button type="submit" class="primary-btn">Ingresar</button>
         <p id="loginMessage" class="muted" aria-live="polite"></p>
       </form>
+
+      <button type="button" id="showRegisterBtn" class="auth-switch">
+        Crear una cuenta nueva
+      </button>
     </section>
 
+    <!-- REGISTRO DE CLIENTES -->
+    <section id="registerSection" class="section" hidden>
+      <div class="welcome">
+        <div>
+          <p class="eyebrow">ÚNETE A NOSOTROS</p>
+          <h1>Crear cuenta</h1>
+          <p class="muted">Registra tus datos para comprar en AP ACCESORIOS.</p>
+        </div>
+      </div>
+
+      <form id="registerForm" class="metric">
+
+        <label for="registerName">Nombre completo</label>
+        <input id="registerName" type="text"
+          placeholder="Escribe tu nombre completo"
+          autocomplete="name" required>
+
+        <label for="registerCedula">Número de cédula</label>
+        <input id="registerCedula" type="text"
+          placeholder="Tu número de cédula"
+          inputmode="numeric" required>
+
+        <label for="registerPhone">Número de celular</label>
+        <input id="registerPhone" type="tel"
+          placeholder="Tu número de celular"
+          autocomplete="tel" required>
+
+        <label for="registerEmail">Correo electrónico</label>
+        <input id="registerEmail" type="email"
+          placeholder="Tu correo electrónico"
+          autocomplete="email" required>
+
+        <label for="registerPassword">Crear contraseña</label>
+        <input id="registerPassword" type="password"
+          placeholder="Mínimo 6 caracteres"
+          autocomplete="new-password" minlength="6" required>
+
+        <label for="registerAddress">Dirección</label>
+        <input id="registerAddress" type="text"
+          placeholder="Dirección de residencia"
+          autocomplete="street-address" required>
+
+        <label for="registerBarrio">Barrio</label>
+        <input id="registerBarrio" type="text"
+          placeholder="Tu barrio" required>
+
+        <label for="registerCity">Ciudad</label>
+        <input id="registerCity" type="text"
+          value="Cartago" required>
+
+        <button type="submit" class="primary-btn" id="registerBtn">
+          Crear mi cuenta
+        </button>
+
+        <p id="registerMessage" class="muted" aria-live="polite"></p>
+      </form>
+
+      <button type="button" id="backToLoginBtn" class="auth-switch">
+        Ya tengo una cuenta · Iniciar sesión
+      </button>
+    </section>
+
+    <!-- PANEL ADMINISTRATIVO -->
     <section id="adminSection" hidden>
 
       <section class="welcome">
@@ -215,11 +305,8 @@
           <label for="productImage">Fotografía del producto</label>
           <input id="productImage" type="file" accept="image/*">
 
-          <img
-            id="imagePreview"
-            alt="Vista previa del producto"
-            hidden
-          >
+          <img id="imagePreview"
+            alt="Vista previa del producto" hidden>
 
           <label for="purchasePrice">Precio de compra</label>
           <input id="purchasePrice" type="number"
