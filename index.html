@@ -96,6 +96,20 @@
           <label for="productDescription">Descripción</label>
           <textarea id="productDescription"
             placeholder="Descripción del producto"></textarea>
+            
+            <label for="productImage">Fotografía del producto</label>
+<input
+  id="productImage"
+  type="file"
+  accept="image/*"
+  capture="environment"
+>
+<img
+  id="imagePreview"
+  alt="Vista previa del producto"
+  hidden
+  style="width:100%;max-width:220px;border-radius:12px;margin-top:10px;"
+>
 
           <label for="purchasePrice">Precio de compra</label>
           <input id="purchasePrice" type="number"
