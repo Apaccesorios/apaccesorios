@@ -29,9 +29,13 @@ let previewObjectUrl = null;
 // Avisos
 function notify(message) {
   if (!toast) return;
+
   toast.textContent = message;
   toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 3000);
+
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, 3000);
 }
 
 // Formato de dinero colombiano
@@ -43,14 +47,29 @@ function money(value) {
   }).format(value || 0);
 }
 
-// Vista previa de fotografía
-productImage.addEventListener('change', () => {
-  const file = productImage.files[0];
-
+// Mostrar imagen
+function mostrarImagen(url) {
   if (previewObjectUrl) {
     URL.revokeObjectURL(previewObjectUrl);
     previewObjectUrl = null;
   }
+
+  if (url) {
+    imagePreview.src = url;
+    imagePreview.hidden = false;
+
+    imagePreview.onerror = () => {
+      console.error('Error mostrando imagen:', url);
+    };
+  } else {
+    imagePreview.removeAttribute('src');
+    imagePreview.hidden = true;
+  }
+}
+
+// Vista previa de fotografía
+productImage.addEventListener('change', () => {
+  const file = productImage.files[0];
 
   if (!file) {
     mostrarImagen(currentImageUrl);
@@ -71,32 +90,21 @@ productImage.addEventListener('change', () => {
     return;
   }
 
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl);
+  }
+
   previewObjectUrl = URL.createObjectURL(file);
+
   imagePreview.src = previewObjectUrl;
   imagePreview.hidden = false;
   productMessage.textContent = '';
 });
 
-function mostrarImagen(url) {
-  if (previewObjectUrl) {
-    URL.revokeObjectURL(previewObjectUrl);
-    previewObjectUrl = null;
-  }
-
-  if (url) {
-    imagePreview.src = url;
-    imagePreview.hidden = false;
-  } else {
-    imagePreview.removeAttribute('src');
-    imagePreview.hidden = true;
-  }
-}
-
 // Subir imagen a Supabase Storage
 async function subirImagen(file) {
   const extension = file.name.split('.').pop().toLowerCase();
-  const nombreArchivo =
-    `${crypto.randomUUID()}.${extension}`;
+  const nombreArchivo = `${crypto.randomUUID()}.${extension}`;
 
   const { error } = await supabaseClient.storage
     .from(BUCKET_NAME)
@@ -106,11 +114,17 @@ async function subirImagen(file) {
       contentType: file.type
     });
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
 
   const { data } = supabaseClient.storage
     .from(BUCKET_NAME)
     .getPublicUrl(nombreArchivo);
+
+  if (!data || !data.publicUrl) {
+    throw new Error('No se pudo generar la dirección de la fotografía.');
+  }
 
   return data.publicUrl;
 }
@@ -126,7 +140,9 @@ function showLogin(message = '') {
 function showAdmin() {
   loginSection.hidden = true;
   adminSection.hidden = false;
+
   document.getElementById('connectionStatus').textContent = 'Conectada';
+
   cargarProductos();
 }
 
@@ -184,10 +200,12 @@ function limpiarFormulario() {
 
   document.getElementById('productId').value = '';
   document.getElementById('formTitle').textContent = 'Agregar producto';
+
   saveProductBtn.textContent = 'Guardar producto';
 
   currentImageUrl = '';
   productImage.value = '';
+
   mostrarImagen('');
 
   productMessage.textContent = '';
@@ -239,6 +257,7 @@ productForm.addEventListener('submit', async (event) => {
       }
 
       productMessage.textContent = 'Subiendo fotografía...';
+
       product.image_url = await subirImagen(file);
     }
 
@@ -262,11 +281,15 @@ productForm.addEventListener('submit', async (event) => {
     }
 
     notify('Producto guardado correctamente');
+
     limpiarFormulario();
+
     await cargarProductos();
 
   } catch (error) {
+    console.error('Error guardando producto:', error);
     productMessage.textContent = 'Error: ' + error.message;
+
   } finally {
     saveProductBtn.disabled = false;
   }
@@ -284,10 +307,12 @@ async function cargarProductos() {
 
   if (error) {
     productList.textContent = 'Error al cargar: ' + error.message;
+    console.error(error);
     return;
   }
 
   document.getElementById('productCount').textContent = data.length;
+
   productList.replaceChildren();
 
   if (data.length === 0) {
@@ -299,20 +324,35 @@ async function cargarProductos() {
     const card = document.createElement('article');
     card.className = 'metric';
 
+    // Fotografía del producto
     if (product.image_url) {
       const image = document.createElement('img');
-      image.src = product.image_url;
-      image.onerror = () => {
-  console.error('Error cargando imagen:', product.image_url);
-  image.alt = 'No se pudo cargar la imagen';
-};
+
       image.alt = product.name;
+
+      image.onerror = () => {
+        console.error(
+          'Error cargando imagen:',
+          product.name,
+          product.image_url
+        );
+
+        image.alt = 'No se pudo cargar la imagen';
+      };
+
+      image.onload = () => {
+        console.log('Imagen cargada correctamente:', product.name);
+      };
+
       image.loading = 'lazy';
       image.style.width = '100%';
       image.style.maxWidth = '180px';
       image.style.height = '150px';
       image.style.objectFit = 'contain';
       image.style.borderRadius = '12px';
+
+      image.src = product.image_url;
+
       card.appendChild(image);
     }
 
@@ -320,7 +360,8 @@ async function cargarProductos() {
     name.textContent = product.name;
 
     const category = document.createElement('p');
-    category.textContent = 'Categoría: ' + (product.category || 'Sin categoría');
+    category.textContent =
+      'Categoría: ' + (product.category || 'Sin categoría');
 
     const price = document.createElement('p');
     price.textContent = 'Venta: ' + money(product.sale_price);
@@ -335,13 +376,19 @@ async function cargarProductos() {
     editButton.type = 'button';
     editButton.className = 'secondary-btn';
     editButton.textContent = 'Editar';
-    editButton.addEventListener('click', () => editarProducto(product));
+
+    editButton.addEventListener('click', () => {
+      editarProducto(product);
+    });
 
     const deleteButton = document.createElement('button');
     deleteButton.type = 'button';
     deleteButton.className = 'secondary-btn';
     deleteButton.textContent = 'Desactivar';
-    deleteButton.addEventListener('click', () => desactivarProducto(product));
+
+    deleteButton.addEventListener('click', () => {
+      desactivarProducto(product);
+    });
 
     card.append(
       name,
@@ -363,24 +410,31 @@ function editarProducto(product) {
   document.getElementById('productName').value = product.name;
   document.getElementById('productCategory').value = product.category || '';
   document.getElementById('productDescription').value = product.description || '';
+
   document.getElementById('purchasePrice').value = product.purchase_price;
   document.getElementById('salePrice').value = product.sale_price;
   document.getElementById('productStock').value = product.stock;
 
   currentImageUrl = product.image_url || '';
+
   productImage.value = '';
+
   mostrarImagen(currentImageUrl);
 
   document.getElementById('formTitle').textContent = 'Editar producto';
+
   saveProductBtn.textContent = 'Actualizar producto';
 
   productMessage.textContent = '';
+
   productForm.scrollIntoView({ behavior: 'smooth' });
 }
 
 // Desactivar producto sin borrar su historial
 async function desactivarProducto(product) {
-  if (!confirm('¿Deseas desactivar este producto?')) return;
+  if (!confirm('¿Deseas desactivar este producto?')) {
+    return;
+  }
 
   const { error } = await supabaseClient
     .from('products')
@@ -393,7 +447,8 @@ async function desactivarProducto(product) {
   }
 
   notify('Producto desactivado');
-  cargarProductos();
+
+  await cargarProductos();
 }
 
 // Actualizar inventario
@@ -432,10 +487,12 @@ async function iniciarAplicacion() {
 // Iniciar aplicación
 iniciarAplicacion();
 
-// Actualizar el service worker cuando haya conexión
+// Actualizar el service worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js')
-      .catch(error => console.error('Error del service worker:', error));
+      .catch(error => {
+        console.error('Error del service worker:', error);
+      });
   });
 }
