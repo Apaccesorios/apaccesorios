@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<meta name="description" content="AP ACCESORIOS - Panel administrativo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<title>AP ACCESORIOS</title>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="brand"><div class="logo"><span>A</span><b>P</b></div><div><strong>AP <em>ACCESORIOS</em></strong><small>Panel de administración</small></div></div>
+  <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema">◐</button>
+</header>
+<main>
+<section class="welcome">
+ <div><p class="eyebrow">PANEL ADMINISTRATIVO · PROTOTIPO</p><h1>Resumen del negocio</h1><p class="muted">Cartago, Valle del Cauca</p></div>
+ <div class="status"><i></i> Modo demostración</div>
+</section>
+<section class="metrics">
+ <article class="metric"><span>Ventas de hoy</span><strong>$0</strong><small>Sin datos conectados</small></article>
+ <article class="metric"><span>Dinero disponible</span><strong>$0</strong><small>Efectivo y cuentas</small></article>
+ <article class="metric"><span>Cuentas por cobrar</span><strong>$0</strong><small>Créditos de clientes</small></article>
+ <article class="metric"><span>Productos</span><strong>0</strong><small>Inventario registrado</small></article>
+</section>
+<section class="section">
+ <div class="section-heading"><h2>Accesos rápidos</h2><span>Administración</span></div>
+ <div class="quick-grid">
+  <button class="quick" data-section="Nueva venta"><b>＋</b><span>Nueva venta</span></button>
+  <button class="quick" data-section="Agregar producto"><b>▦</b><span>Agregar producto</span></button>
+  <button class="quick" data-section="Nuevo cliente"><b>♙</b><span>Nuevo cliente</span></button>
+  <button class="quick" data-section="Movimiento de caja"><b>↗</b><span>Movimiento de caja</span></button>
+ </div>
+</section>
+<section class="section">
+ <div class="section-heading"><h2>Actividad reciente</h2><span>Últimos movimientos</span></div>
+ <div class="empty"><div class="empty-icon">⌁</div><strong>Aún no hay movimientos</strong><p>Cuando registres ventas, pagos o pedidos, aparecerán aquí.</p></div>
+</section>
+<section class="section">
+ <div class="section-heading"><h2>Módulos</h2><span>Menú principal</span></div>
+ <div class="module-list">
+  <button data-section="Ventas"><span>▣</span>Ventas <b>›</b></button>
+  <button data-section="Inventario"><span>▦</span>Inventario <b>›</b></button>
+  <button data-section="Clientes"><span>♙</span>Clientes <b>›</b></button>
+  <button data-section="Créditos y cuotas"><span>◷</span>Créditos y cuotas <b>›</b></button>
+  <button data-section="Finanzas"><span>◆</span>Finanzas <b>›</b></button>
+  <button data-section="Configuración"><span>⚙</span>Configuración <b>›</b></button>
+ </div>
+</section>
+<section class="notice"><strong>Importante</strong><p>Esta versión es una maqueta navegable. No almacena clientes ni operaciones reales y todavía no tiene inicio de sesión, base de datos ni pagos conectados.</p></section>
+</main>
+<nav class="bottom-nav" aria-label="Navegación principal">
+ <button class="active" data-section="Inicio"><span>⌂</span>Inicio</button>
+ <button data-section="Ventas"><span>▣</span>Ventas</button>
+ <button data-section="Inventario"><span>▦</span>Inventario</button>
+ <button data-section="Clientes"><span>♙</span>Clientes</button>
+ <button data-section="Más"><span>•••</span>Más</button>
+</nav>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
