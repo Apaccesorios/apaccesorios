@@ -1187,44 +1187,88 @@ function renderizarCarrito() {
   confirmButton.disabled = carrito.size === 0 || enviandoPedido;
 }
 
+
 // CONFIRMAR PEDIDO
 async function confirmarPedido() {
   if (enviandoPedido || carrito.size === 0) return;
 
-  const productosParaEnviar = Array.from(carrito.entries()).map(
-    ([productId, item]) => ({
-      product_id: productId,
-      quantity: item.quantity
-    })
-  );
-
-  const totalEstimado = Array.from(carrito.values()).reduce(
-    (sum, item) =>
-      sum + Number(item.product.sale_price) * item.quantity,
-    0
-  );
-
-  const mensaje =
-    `¿Seguro que deseas confirmar tu pedido?\n\n` +
-    `Productos: ${productosParaEnviar.length}\n` +
-    `Total estimado: ${money(totalEstimado)}\n\n` +
-    `El pedido será enviado al administrador para su gestión.`;
-
-  if (!confirm(mensaje)) return;
-
   const confirmButton = document.getElementById('confirmOrderBtn');
   const cartMessage = document.getElementById('cartMessage');
 
-  enviandoPedido = true;
-  confirmButton.disabled = true;
-  confirmButton.textContent = 'Enviando pedido...';
+  if (!confirmButton) return;
 
-  if (cartMessage) {
-    cartMessage.textContent =
-      'Verificando disponibilidad y registrando pedido...';
-  }
-
+  // VALIDAR QUE EXISTA UNA SESIÓN ACTIVA
   try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      if (cartMessage) {
+        cartMessage.textContent =
+          'Tu sesión ha terminado. Inicia sesión nuevamente para confirmar el pedido.';
+      }
+
+      notify('Debes iniciar sesión nuevamente.');
+      return;
+    }
+
+    // PREPARAR PRODUCTOS PARA SUPABASE
+    const productosParaEnviar = Array.from(carrito.entries()).map(
+      ([productId, item]) => ({
+        product_id: productId,
+        quantity: item.quantity
+      })
+    );
+
+    // VALIDAR IDENTIFICADORES Y CANTIDADES
+    const productosValidos = productosParaEnviar.every(item => {
+      const idValido =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+          .test(item.product_id);
+
+      return (
+        idValido &&
+        Number.isInteger(item.quantity) &&
+        item.quantity > 0 &&
+        item.quantity <= 10000
+      );
+    });
+
+    if (!productosValidos || productosParaEnviar.length === 0) {
+      throw new Error(
+        'Hay productos o cantidades inválidas en el carrito. Revísalo e inténtalo nuevamente.'
+      );
+    }
+
+    // CALCULAR TOTAL ESTIMADO PARA MOSTRAR AL CLIENTE
+    const totalEstimado = Array.from(carrito.values()).reduce(
+      (sum, item) =>
+        sum + Number(item.product.sale_price) * item.quantity,
+      0
+    );
+
+    const mensaje =
+      `¿Seguro que deseas confirmar tu pedido?\n\n` +
+      `Productos diferentes: ${productosParaEnviar.length}\n` +
+      `Total estimado: ${money(totalEstimado)}\n\n` +
+      `El pedido será enviado al administrador para su gestión.\n\n` +
+      `¿Deseas continuar?`;
+
+    if (!confirm(mensaje)) return;
+
+    // BLOQUEAR NUEVOS ENVÍOS
+    enviandoPedido = true;
+    confirmButton.disabled = true;
+    confirmButton.textContent = 'Enviando pedido...';
+
+    if (cartMessage) {
+      cartMessage.textContent =
+        'Verificando disponibilidad y registrando tu pedido...';
+    }
+
+    // ENVIAR PEDIDO A LA FUNCIÓN SEGURA DE SUPABASE
     const { data, error } = await supabaseClient.rpc(
       'confirmar_pedido_cliente',
       {
@@ -1234,31 +1278,70 @@ async function confirmarPedido() {
 
     if (error) throw error;
 
+    if (!data) {
+      throw new Error(
+        'No recibimos la confirmación del pedido. Verifica el estado antes de volver a intentarlo.'
+      );
+    }
+
+    // EL PEDIDO FUE REGISTRADO
+    console.log('Pedido registrado. Identificador:', data);
+
     carrito.clear();
     renderizarCarrito();
 
     if (cartMessage) {
       cartMessage.textContent =
-        '¡Tu pedido fue registrado correctamente!';
+        '¡Tu pedido fue registrado correctamente! El administrador podrá gestionarlo.';
     }
 
     notify('¡Pedido confirmado correctamente!');
 
-    console.log('Pedido registrado. Identificador:', data);
-
+    // ACTUALIZAR EL CATÁLOGO
     await cargarCatalogoClientes();
+
+    // RESTAURAR MENSAJE DE CONFIRMACIÓN
+    if (cartMessage) {
+      cartMessage.textContent =
+        '¡Tu pedido fue registrado correctamente! El administrador podrá gestionarlo.';
+    }
 
   } catch (error) {
     console.error('Error confirmando pedido:', error);
 
-    let mensajeError = error.message || 'No se pudo confirmar el pedido.';
+    let mensajeError = error.message ||
+      'No se pudo confirmar el pedido.';
 
-    if (mensajeError.includes('Existencias insuficientes')) {
+    const errorLower = mensajeError.toLowerCase();
+
+    if (
+      errorLower.includes('existencias insuficientes') ||
+      errorLower.includes('stock insuficiente')
+    ) {
       mensajeError =
         'No hay suficientes existencias de uno de los productos. Actualiza el catálogo e inténtalo nuevamente.';
-    } else if (mensajeError.includes('ya no está disponible')) {
+
+    } else if (
+      errorLower.includes('ya no está disponible') ||
+      errorLower.includes('no está activo')
+    ) {
       mensajeError =
         'Uno de los productos ya no está disponible. Actualiza el catálogo.';
+
+    } else if (
+      errorLower.includes('autenticado') ||
+      errorLower.includes('sesión')
+    ) {
+      mensajeError =
+        'Tu sesión no está activa. Inicia sesión nuevamente.';
+
+    } else if (
+      errorLower.includes('invalid input syntax') ||
+      errorLower.includes('uuid')
+    ) {
+      mensajeError =
+        'Uno de los productos tiene información inválida. Actualiza el catálogo.';
+
     }
 
     if (cartMessage) {
@@ -1276,6 +1359,7 @@ async function confirmarPedido() {
     }
   }
 }
+
 
 // ==================================================
 // CARGAR CATÁLOGO DE CLIENTES
