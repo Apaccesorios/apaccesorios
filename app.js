@@ -302,6 +302,10 @@ async function cargarProductos() {
     if (product.image_url) {
       const image = document.createElement('img');
       image.src = product.image_url;
+      image.onerror = () => {
+  console.error('Error cargando imagen:', product.image_url);
+  image.alt = 'No se pudo cargar la imagen';
+};
       image.alt = product.name;
       image.loading = 'lazy';
       image.style.width = '100%';
