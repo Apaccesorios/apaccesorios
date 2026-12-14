@@ -10,7 +10,6 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
-// Elementos principales
 const loginSection = document.getElementById('loginSection');
 const adminSection = document.getElementById('adminSection');
 const loginForm = document.getElementById('loginForm');
@@ -26,7 +25,6 @@ const toast = document.getElementById('toast');
 let currentImageUrl = '';
 let previewObjectUrl = null;
 
-// Avisos
 function notify(message) {
   if (!toast) return;
 
@@ -38,7 +36,6 @@ function notify(message) {
   }, 3000);
 }
 
-// Formato de dinero colombiano
 function money(value) {
   return new Intl.NumberFormat('es-CO', {
     style: 'currency',
@@ -47,27 +44,33 @@ function money(value) {
   }).format(value || 0);
 }
 
-// Mostrar imagen
+// Mostrar vista previa
 function mostrarImagen(url) {
   if (previewObjectUrl) {
     URL.revokeObjectURL(previewObjectUrl);
     previewObjectUrl = null;
   }
 
+  imagePreview.onerror = () => {
+    imagePreview.hidden = true;
+    productMessage.textContent =
+      'No se pudo mostrar la fotografía guardada.';
+  };
+
+  imagePreview.onload = () => {
+    productMessage.textContent = '';
+  };
+
   if (url) {
     imagePreview.src = url;
     imagePreview.hidden = false;
-
-    imagePreview.onerror = () => {
-      console.error('Error mostrando imagen:', url);
-    };
   } else {
     imagePreview.removeAttribute('src');
     imagePreview.hidden = true;
   }
 }
 
-// Vista previa de fotografía
+// Seleccionar fotografía
 productImage.addEventListener('change', () => {
   const file = productImage.files[0];
 
@@ -78,14 +81,15 @@ productImage.addEventListener('change', () => {
 
   if (!file.type.startsWith('image/')) {
     productImage.value = '';
-    productMessage.textContent = 'Selecciona un archivo de imagen.';
+    productMessage.textContent = 'Selecciona una imagen válida.';
     mostrarImagen(currentImageUrl);
     return;
   }
 
   if (file.size > MAX_IMAGE_SIZE) {
     productImage.value = '';
-    productMessage.textContent = 'La imagen no puede superar los 5 MB.';
+    productMessage.textContent =
+      'La imagen no puede superar los 5 MB.';
     mostrarImagen(currentImageUrl);
     return;
   }
@@ -96,12 +100,19 @@ productImage.addEventListener('change', () => {
 
   previewObjectUrl = URL.createObjectURL(file);
 
+  imagePreview.onerror = () => {
+    productMessage.textContent = 'No se pudo mostrar la imagen seleccionada.';
+  };
+
+  imagePreview.onload = () => {
+    productMessage.textContent = '';
+  };
+
   imagePreview.src = previewObjectUrl;
   imagePreview.hidden = false;
-  productMessage.textContent = '';
 });
 
-// Subir imagen a Supabase Storage
+// Subir fotografía
 async function subirImagen(file) {
   const extension = file.name.split('.').pop().toLowerCase();
   const nombreArchivo = `${crypto.randomUUID()}.${extension}`;
@@ -114,29 +125,25 @@ async function subirImagen(file) {
       contentType: file.type
     });
 
-  if (error) {
-    throw error;
-  }
+  if (error) throw error;
 
   const { data } = supabaseClient.storage
     .from(BUCKET_NAME)
     .getPublicUrl(nombreArchivo);
 
-  if (!data || !data.publicUrl) {
-    throw new Error('No se pudo generar la dirección de la fotografía.');
+  if (!data?.publicUrl) {
+    throw new Error('No se pudo obtener la URL de la fotografía.');
   }
 
   return data.publicUrl;
 }
 
-// Mostrar pantalla de acceso
 function showLogin(message = '') {
   loginSection.hidden = false;
   adminSection.hidden = true;
   loginMessage.textContent = message;
 }
 
-// Mostrar administración
 function showAdmin() {
   loginSection.hidden = true;
   adminSection.hidden = false;
@@ -146,7 +153,7 @@ function showAdmin() {
   cargarProductos();
 }
 
-// Inicio de sesión
+// Iniciar sesión
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -186,7 +193,7 @@ document.getElementById('logoutBtn').addEventListener('click', async () => {
   const { error } = await supabaseClient.auth.signOut();
 
   if (error) {
-    notify('No se pudo cerrar la sesión');
+    notify('No se pudo cerrar la sesión.');
     return;
   }
 
@@ -207,14 +214,13 @@ function limpiarFormulario() {
   productImage.value = '';
 
   mostrarImagen('');
-
   productMessage.textContent = '';
 }
 
 document.getElementById('cancelEditBtn')
   .addEventListener('click', limpiarFormulario);
 
-// Guardar producto
+// Guardar o actualizar producto
 productForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -257,7 +263,6 @@ productForm.addEventListener('submit', async (event) => {
       }
 
       productMessage.textContent = 'Subiendo fotografía...';
-
       product.image_url = await subirImagen(file);
     }
 
@@ -276,14 +281,11 @@ productForm.addEventListener('submit', async (event) => {
         .insert(product);
     }
 
-    if (result.error) {
-      throw result.error;
-    }
+    if (result.error) throw result.error;
 
     notify('Producto guardado correctamente');
 
     limpiarFormulario();
-
     await cargarProductos();
 
   } catch (error) {
@@ -294,6 +296,95 @@ productForm.addEventListener('submit', async (event) => {
     saveProductBtn.disabled = false;
   }
 });
+
+// Crear tarjeta de producto
+function crearTarjeta(product) {
+  const card = document.createElement('article');
+  card.className = 'product-card';
+
+  if (product.image_url) {
+    const image = document.createElement('img');
+
+    image.className = 'product-photo';
+    image.alt = product.name;
+    image.loading = 'eager';
+    image.decoding = 'async';
+    image.referrerPolicy = 'no-referrer';
+
+    image.onload = () => {
+      console.log('Fotografía cargada:', product.name);
+    };
+
+    image.onerror = () => {
+      console.error('No se pudo cargar:', product.image_url);
+
+      image.hidden = true;
+
+      const errorText = document.createElement('p');
+      errorText.className = 'image-error';
+      errorText.textContent = 'No se pudo mostrar la fotografía.';
+
+      card.insertBefore(errorText, card.firstChild);
+    };
+
+    image.src = product.image_url;
+
+    card.appendChild(image);
+
+    const openLink = document.createElement('a');
+    openLink.href = product.image_url;
+    openLink.target = '_blank';
+    openLink.rel = 'noopener noreferrer';
+    openLink.textContent = 'Abrir fotografía';
+
+    card.appendChild(openLink);
+
+  } else {
+    const noImage = document.createElement('p');
+    noImage.className = 'image-error';
+    noImage.textContent = 'Este producto no tiene fotografía.';
+    card.appendChild(noImage);
+  }
+
+  const name = document.createElement('strong');
+  name.textContent = product.name;
+
+  const category = document.createElement('p');
+  category.textContent = 'Categoría: ' + (product.category || 'Sin categoría');
+
+  const price = document.createElement('p');
+  price.textContent = 'Venta: ' + money(product.sale_price);
+
+  const cost = document.createElement('p');
+  cost.textContent = 'Compra: ' + money(product.purchase_price);
+
+  const stock = document.createElement('p');
+  stock.textContent = 'Existencias: ' + product.stock;
+
+  const editButton = document.createElement('button');
+  editButton.type = 'button';
+  editButton.className = 'secondary-btn';
+  editButton.textContent = 'Editar';
+  editButton.addEventListener('click', () => editarProducto(product));
+
+  const deleteButton = document.createElement('button');
+  deleteButton.type = 'button';
+  deleteButton.className = 'secondary-btn';
+  deleteButton.textContent = 'Desactivar';
+  deleteButton.addEventListener('click', () => desactivarProducto(product));
+
+  card.append(
+    name,
+    category,
+    price,
+    cost,
+    stock,
+    editButton,
+    deleteButton
+  );
+
+  return card;
+}
 
 // Consultar inventario
 async function cargarProductos() {
@@ -315,92 +406,13 @@ async function cargarProductos() {
 
   productList.replaceChildren();
 
-  if (data.length === 0) {
+  if (!data.length) {
     productList.textContent = 'Todavía no tienes productos registrados.';
     return;
   }
 
   data.forEach(product => {
-    const card = document.createElement('article');
-    card.className = 'metric';
-
-    // Fotografía del producto
-    if (product.image_url) {
-      const image = document.createElement('img');
-
-      image.alt = product.name;
-
-      image.onerror = () => {
-        console.error(
-          'Error cargando imagen:',
-          product.name,
-          product.image_url
-        );
-
-        image.alt = 'No se pudo cargar la imagen';
-      };
-
-      image.onload = () => {
-        console.log('Imagen cargada correctamente:', product.name);
-      };
-
-      image.loading = 'lazy';
-      image.style.width = '100%';
-      image.style.maxWidth = '180px';
-      image.style.height = '150px';
-      image.style.objectFit = 'contain';
-      image.style.borderRadius = '12px';
-
-      image.src = product.image_url;
-
-      card.appendChild(image);
-    }
-
-    const name = document.createElement('strong');
-    name.textContent = product.name;
-
-    const category = document.createElement('p');
-    category.textContent =
-      'Categoría: ' + (product.category || 'Sin categoría');
-
-    const price = document.createElement('p');
-    price.textContent = 'Venta: ' + money(product.sale_price);
-
-    const cost = document.createElement('p');
-    cost.textContent = 'Compra: ' + money(product.purchase_price);
-
-    const stock = document.createElement('p');
-    stock.textContent = 'Existencias: ' + product.stock;
-
-    const editButton = document.createElement('button');
-    editButton.type = 'button';
-    editButton.className = 'secondary-btn';
-    editButton.textContent = 'Editar';
-
-    editButton.addEventListener('click', () => {
-      editarProducto(product);
-    });
-
-    const deleteButton = document.createElement('button');
-    deleteButton.type = 'button';
-    deleteButton.className = 'secondary-btn';
-    deleteButton.textContent = 'Desactivar';
-
-    deleteButton.addEventListener('click', () => {
-      desactivarProducto(product);
-    });
-
-    card.append(
-      name,
-      category,
-      price,
-      cost,
-      stock,
-      editButton,
-      deleteButton
-    );
-
-    productList.appendChild(card);
+    productList.appendChild(crearTarjeta(product));
   });
 }
 
@@ -409,32 +421,27 @@ function editarProducto(product) {
   document.getElementById('productId').value = product.id;
   document.getElementById('productName').value = product.name;
   document.getElementById('productCategory').value = product.category || '';
-  document.getElementById('productDescription').value = product.description || '';
+  document.getElementById('productDescription').value =
+    product.description || '';
 
   document.getElementById('purchasePrice').value = product.purchase_price;
   document.getElementById('salePrice').value = product.sale_price;
   document.getElementById('productStock').value = product.stock;
 
   currentImageUrl = product.image_url || '';
-
   productImage.value = '';
 
   mostrarImagen(currentImageUrl);
 
   document.getElementById('formTitle').textContent = 'Editar producto';
-
   saveProductBtn.textContent = 'Actualizar producto';
-
-  productMessage.textContent = '';
 
   productForm.scrollIntoView({ behavior: 'smooth' });
 }
 
-// Desactivar producto sin borrar su historial
+// Desactivar producto
 async function desactivarProducto(product) {
-  if (!confirm('¿Deseas desactivar este producto?')) {
-    return;
-  }
+  if (!confirm('¿Deseas desactivar este producto?')) return;
 
   const { error } = await supabaseClient
     .from('products')
@@ -447,7 +454,6 @@ async function desactivarProducto(product) {
   }
 
   notify('Producto desactivado');
-
   await cargarProductos();
 }
 
@@ -455,7 +461,7 @@ async function desactivarProducto(product) {
 document.getElementById('refreshProductsBtn')
   .addEventListener('click', cargarProductos);
 
-// Cambio de tema
+// Cambiar tema
 document.getElementById('themeBtn').addEventListener('click', () => {
   document.body.classList.toggle('light');
 });
@@ -484,15 +490,12 @@ async function iniciarAplicacion() {
   showAdmin();
 }
 
-// Iniciar aplicación
 iniciarAplicacion();
 
-// Actualizar el service worker
+// Service Worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js')
-      .catch(error => {
-        console.error('Error del service worker:', error);
-      });
+      .catch(error => console.error('Error del service worker:', error));
   });
 }
