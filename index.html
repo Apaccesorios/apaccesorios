@@ -10,366 +10,10 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <title>AP ACCESORIOS</title>
-
-  <style>
-    #productForm {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      width: 100%;
-    }
-
-    #productForm h3 {
-      margin: 0 0 10px;
-      color: var(--gold2);
-    }
-
-    #productForm label,
-    #registerForm label {
-      display: block;
-      width: 100%;
-      margin-top: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    #productForm input:not([type="hidden"]),
-    #productForm textarea,
-    #registerForm input {
-      display: block;
-      width: 100%;
-      min-height: 46px;
-      padding: 12px;
-      margin: 0;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 15px;
-      outline: none;
-    }
-
-    #productForm textarea {
-      min-height: 100px;
-      resize: vertical;
-    }
-
-    #productForm input:focus,
-    #productForm textarea:focus,
-    #registerForm input:focus {
-      border-color: var(--gold);
-    }
-
-    #productImage {
-      padding: 10px !important;
-      font-size: 13px !important;
-    }
-
-    #imagePreview {
-      display: block;
-      width: 100%;
-      max-width: 260px;
-      max-height: 300px;
-      object-fit: contain;
-      background: transparent;
-      border-radius: 10px;
-      margin: 8px auto;
-    }
-
-    #imagePreview[hidden] {
-      display: none;
-    }
-
-    #productForm .quick-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      width: 100%;
-      margin-top: 15px;
-    }
-
-    #productForm button,
-    #registerForm button {
-      width: 100%;
-      min-height: 48px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 700;
-    }
-
-    #productMessage,
-    #registerMessage {
-      min-height: 18px;
-      margin: 5px 0 0;
-      overflow-wrap: anywhere;
-    }
-
-    #registerForm {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .auth-switch {
-      display: block;
-      width: 100%;
-      margin-top: 15px;
-      padding: 12px;
-      text-align: center;
-      background: transparent;
-      color: var(--gold2);
-      border: 1px solid var(--gold);
-      border-radius: 10px;
-      font-weight: 700;
-    }
-
-    .primary-btn {
-      background: var(--gold);
-      color: #17130a;
-      border: none;
-      padding: 12px 16px;
-      border-radius: 10px;
-      font-weight: 700;
-    }
-
-    .secondary-btn {
-      background: var(--panel);
-      color: var(--gold2);
-      border: 1px solid var(--gold);
-      padding: 12px 16px;
-      border-radius: 10px;
-      font-weight: 600;
-    }
-
-    button:disabled {
-      opacity: .6;
-      cursor: not-allowed;
-    }
-
-    /* MÓDULO DE PEDIDOS DEL ADMINISTRADOR */
-    #ordersSection {
-      margin-top: 25px;
-    }
-
-    .orders-toolbar {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 15px;
-    }
-
-    .orders-toolbar select {
-      width: 100%;
-      min-height: 46px;
-      padding: 12px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 14px;
-    }
-
-    #ordersMessage {
-      margin: 12px 0;
-      overflow-wrap: anywhere;
-    }
-
-    #ordersList {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-
-    .order-card {
-      padding: 15px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--panel);
-      min-width: 0;
-    }
-
-    .order-card h3 {
-      margin: 0 0 8px;
-      color: var(--gold2);
-      overflow-wrap: anywhere;
-    }
-
-    .order-card p {
-      margin: 6px 0;
-      font-size: 13px;
-      overflow-wrap: anywhere;
-    }
-
-    .order-card select {
-      width: 100%;
-      min-height: 42px;
-      margin-top: 10px;
-      padding: 9px;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      background: var(--bg);
-      color: var(--text);
-    }
-
-    .order-products {
-      margin-top: 12px;
-      padding: 10px;
-      border-radius: 9px;
-      background: var(--bg);
-    }
-
-    .order-products p {
-      margin: 5px 0;
-    }
-
-    .order-total {
-      margin-top: 12px !important;
-      color: var(--gold2);
-      font-size: 17px !important;
-      font-weight: 800;
-    }
-
-    .order-empty {
-      padding: 25px 15px;
-      text-align: center;
-      border: 1px dashed var(--line);
-      border-radius: 12px;
-      color: var(--text);
-    }
-
-    /* ÁREA DE CLIENTES */
-    #customerSection {
-      padding-bottom: 25px;
-    }
-
-    .customer-welcome {
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-      margin-bottom: 20px;
-    }
-
-    .customer-welcome h1 {
-      margin: 5px 0;
-    }
-
-    .customer-toolbar {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-
-    .customer-toolbar input,
-    .customer-toolbar select {
-      width: 100%;
-      min-height: 46px;
-      padding: 12px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 15px;
-    }
-
-    .customer-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .customer-product {
-      min-width: 0;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--panel);
-    }
-
-    .customer-product img {
-      display: block;
-      width: 100%;
-      height: 155px;
-      object-fit: cover;
-      background: var(--bg);
-    }
-
-    .customer-product-info {
-      padding: 11px;
-    }
-
-    .customer-product-info h3 {
-      margin: 0 0 6px;
-      font-size: 15px;
-      overflow-wrap: anywhere;
-    }
-
-    .customer-product-category {
-      margin: 0 0 7px;
-      font-size: 12px;
-      color: var(--gold2);
-    }
-
-    .customer-product-description {
-      margin: 0 0 10px;
-      font-size: 12px;
-      line-height: 1.4;
-      color: var(--text);
-      overflow-wrap: anywhere;
-    }
-
-    .customer-product-price {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--gold2);
-    }
-
-    .customer-empty {
-      grid-column: 1 / -1;
-      padding: 25px 15px;
-      text-align: center;
-      border: 1px dashed var(--line);
-      border-radius: 12px;
-      color: var(--text);
-    }
-
-    #customerMessage {
-      margin: 12px 0;
-      overflow-wrap: anywhere;
-    }
-
-    @media (min-width: 650px) {
-      .customer-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-
-      .customer-product img {
-        height: 190px;
-      }
-
-      .customer-welcome {
-        flex-direction: row;
-        justify-content: space-between;
-        align-items: center;
-      }
-
-      .orders-toolbar {
-        flex-direction: row;
-        align-items: center;
-      }
-
-      .orders-toolbar select {
-        max-width: 260px;
-      }
-    }
-  </style>
 </head>
-
 <body>
-<div class="app">
 
+<div class="app">
   <header class="topbar">
     <div class="brand">
       <div class="logo"><span>A</span><b>P</b></div>
@@ -404,7 +48,7 @@
           placeholder="Tu contraseña" required>
 
         <button type="submit" class="primary-btn">Ingresar</button>
-        <p id="loginMessage" class="muted" aria-live="polite"></p>
+        <p id="loginMessage" class="message" aria-live="polite"></p>
       </form>
 
       <button type="button" id="showRegisterBtn" class="auth-switch">
@@ -423,25 +67,20 @@
       </div>
 
       <form id="registerForm" class="metric">
-
         <label for="registerName">Nombre completo</label>
-        <input id="registerName" type="text"
-          placeholder="Escribe tu nombre completo"
+        <input id="registerName" type="text" placeholder="Nombre completo"
           autocomplete="name" required>
 
         <label for="registerCedula">Número de cédula</label>
-        <input id="registerCedula" type="text"
-          placeholder="Tu número de cédula"
+        <input id="registerCedula" type="text" placeholder="Número de cédula"
           inputmode="numeric" required>
 
         <label for="registerPhone">Número de celular</label>
-        <input id="registerPhone" type="tel"
-          placeholder="Tu número de celular"
+        <input id="registerPhone" type="tel" placeholder="Celular"
           autocomplete="tel" required>
 
         <label for="registerEmail">Correo electrónico</label>
-        <input id="registerEmail" type="email"
-          placeholder="Tu correo electrónico"
+        <input id="registerEmail" type="email" placeholder="Correo electrónico"
           autocomplete="email" required>
 
         <label for="registerPassword">Crear contraseña</label>
@@ -450,23 +89,19 @@
           autocomplete="new-password" minlength="6" required>
 
         <label for="registerAddress">Dirección</label>
-        <input id="registerAddress" type="text"
-          placeholder="Dirección de residencia"
+        <input id="registerAddress" type="text" placeholder="Dirección"
           autocomplete="street-address" required>
 
         <label for="registerBarrio">Barrio</label>
-        <input id="registerBarrio" type="text"
-          placeholder="Tu barrio" required>
+        <input id="registerBarrio" type="text" placeholder="Barrio" required>
 
         <label for="registerCity">Ciudad</label>
-        <input id="registerCity" type="text"
-          value="Cartago" required>
+        <input id="registerCity" type="text" value="Cartago" required>
 
         <button type="submit" class="primary-btn" id="registerBtn">
           Crear mi cuenta
         </button>
-
-        <p id="registerMessage" class="muted" aria-live="polite"></p>
+        <p id="registerMessage" class="message" aria-live="polite"></p>
       </form>
 
       <button type="button" id="backToLoginBtn" class="auth-switch">
@@ -477,36 +112,98 @@
     <!-- PANEL ADMINISTRATIVO -->
     <section id="adminSection" hidden>
 
-      <section class="welcome">
-        <div>
-          <p class="eyebrow">PANEL ADMINISTRATIVO</p>
-          <h1>Resumen del negocio</h1>
-          <p class="muted">Cartago, Valle del Cauca</p>
+      <!-- VISTA INICIO -->
+      <section id="adminHomeView" class="admin-view">
+        <div class="welcome">
+          <div>
+            <p class="eyebrow">PANEL ADMINISTRATIVO</p>
+            <h1>Resumen del negocio</h1>
+            <p class="muted">Cartago, Valle del Cauca</p>
+          </div>
+          <button id="logoutBtn" class="secondary-btn">Salir</button>
         </div>
-        <button id="logoutBtn" class="primary-btn">Salir</button>
+
+        <div class="metrics">
+          <article class="metric">
+            <span>Productos registrados</span>
+            <strong id="productCount">0</strong>
+          </article>
+          <article class="metric">
+            <span>Estado de conexión</span>
+            <strong id="connectionStatus">Conectando</strong>
+          </article>
+        </div>
+
+        <div class="section">
+          <div class="section-heading">
+            <h2>Accesos rápidos</h2>
+          </div>
+
+          <div class="home-shortcuts">
+            <button type="button" data-admin-go="products">
+              <span class="shortcut-icon">▦</span>
+              <b>Productos</b>
+              <small>Consultar inventario</small>
+            </button>
+
+            <button type="button" data-admin-go="register">
+              <span class="shortcut-icon">＋</span>
+              <b>Registrar producto</b>
+              <small>Agregar al inventario</small>
+            </button>
+
+            <button type="button" data-admin-go="orders">
+              <span class="shortcut-icon">🛒</span>
+              <b>Pedidos</b>
+              <small>Consultar pedidos</small>
+            </button>
+
+            <button type="button" data-admin-go="more">
+              <span class="shortcut-icon">⋯</span>
+              <b>Más opciones</b>
+              <small>Otros módulos</small>
+            </button>
+          </div>
+        </div>
       </section>
 
-      <section class="metrics">
-        <article class="metric">
-          <span>Productos registrados</span>
-          <strong id="productCount">0</strong>
-        </article>
-        <article class="metric">
-          <span>Estado de conexión</span>
-          <strong id="connectionStatus">Conectando</strong>
-        </article>
+      <!-- VISTA PRODUCTOS -->
+      <section id="adminProductsView" class="admin-view" hidden>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">INVENTARIO</p>
+            <h1>Productos</h1>
+            <p class="muted">Consulta tus productos por categoría.</p>
+          </div>
+          <button type="button" id="refreshProductsBtn" class="secondary-btn">
+            Actualizar
+          </button>
+        </div>
+
+        <div id="adminCategoryTabs" class="category-tabs">
+          <button type="button" class="category-tab active" data-category="">
+            Todos
+          </button>
+        </div>
+
+        <p id="adminProductsMessage" class="muted"></p>
+
+        <div id="productList" class="product-grid">
+          <p class="empty">Cargando inventario...</p>
+        </div>
       </section>
 
-      <!-- INVENTARIO -->
-      <section class="section">
-        <div class="section-heading">
-          <h2>Inventario</h2>
-          <span>Administración</span>
+      <!-- VISTA REGISTRAR PRODUCTO -->
+      <section id="adminRegisterView" class="admin-view" hidden>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">INVENTARIO</p>
+            <h1 id="formTitle">Registrar producto</h1>
+            <p class="muted">Completa los datos del producto.</p>
+          </div>
         </div>
 
         <form id="productForm" class="metric">
-          <h3 id="formTitle">Agregar producto</h3>
-
           <input type="hidden" id="productId">
 
           <label for="productName">Nombre del producto</label>
@@ -515,7 +212,7 @@
 
           <label for="productCategory">Categoría</label>
           <input id="productCategory" type="text"
-            placeholder="Ej. Accesorios">
+            placeholder="Ej. Accesorios" required>
 
           <label for="productDescription">Descripción</label>
           <textarea id="productDescription"
@@ -524,8 +221,7 @@
           <label for="productImage">Fotografía del producto</label>
           <input id="productImage" type="file" accept="image/*">
 
-          <img id="imagePreview"
-            alt="Vista previa del producto" hidden>
+          <img id="imagePreview" alt="Vista previa del producto" hidden>
 
           <label for="purchasePrice">Precio de compra</label>
           <input id="purchasePrice" type="number"
@@ -539,92 +235,130 @@
           <input id="productStock" type="number"
             min="0" step="1" placeholder="0" required>
 
-          <div class="quick-grid">
+          <div class="form-actions">
             <button type="submit" class="primary-btn" id="saveProductBtn">
               Guardar producto
             </button>
-
             <button type="button" class="secondary-btn" id="cancelEditBtn">
-              Limpiar
+              Limpiar formulario
             </button>
           </div>
 
-          <p id="productMessage" class="muted" aria-live="polite"></p>
+          <p id="productMessage" class="message" aria-live="polite"></p>
         </form>
       </section>
 
-      <!-- PRODUCTOS REGISTRADOS -->
-      <section class="section">
-        <div class="section-heading">
-          <h2>Productos registrados</h2>
-          <button id="refreshProductsBtn" class="secondary-btn">
+      <!-- VISTA PEDIDOS -->
+      <section id="adminOrdersView" class="admin-view" hidden>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">VENTAS</p>
+            <h1>Pedidos</h1>
+            <p class="muted">Pedidos recibidos de tus clientes.</p>
+          </div>
+          <button type="button" id="refreshOrdersBtn" class="secondary-btn">
             Actualizar
           </button>
         </div>
 
-        <div id="productList" class="module-list">
-          <p class="empty">Cargando inventario...</p>
-        </div>
-      </section>
+        <section id="ordersSection">
+          <div class="orders-toolbar">
+            <select id="ordersFilter" aria-label="Filtrar pedidos">
+              <option value="">Todos los pedidos</option>
+              <option value="pending">Pendientes</option>
+              <option value="confirmed">Confirmados</option>
+              <option value="preparing">En preparación</option>
+              <option value="shipped">Enviados</option>
+              <option value="delivered">Entregados</option>
+              <option value="cancelled">Cancelados</option>
+            </select>
+          </div>
 
-      <!-- MÓDULO DE PEDIDOS -->
-      <section class="section" id="ordersSection">
-
-        <div class="section-heading">
-          <h2>Pedidos recibidos</h2>
-          <span id="ordersCount">0 pedidos</span>
-        </div>
-
-        <div class="orders-toolbar">
-
-          <select id="ordersFilter" aria-label="Filtrar pedidos">
-            <option value="">Todos los pedidos</option>
-            <option value="pending">Pendientes</option>
-            <option value="confirmed">Confirmados</option>
-            <option value="preparing">En preparación</option>
-            <option value="shipped">Enviados</option>
-            <option value="delivered">Entregados</option>
-            <option value="cancelled">Cancelados</option>
-          </select>
-
-          <button
-            type="button"
-            id="refreshOrdersBtn"
-            class="secondary-btn">
-            Actualizar pedidos
-          </button>
-
-        </div>
-
-        <p id="ordersMessage" class="muted" aria-live="polite">
-          Los pedidos aparecerán aquí.
-        </p>
-
-        <div id="ordersList">
-          <p class="order-empty">
-            Todavía no se han cargado los pedidos.
+          <p id="ordersCount" class="muted">0 pedidos</p>
+          <p id="ordersMessage" class="message" aria-live="polite">
+            El módulo de consulta de pedidos está pendiente de conexión.
           </p>
+          <div id="ordersList">
+            <p class="empty">Los pedidos aparecerán aquí cuando conectemos su consulta.</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- VISTA MÁS OPCIONES -->
+      <section id="adminMoreView" class="admin-view" hidden>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">ADMINISTRACIÓN</p>
+            <h1>Más opciones</h1>
+            <p class="muted">Otros módulos de tu negocio.</p>
+          </div>
         </div>
 
-      </section>
-      <!-- FIN DEL MÓDULO DE PEDIDOS -->
+        <div class="more-grid">
+          <article class="more-card">
+            <span>♙</span>
+            <b>Clientes</b>
+            <small>Directorio e información de clientes</small>
+            <em>Próximamente</em>
+          </article>
 
+          <article class="more-card">
+            <span>▤</span>
+            <b>Créditos</b>
+            <small>Créditos y cuotas</small>
+            <em>Próximamente</em>
+          </article>
+
+          <article class="more-card">
+            <span>$</span>
+            <b>Pagos</b>
+            <small>Registro y consulta de pagos</small>
+            <em>Próximamente</em>
+          </article>
+
+          <article class="more-card">
+            <span>▥</span>
+            <b>Estadísticas</b>
+            <small>Indicadores y analítica comercial</small>
+            <em>Próximamente</em>
+          </article>
+        </div>
+      </section>
+
+      <!-- MENÚ INFERIOR ADMINISTRATIVO -->
+      <nav id="adminBottomNav" class="bottom-nav" aria-label="Menú administrativo">
+        <button type="button" class="active" data-admin-view="home">
+          <span>⌂</span>
+          <small>Inicio</small>
+        </button>
+        <button type="button" data-admin-view="products">
+          <span>▦</span>
+          <small>Productos</small>
+        </button>
+        <button type="button" data-admin-view="register">
+          <span>＋</span>
+          <small>Registrar</small>
+        </button>
+        <button type="button" data-admin-view="orders">
+          <span>🛒</span>
+          <small>Pedidos</small>
+        </button>
+        <button type="button" data-admin-view="more">
+          <span>⋯</span>
+          <small>Más</small>
+        </button>
+      </nav>
     </section>
-    <!-- FIN DEL PANEL ADMINISTRATIVO -->
 
     <!-- ÁREA DEL CLIENTE -->
     <section id="customerSection" class="section" hidden>
-
       <section class="customer-welcome">
         <div>
           <p class="eyebrow">MI CUENTA</p>
           <h1>¡Hola, <span id="customerName">cliente</span>!</h1>
-          <p class="muted">
-            Bienvenido a AP ACCESORIOS. Descubre nuestros productos.
-          </p>
+          <p class="muted">Bienvenido a AP ACCESORIOS.</p>
         </div>
-
-        <button id="customerLogoutBtn" class="primary-btn">
+        <button id="customerLogoutBtn" class="secondary-btn">
           Cerrar sesión
         </button>
       </section>
@@ -636,11 +370,8 @@
         </div>
 
         <div class="customer-toolbar">
-          <input
-            type="search"
-            id="customerSearch"
-            placeholder="Buscar un producto..."
-            aria-label="Buscar productos">
+          <input type="search" id="customerSearch"
+            placeholder="Buscar un producto..." aria-label="Buscar productos">
 
           <select id="customerCategory" aria-label="Filtrar por categoría">
             <option value="">Todas las categorías</option>
@@ -655,13 +386,6 @@
           <p class="customer-empty">Cargando productos...</p>
         </div>
       </section>
-
-    </section>
-
-    <!-- MENSAJES DEL SISTEMA -->
-    <section class="notice" id="notice" aria-live="polite">
-      <strong>AP ACCESORIOS</strong>
-      <p id="systemMessage">Preparando aplicación...</p>
     </section>
 
   </main>
@@ -671,6 +395,5 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
-
 </body>
 </html>
