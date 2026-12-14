@@ -47,6 +47,11 @@ let selectedAdminCategory = '';
 let carrito = new Map();
 let enviandoPedido = false;
 
+// DATOS DE PEDIDOS ADMINISTRATIVOS
+let adminOrders = [];
+let cargandoPedidos = false;
+let procesandoPedido = false;
+
 // ELEMENTOS DE NAVEGACIÓN ADMINISTRATIVA
 const adminViews = {
   home: document.getElementById('adminHomeView'),
@@ -74,6 +79,42 @@ function money(value) {
     maximumFractionDigits: 0
   }).format(value || 0);
 }
+
+// FORMATO DE FECHA
+function formatoFecha(fecha) {
+  if (!fecha) return 'Fecha no disponible';
+
+  const date = new Date(fecha);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Fecha no disponible';
+  }
+
+  return new Intl.DateTimeFormat('es-CO', {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  }).format(date);
+}
+
+// ETIQUETAS DE ESTADOS
+const etiquetasEstadoPedido = {
+  pending: 'Pendiente',
+  confirmed: 'Confirmado',
+  preparing: 'En preparación',
+  shipped: 'Enviado',
+  delivered: 'Entregado',
+  cancelled: 'Cancelado'
+};
+
+// SIGUIENTES ESTADOS PERMITIDOS EN LA INTERFAZ
+const siguientesEstadosPedido = {
+  pending: ['confirmed'],
+  confirmed: ['preparing'],
+  preparing: ['shipped'],
+  shipped: ['delivered'],
+  delivered: [],
+  cancelled: []
+};
 
 // OCULTAR PANTALLAS GENERALES
 function ocultarTodasLasPantallas() {
@@ -112,6 +153,10 @@ function mostrarVistaAdmin(nombre) {
 
   if (nombre === 'products') {
     cargarProductos();
+  }
+
+  if (nombre === 'orders') {
+    cargarPedidos();
   }
 
   if (nombre === 'register') {
@@ -339,6 +384,7 @@ async function cerrarSesion() {
   limpiarFormulario();
   customerProducts = [];
   adminProducts = [];
+  adminOrders = [];
   customerCatalog.replaceChildren();
   carrito.clear();
 
@@ -762,6 +808,339 @@ async function desactivarProducto(product) {
 // ACTUALIZAR INVENTARIO
 document.getElementById('refreshProductsBtn')
   .addEventListener('click', cargarProductos);
+
+// ==================================================
+// ADMINISTRACIÓN DE PEDIDOS
+// ==================================================
+
+// CONSULTAR PEDIDOS Y SUS DETALLES
+async function cargarPedidos() {
+  if (cargandoPedidos) return;
+
+  const ordersList = document.getElementById('ordersList');
+  const ordersMessage = document.getElementById('ordersMessage');
+  const ordersCount = document.getElementById('ordersCount');
+
+  if (!ordersList || !ordersMessage || !ordersCount) {
+    console.error('No se encontraron los elementos HTML de pedidos.');
+    return;
+  }
+
+  cargandoPedidos = true;
+  ordersMessage.textContent = 'Consultando pedidos...';
+  ordersList.replaceChildren();
+  ordersCount.textContent = '...';
+
+  try {
+    const { data, error } = await supabaseClient
+      .from('sales')
+      .select(`
+        id,
+        sale_date,
+        total,
+        payment_type,
+        status,
+        notes,
+        customers!sales_customer_id_fkey (
+          full_name,
+          phone,
+          email,
+          address,
+          city,
+          barrio
+        ),
+        sale_items!sale_items_sale_id_fkey (
+          id,
+          product_name,
+          quantity,
+          unit_price,
+          subtotal
+        )
+      `)
+      .order('sale_date', { ascending: false });
+
+    if (error) throw error;
+
+    adminOrders = data || [];
+    mostrarPedidosAdmin();
+
+    ordersMessage.textContent = adminOrders.length
+      ? 'Pedidos consultados correctamente.'
+      : 'Todavía no tienes pedidos registrados.';
+
+  } catch (error) {
+    console.error('Error consultando pedidos:', error);
+    ordersMessage.textContent =
+      'No se pudieron cargar los pedidos: ' + error.message;
+
+    const errorElement = document.createElement('p');
+    errorElement.className = 'empty';
+    errorElement.textContent =
+      'Revisa la conexión o los permisos de consulta de pedidos.';
+    ordersList.appendChild(errorElement);
+
+  } finally {
+    cargandoPedidos = false;
+  }
+}
+
+// MOSTRAR PEDIDOS
+function mostrarPedidosAdmin() {
+  const ordersList = document.getElementById('ordersList');
+  const ordersCount = document.getElementById('ordersCount');
+  const ordersFilter = document.getElementById('ordersFilter');
+
+  if (!ordersList || !ordersCount || !ordersFilter) return;
+
+  const filtro = ordersFilter.value;
+
+  const pedidosFiltrados = adminOrders.filter(order => {
+    return !filtro || order.status === filtro;
+  });
+
+  ordersCount.textContent = pedidosFiltrados.length;
+  ordersList.replaceChildren();
+
+  if (!pedidosFiltrados.length) {
+    const empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = filtro
+      ? 'No hay pedidos con este estado.'
+      : 'Todavía no tienes pedidos registrados.';
+
+    ordersList.appendChild(empty);
+    return;
+  }
+
+  pedidosFiltrados.forEach(order => {
+    ordersList.appendChild(crearTarjetaPedido(order));
+  });
+}
+
+// CREAR TARJETA DE UN PEDIDO
+function crearTarjetaPedido(order) {
+  const card = document.createElement('article');
+  card.className = 'product-card order-card';
+
+  const customer = Array.isArray(order.customers)
+    ? order.customers[0]
+    : order.customers;
+
+  const items = Array.isArray(order.sale_items)
+    ? order.sale_items
+    : [];
+
+  const title = document.createElement('h3');
+  title.textContent = 'Pedido #' + String(order.id).slice(0, 8);
+
+  const status = document.createElement('p');
+  status.className = 'order-status';
+  status.textContent =
+    'Estado: ' + (etiquetasEstadoPedido[order.status] || order.status);
+
+  const date = document.createElement('p');
+  date.textContent = 'Fecha: ' + formatoFecha(order.sale_date);
+
+  const customerTitle = document.createElement('strong');
+  customerTitle.textContent = 'Información del cliente';
+
+  const customerNameText = document.createElement('p');
+  customerNameText.textContent =
+    'Nombre: ' + (customer?.full_name || 'Cliente no disponible');
+
+  const phone = document.createElement('p');
+  phone.textContent = 'Teléfono: ' + (customer?.phone || 'No registrado');
+
+  const email = document.createElement('p');
+  email.textContent = 'Correo: ' + (customer?.email || 'No registrado');
+
+  const address = document.createElement('p');
+  const addressParts = [
+    customer?.address,
+    customer?.barrio,
+    customer?.city
+  ].filter(Boolean);
+
+  address.textContent = 'Dirección: ' +
+    (addressParts.length ? addressParts.join(', ') : 'No registrada');
+
+  const productsTitle = document.createElement('strong');
+  productsTitle.textContent = 'Productos del pedido';
+
+  const itemsContainer = document.createElement('div');
+  itemsContainer.className = 'order-items';
+
+  if (!items.length) {
+    const noItems = document.createElement('p');
+    noItems.textContent = 'No hay productos asociados a este pedido.';
+    itemsContainer.appendChild(noItems);
+  }
+
+  items.forEach(item => {
+    const itemRow = document.createElement('p');
+
+    const itemName = item.product_name || 'Producto';
+    const quantity = Number(item.quantity) || 0;
+    const unitPrice = Number(item.unit_price) || 0;
+    const subtotal = Number(item.subtotal) || quantity * unitPrice;
+
+    itemRow.textContent =
+      `${itemName} · Cantidad: ${quantity} · ` +
+      `${money(unitPrice)} c/u · Subtotal: ${money(subtotal)}`;
+
+    itemsContainer.appendChild(itemRow);
+  });
+
+  const payment = document.createElement('p');
+  payment.textContent =
+    'Tipo de pago: ' + (order.payment_type || 'Pendiente de definir');
+
+  const total = document.createElement('strong');
+  total.textContent = 'Total del pedido: ' + money(order.total);
+
+  card.append(
+    title,
+    status,
+    date,
+    customerTitle,
+    customerNameText,
+    phone,
+    email,
+    address,
+    productsTitle,
+    itemsContainer,
+    payment,
+    total
+  );
+
+  if (order.notes) {
+    const notes = document.createElement('p');
+    notes.textContent = 'Observaciones: ' + order.notes;
+    card.appendChild(notes);
+  }
+
+  const nextStates = siguientesEstadosPedido[order.status] || [];
+
+  if (nextStates.length) {
+    const actionContainer = document.createElement('div');
+    actionContainer.className = 'order-actions';
+
+    const select = document.createElement('select');
+    select.className = 'order-status-select';
+    select.setAttribute('aria-label', 'Nuevo estado del pedido');
+
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'Selecciona el siguiente estado';
+    select.appendChild(placeholder);
+
+    nextStates.forEach(nextStatus => {
+      const option = document.createElement('option');
+      option.value = nextStatus;
+      option.textContent = etiquetasEstadoPedido[nextStatus];
+      select.appendChild(option);
+    });
+
+    const updateButton = document.createElement('button');
+    updateButton.type = 'button';
+    updateButton.className = 'secondary-btn';
+    updateButton.textContent = 'Actualizar estado';
+
+    updateButton.addEventListener('click', async () => {
+      if (!select.value) {
+        notify('Selecciona el nuevo estado del pedido.');
+        return;
+      }
+
+      await actualizarEstadoPedido(order.id, select.value, updateButton);
+    });
+
+    actionContainer.append(select, updateButton);
+    card.appendChild(actionContainer);
+  }
+
+  if (['pending', 'confirmed', 'preparing'].includes(order.status)) {
+    const cancelButton = document.createElement('button');
+    cancelButton.type = 'button';
+    cancelButton.className = 'secondary-btn';
+    cancelButton.textContent = 'Cancelar pedido';
+
+    cancelButton.addEventListener('click', async () => {
+      const accepted = confirm(
+        '¿Deseas cancelar este pedido?\n\n' +
+        'Esta acción devolverá al inventario las unidades de los productos del pedido.\n\n' +
+        'El pedido quedará marcado como cancelado y no podrá reactivarse.'
+      );
+
+      if (!accepted) return;
+
+      await actualizarEstadoPedido(order.id, 'cancelled', cancelButton);
+    });
+
+    card.appendChild(cancelButton);
+  }
+
+  return card;
+}
+
+// ACTUALIZAR ESTADO DEL PEDIDO
+async function actualizarEstadoPedido(saleId, nuevoEstado, button) {
+  if (procesandoPedido) return;
+
+  procesandoPedido = true;
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Procesando...';
+  }
+
+  try {
+    const { error } = await supabaseClient.rpc(
+      'admin_actualizar_estado_pedido',
+      {
+        p_sale_id: saleId,
+        p_estado: nuevoEstado
+      }
+    );
+
+    if (error) throw error;
+
+    notify(
+      nuevoEstado === 'cancelled'
+        ? 'Pedido cancelado. Inventario actualizado.'
+        : 'Estado del pedido actualizado.'
+    );
+
+    await cargarPedidos();
+
+    if (nuevoEstado === 'cancelled') {
+      await cargarProductos();
+    }
+
+  } catch (error) {
+    console.error('Error actualizando pedido:', error);
+    notify('No se pudo actualizar el pedido: ' + error.message);
+
+    if (button) {
+      button.disabled = false;
+      button.textContent =
+        nuevoEstado === 'cancelled'
+          ? 'Cancelar pedido'
+          : 'Actualizar estado';
+    }
+
+  } finally {
+    procesandoPedido = false;
+  }
+}
+
+// ACTUALIZAR PEDIDOS MANUALMENTE
+document.getElementById('refreshOrdersBtn')
+  .addEventListener('click', cargarPedidos);
+
+// FILTRAR PEDIDOS POR ESTADO
+document.getElementById('ordersFilter')
+  .addEventListener('change', mostrarPedidosAdmin);
 
 // ==================================================
 // CARRITO FLOTANTE DEL CLIENTE
@@ -1281,14 +1660,6 @@ function mostrarProductosClientes() {
 
 customerSearch.addEventListener('input', mostrarProductosClientes);
 customerCategory.addEventListener('change', mostrarProductosClientes);
-
-// ACTUALIZAR PEDIDOS
-// La consulta de pedidos se conectará cuando implementemos su función
-// administrativa en Supabase. No se inventan resultados ni datos.
-document.getElementById('refreshOrdersBtn')
-  .addEventListener('click', () => {
-    notify('La consulta de pedidos aún está pendiente de conexión.');
-  });
 
 // CAMBIAR TEMA
 document.getElementById('themeBtn').addEventListener('click', () => {
