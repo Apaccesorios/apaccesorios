@@ -146,6 +146,124 @@
       opacity: .6;
       cursor: not-allowed;
     }
+
+    /* ÁREA DE CLIENTES */
+    #customerSection {
+      padding-bottom: 25px;
+    }
+
+    .customer-welcome {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .customer-welcome h1 {
+      margin: 5px 0;
+    }
+
+    .customer-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .customer-toolbar input,
+    .customer-toolbar select {
+      width: 100%;
+      min-height: 46px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .customer-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .customer-product {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+    }
+
+    .customer-product img {
+      display: block;
+      width: 100%;
+      height: 155px;
+      object-fit: cover;
+      background: var(--bg);
+    }
+
+    .customer-product-info {
+      padding: 11px;
+    }
+
+    .customer-product-info h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      overflow-wrap: anywhere;
+    }
+
+    .customer-product-category {
+      margin: 0 0 7px;
+      font-size: 12px;
+      color: var(--gold2);
+    }
+
+    .customer-product-description {
+      margin: 0 0 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+
+    .customer-product-price {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--gold2);
+    }
+
+    .customer-empty {
+      grid-column: 1 / -1;
+      padding: 25px 15px;
+      text-align: center;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      color: var(--text);
+    }
+
+    #customerMessage {
+      margin: 12px 0;
+      overflow-wrap: anywhere;
+    }
+
+    @media (min-width: 650px) {
+      .customer-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .customer-product img {
+        height: 190px;
+      }
+
+      .customer-welcome {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+    }
   </style>
 </head>
 
@@ -344,6 +462,52 @@
 
         <div id="productList" class="module-list">
           <p class="empty">Cargando inventario...</p>
+        </div>
+      </section>
+
+    </section>
+
+    <!-- ÁREA DEL CLIENTE -->
+    <section id="customerSection" class="section" hidden>
+
+      <section class="customer-welcome">
+        <div>
+          <p class="eyebrow">MI CUENTA</p>
+          <h1>¡Hola, <span id="customerName">cliente</span>!</h1>
+          <p class="muted">
+            Bienvenido a AP ACCESORIOS. Descubre nuestros productos.
+          </p>
+        </div>
+
+        <button id="customerLogoutBtn" class="primary-btn">
+          Cerrar sesión
+        </button>
+      </section>
+
+      <section class="section">
+        <div class="section-heading">
+          <h2>Nuestro catálogo</h2>
+          <span>Productos para ti</span>
+        </div>
+
+        <div class="customer-toolbar">
+          <input
+            type="search"
+            id="customerSearch"
+            placeholder="Buscar un producto..."
+            aria-label="Buscar productos">
+
+          <select id="customerCategory" aria-label="Filtrar por categoría">
+            <option value="">Todas las categorías</option>
+          </select>
+        </div>
+
+        <p id="customerMessage" class="muted" aria-live="polite">
+          Cargando catálogo...
+        </p>
+
+        <div id="customerCatalog" class="customer-grid">
+          <p class="customer-empty">Cargando productos...</p>
         </div>
       </section>
 
