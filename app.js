@@ -1,3 +1,11 @@
+const SUPABASE_URL = 'https://edazffbsoslkwprogdiv.supabase.co';
+
+const SUPABASE_KEY = 'sb_publishable_5BYHRIsSwOUJ0mm_O6HLIw_qJPDg5r2';
+
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 const toast=document.getElementById('toast');let toastTimer;
 function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2300)}
 document.querySelectorAll('[data-section]').forEach(button=>button.addEventListener('click',()=>{const section=button.dataset.section;document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.section===section));notify(section==='Inicio'?'Estás en el inicio':`Módulo «${section}»: pendiente de desarrollo`)}));
