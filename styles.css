@@ -367,24 +367,26 @@ main {
 /* Tarjetas de productos */
 
 .product-card {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  padding: 15px;
-  margin-bottom: 12px;
-  overflow: hidden;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  margin-bottom: 25px;
+  overflow: visible;
 }
 
 .product-photo {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 300px;
+  max-height: none;
   object-fit: contain;
   object-position: center;
   background: transparent;
+  border: none;
   border-radius: 0;
-  margin: 0 0 12px;
+  padding: 0;
+  margin: 0;
 }
 
 .product-card strong {
