@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v3';
+const CACHE = 'ap-accesorios-v4';
 
 const FILES = [
   './',
