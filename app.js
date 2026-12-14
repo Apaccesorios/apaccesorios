@@ -2,6 +2,9 @@
 const SUPABASE_URL = 'https://edazffbsoslkwprogdiv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_5BYHRIsSwOUJ0mm_O6HLIw_qJPDg5r2';
 
+const BUCKET_NAME = 'productos';
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
@@ -15,16 +18,19 @@ const loginMessage = document.getElementById('loginMessage');
 const productForm = document.getElementById('productForm');
 const productList = document.getElementById('productList');
 const productMessage = document.getElementById('productMessage');
-
-// Avisos
+const productImage = document.getElementById('productImage');
+const imagePreview = document.getElementById('imagePreview');
+const saveProductBtn = document.getElementById('saveProductBtn');
 const toast = document.getElementById('toast');
 
+let currentImageUrl = '';
+let previewObjectUrl = null;
+
+// Avisos
 function notify(message) {
   if (!toast) return;
-
   toast.textContent = message;
   toast.classList.add('show');
-
   setTimeout(() => toast.classList.remove('show'), 3000);
 }
 
@@ -35,6 +41,78 @@ function money(value) {
     currency: 'COP',
     maximumFractionDigits: 0
   }).format(value || 0);
+}
+
+// Vista previa de fotografía
+productImage.addEventListener('change', () => {
+  const file = productImage.files[0];
+
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+  }
+
+  if (!file) {
+    mostrarImagen(currentImageUrl);
+    return;
+  }
+
+  if (!file.type.startsWith('image/')) {
+    productImage.value = '';
+    productMessage.textContent = 'Selecciona un archivo de imagen.';
+    mostrarImagen(currentImageUrl);
+    return;
+  }
+
+  if (file.size > MAX_IMAGE_SIZE) {
+    productImage.value = '';
+    productMessage.textContent = 'La imagen no puede superar los 5 MB.';
+    mostrarImagen(currentImageUrl);
+    return;
+  }
+
+  previewObjectUrl = URL.createObjectURL(file);
+  imagePreview.src = previewObjectUrl;
+  imagePreview.hidden = false;
+  productMessage.textContent = '';
+});
+
+function mostrarImagen(url) {
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+  }
+
+  if (url) {
+    imagePreview.src = url;
+    imagePreview.hidden = false;
+  } else {
+    imagePreview.removeAttribute('src');
+    imagePreview.hidden = true;
+  }
+}
+
+// Subir imagen a Supabase Storage
+async function subirImagen(file) {
+  const extension = file.name.split('.').pop().toLowerCase();
+  const nombreArchivo =
+    `${crypto.randomUUID()}.${extension}`;
+
+  const { error } = await supabaseClient.storage
+    .from(BUCKET_NAME)
+    .upload(nombreArchivo, file, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: file.type
+    });
+
+  if (error) throw error;
+
+  const { data } = supabaseClient.storage
+    .from(BUCKET_NAME)
+    .getPublicUrl(nombreArchivo);
+
+  return data.publicUrl;
 }
 
 // Mostrar pantalla de acceso
@@ -96,74 +174,102 @@ document.getElementById('logoutBtn').addEventListener('click', async () => {
     return;
   }
 
-  productForm.reset();
+  limpiarFormulario();
   showLogin('Sesión cerrada correctamente.');
 });
 
 // Limpiar formulario
 function limpiarFormulario() {
   productForm.reset();
+
   document.getElementById('productId').value = '';
   document.getElementById('formTitle').textContent = 'Agregar producto';
-  document.getElementById('saveProductBtn').textContent = 'Guardar producto';
+  saveProductBtn.textContent = 'Guardar producto';
+
+  currentImageUrl = '';
+  productImage.value = '';
+  mostrarImagen('');
+
   productMessage.textContent = '';
 }
 
-document.getElementById('cancelEditBtn').addEventListener('click', limpiarFormulario);
+document.getElementById('cancelEditBtn')
+  .addEventListener('click', limpiarFormulario);
 
 // Guardar producto
 productForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
+  saveProductBtn.disabled = true;
   productMessage.textContent = 'Guardando producto...';
 
-  const id = document.getElementById('productId').value;
+  try {
+    const id = document.getElementById('productId').value;
+    const file = productImage.files[0];
 
-  const product = {
-    name: document.getElementById('productName').value.trim(),
-    category: document.getElementById('productCategory').value.trim(),
-    description: document.getElementById('productDescription').value.trim(),
-    purchase_price: Number(document.getElementById('purchasePrice').value),
-    sale_price: Number(document.getElementById('salePrice').value),
-    stock: Number(document.getElementById('productStock').value),
-    active: true
-  };
+    const product = {
+      name: document.getElementById('productName').value.trim(),
+      category: document.getElementById('productCategory').value.trim(),
+      description: document.getElementById('productDescription').value.trim(),
+      purchase_price: Number(document.getElementById('purchasePrice').value),
+      sale_price: Number(document.getElementById('salePrice').value),
+      stock: Number(document.getElementById('productStock').value),
+      active: true,
+      image_url: currentImageUrl || null
+    };
 
-  if (
-    !product.name ||
-    !Number.isFinite(product.purchase_price) ||
-    !Number.isFinite(product.sale_price) ||
-    !Number.isInteger(product.stock) ||
-    product.purchase_price < 0 ||
-    product.sale_price < 0 ||
-    product.stock < 0
-  ) {
-    productMessage.textContent = 'Revisa los datos del producto.';
-    return;
+    if (
+      !product.name ||
+      !Number.isFinite(product.purchase_price) ||
+      !Number.isFinite(product.sale_price) ||
+      !Number.isInteger(product.stock) ||
+      product.purchase_price < 0 ||
+      product.sale_price < 0 ||
+      product.stock < 0
+    ) {
+      productMessage.textContent = 'Revisa los datos del producto.';
+      return;
+    }
+
+    if (file) {
+      if (!file.type.startsWith('image/') || file.size > MAX_IMAGE_SIZE) {
+        productMessage.textContent =
+          'La imagen debe ser válida y no superar los 5 MB.';
+        return;
+      }
+
+      productMessage.textContent = 'Subiendo fotografía...';
+      product.image_url = await subirImagen(file);
+    }
+
+    productMessage.textContent = 'Guardando información...';
+
+    let result;
+
+    if (id) {
+      result = await supabaseClient
+        .from('products')
+        .update(product)
+        .eq('id', id);
+    } else {
+      result = await supabaseClient
+        .from('products')
+        .insert(product);
+    }
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    notify('Producto guardado correctamente');
+    limpiarFormulario();
+    await cargarProductos();
+
+  } catch (error) {
+    productMessage.textContent = 'Error: ' + error.message;
+  } finally {
+    saveProductBtn.disabled = false;
   }
-
-  let result;
-
-  if (id) {
-    result = await supabaseClient
-      .from('products')
-      .update(product)
-      .eq('id', id);
-  } else {
-    result = await supabaseClient
-      .from('products')
-      .insert(product);
-  }
-
-  if (result.error) {
-    productMessage.textContent = 'Error: ' + result.error.message;
-    return;
-  }
-
-  productMessage.textContent = 'Producto guardado correctamente.';
-  notify('Producto guardado');
-  limpiarFormulario();
-  cargarProductos();
 });
 
 // Consultar inventario
@@ -182,7 +288,6 @@ async function cargarProductos() {
   }
 
   document.getElementById('productCount').textContent = data.length;
-
   productList.replaceChildren();
 
   if (data.length === 0) {
@@ -193,6 +298,19 @@ async function cargarProductos() {
   data.forEach(product => {
     const card = document.createElement('article');
     card.className = 'metric';
+
+    if (product.image_url) {
+      const image = document.createElement('img');
+      image.src = product.image_url;
+      image.alt = product.name;
+      image.loading = 'lazy';
+      image.style.width = '100%';
+      image.style.maxWidth = '180px';
+      image.style.height = '150px';
+      image.style.objectFit = 'contain';
+      image.style.borderRadius = '12px';
+      card.appendChild(image);
+    }
 
     const name = document.createElement('strong');
     name.textContent = product.name;
@@ -213,17 +331,24 @@ async function cargarProductos() {
     editButton.type = 'button';
     editButton.className = 'secondary-btn';
     editButton.textContent = 'Editar';
-
     editButton.addEventListener('click', () => editarProducto(product));
 
     const deleteButton = document.createElement('button');
     deleteButton.type = 'button';
     deleteButton.className = 'secondary-btn';
     deleteButton.textContent = 'Desactivar';
-
     deleteButton.addEventListener('click', () => desactivarProducto(product));
 
-    card.append(name, category, price, cost, stock, editButton, deleteButton);
+    card.append(
+      name,
+      category,
+      price,
+      cost,
+      stock,
+      editButton,
+      deleteButton
+    );
+
     productList.appendChild(card);
   });
 }
@@ -238,9 +363,14 @@ function editarProducto(product) {
   document.getElementById('salePrice').value = product.sale_price;
   document.getElementById('productStock').value = product.stock;
 
-  document.getElementById('formTitle').textContent = 'Editar producto';
-  document.getElementById('saveProductBtn').textContent = 'Actualizar producto';
+  currentImageUrl = product.image_url || '';
+  productImage.value = '';
+  mostrarImagen(currentImageUrl);
 
+  document.getElementById('formTitle').textContent = 'Editar producto';
+  saveProductBtn.textContent = 'Actualizar producto';
+
+  productMessage.textContent = '';
   productForm.scrollIntoView({ behavior: 'smooth' });
 }
 
@@ -295,6 +425,13 @@ async function iniciarAplicacion() {
   showAdmin();
 }
 
+// Iniciar aplicación
 iniciarAplicacion();
 
-
+// Actualizar el service worker cuando haya conexión
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .catch(error => console.error('Error del service worker:', error));
+  });
+}
