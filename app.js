@@ -108,14 +108,8 @@ registerForm.addEventListener('submit', async (event) => {
     const city = document.getElementById('registerCity').value.trim();
 
     if (
-      !fullName ||
-      !cedula ||
-      !phone ||
-      !email ||
-      !password ||
-      !address ||
-      !barrio ||
-      !city
+      !fullName || !cedula || !phone || !email ||
+      !password || !address || !barrio || !city
     ) {
       registerMessage.textContent = 'Completa todos los campos.';
       return;
@@ -360,7 +354,7 @@ function limpiarFormulario() {
 document.getElementById('cancelEditBtn')
   .addEventListener('click', limpiarFormulario);
 
-// GUARDAR O ACTUALIZAR PRODUCTO
+// GUARDAR O ACTUALIZAR PRODUCTO MEDIANTE RPC
 productForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -378,7 +372,6 @@ productForm.addEventListener('submit', async (event) => {
       purchase_price: Number(document.getElementById('purchasePrice').value),
       sale_price: Number(document.getElementById('salePrice').value),
       stock: Number(document.getElementById('productStock').value),
-      active: true,
       image_url: currentImageUrl || null
     };
 
@@ -411,19 +404,35 @@ productForm.addEventListener('submit', async (event) => {
     let result;
 
     if (id) {
-      result = await supabaseClient
-        .from('products')
-        .update(product)
-        .eq('id', id);
+      result = await supabaseClient.rpc('admin_editar_producto', {
+        p_id: id,
+        p_name: product.name,
+        p_category: product.category || null,
+        p_description: product.description || null,
+        p_purchase_price: product.purchase_price,
+        p_sale_price: product.sale_price,
+        p_stock: product.stock,
+        p_image_url: product.image_url
+      });
+
     } else {
-      result = await supabaseClient
-        .from('products')
-        .insert(product);
+      result = await supabaseClient.rpc('admin_crear_producto', {
+        p_name: product.name,
+        p_category: product.category || null,
+        p_description: product.description || null,
+        p_purchase_price: product.purchase_price,
+        p_sale_price: product.sale_price,
+        p_stock: product.stock,
+        p_image_url: product.image_url
+      });
     }
 
     if (result.error) throw result.error;
 
-    notify('Producto guardado correctamente');
+    notify(id
+      ? 'Producto actualizado correctamente'
+      : 'Producto agregado correctamente'
+    );
 
     limpiarFormulario();
     await cargarProductos();
@@ -526,7 +535,6 @@ function crearTarjeta(product) {
   return card;
 }
 
-
 // CONSULTAR INVENTARIO MEDIANTE FUNCIÓN ADMINISTRATIVA
 async function cargarProductos() {
   productList.textContent = 'Cargando productos...';
@@ -562,7 +570,6 @@ async function cargarProductos() {
   });
 }
 
-
 // EDITAR PRODUCTO
 function editarProducto(product) {
   document.getElementById('productId').value = product.id;
@@ -586,16 +593,19 @@ function editarProducto(product) {
   productForm.scrollIntoView({ behavior: 'smooth' });
 }
 
-// DESACTIVAR PRODUCTO
+// DESACTIVAR PRODUCTO MEDIANTE RPC
 async function desactivarProducto(product) {
   if (!confirm('¿Deseas desactivar este producto?')) return;
 
-  const { error } = await supabaseClient
-    .from('products')
-    .update({ active: false })
-    .eq('id', product.id);
+  const { error } = await supabaseClient.rpc(
+    'admin_desactivar_producto',
+    {
+      p_id: product.id
+    }
+  );
 
   if (error) {
+    console.error('Error desactivando producto:', error);
     notify('Error: ' + error.message);
     return;
   }
