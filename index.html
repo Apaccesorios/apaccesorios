@@ -10,6 +10,121 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <title>AP ACCESORIOS</title>
+
+  <style>
+    /* Formulario organizado en una sola columna */
+
+    #productForm {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #productForm h3 {
+      margin: 0 0 10px;
+      color: var(--gold2);
+    }
+
+    #productForm label {
+      display: block;
+      width: 100%;
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    #productForm input:not([type="hidden"]),
+    #productForm textarea {
+      display: block;
+      width: 100%;
+      min-height: 46px;
+      padding: 12px;
+      margin: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    #productForm textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    #productForm input:focus,
+    #productForm textarea:focus {
+      border-color: var(--gold);
+    }
+
+    #productImage {
+      padding: 10px !important;
+      font-size: 13px !important;
+    }
+
+    #imagePreview {
+      display: block;
+      width: 100%;
+      max-width: 260px;
+      max-height: 300px;
+      object-fit: contain;
+      background: transparent;
+      border-radius: 10px;
+      margin: 8px auto;
+    }
+
+    #imagePreview[hidden] {
+      display: none;
+    }
+
+    #productForm .quick-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      margin-top: 15px;
+    }
+
+    #productForm button {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    #productMessage {
+      min-height: 18px;
+      margin: 5px 0 0;
+      overflow-wrap: anywhere;
+    }
+
+    .primary-btn {
+      background: var(--gold);
+      color: #17130a;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    .secondary-btn {
+      background: var(--panel);
+      color: var(--gold2);
+      border: 1px solid var(--gold);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+  </style>
 </head>
 
 <body>
@@ -98,17 +213,12 @@
             placeholder="Descripción del producto"></textarea>
 
           <label for="productImage">Fotografía del producto</label>
-          <input
-            id="productImage"
-            type="file"
-            accept="image/*"
-          >
+          <input id="productImage" type="file" accept="image/*">
 
           <img
             id="imagePreview"
             alt="Vista previa del producto"
             hidden
-            style="width:100%;max-width:220px;border-radius:12px;margin-top:10px;"
           >
 
           <label for="purchasePrice">Precio de compra</label>
@@ -127,6 +237,7 @@
             <button type="submit" class="primary-btn" id="saveProductBtn">
               Guardar producto
             </button>
+
             <button type="button" class="secondary-btn" id="cancelEditBtn">
               Limpiar
             </button>
@@ -157,12 +268,12 @@
     </section>
 
   </main>
-
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
+
 </body>
 </html>
