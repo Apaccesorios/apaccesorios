@@ -434,3 +434,71 @@ main {
     font-size: 12px;
   }
 }
+
+
+/* AJUSTE DEFINITIVO DEL FORMULARIO DE PRODUCTOS */
+
+#productForm {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  padding: 22px !important;
+}
+
+#productForm h3 {
+  margin: 0 0 25px !important;
+  font-size: 20px !important;
+}
+
+#productForm label {
+  display: block !important;
+  width: 100% !important;
+  margin: 18px 0 9px !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+}
+
+#productForm input:not([type="hidden"]),
+#productForm textarea {
+  display: block !important;
+  width: 100% !important;
+  min-height: 50px !important;
+  margin: 0 0 8px !important;
+  padding: 14px !important;
+  font-size: 16px !important;
+  line-height: 1.5 !important;
+  border-radius: 12px !important;
+}
+
+#productForm textarea {
+  min-height: 110px !important;
+}
+
+#productForm input[type="file"] {
+  min-height: 55px !important;
+  padding: 12px !important;
+}
+
+#productForm #imagePreview {
+  margin: 15px auto !important;
+}
+
+#productForm .quick-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+  margin-top: 25px !important;
+}
+
+#productForm button {
+  display: block !important;
+  width: 100% !important;
+  min-height: 52px !important;
+  margin: 0 !important;
+  font-size: 15px !important;
+}
+
+#productForm #productMessage {
+  margin-top: 18px !important;
+  line-height: 1.5 !important;
+}
