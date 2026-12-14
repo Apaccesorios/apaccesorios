@@ -526,35 +526,42 @@ function crearTarjeta(product) {
   return card;
 }
 
-// CONSULTAR INVENTARIO
+
+// CONSULTAR INVENTARIO MEDIANTE FUNCIÓN ADMINISTRATIVA
 async function cargarProductos() {
   productList.textContent = 'Cargando productos...';
 
   const { data, error } = await supabaseClient
-    .from('products')
-    .select('*')
-    .eq('active', true)
-    .order('created_at', { ascending: false });
+    .rpc('admin_obtener_productos');
 
   if (error) {
-    productList.textContent = 'Error al cargar: ' + error.message;
-    console.error(error);
+    productList.textContent =
+      'Error al cargar el inventario: ' + error.message;
+
+    console.error('Error en admin_obtener_productos:', error);
     return;
   }
 
-  document.getElementById('productCount').textContent = data.length;
+  const productos = (data || []).sort((a, b) => {
+    return new Date(b.created_at) - new Date(a.created_at);
+  });
+
+  document.getElementById('productCount').textContent =
+    productos.length;
 
   productList.replaceChildren();
 
-  if (!data.length) {
-    productList.textContent = 'Todavía no tienes productos registrados.';
+  if (!productos.length) {
+    productList.textContent =
+      'Todavía no tienes productos registrados.';
     return;
   }
 
-  data.forEach(product => {
+  productos.forEach(product => {
     productList.appendChild(crearTarjeta(product));
   });
 }
+
 
 // EDITAR PRODUCTO
 function editarProducto(product) {
