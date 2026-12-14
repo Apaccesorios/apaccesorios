@@ -1,67 +1,153 @@
+
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#090909">
-<meta name="description" content="AP ACCESORIOS - Panel administrativo">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css">
-<title>AP ACCESORIOS</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="AP ACCESORIOS">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>AP ACCESORIOS</title>
 </head>
+
 <body>
 <div class="app">
-<header class="topbar">
-  <div class="brand"><div class="logo"><span>A</span><b>P</b></div><div><strong>AP <em>ACCESORIOS</em></strong><small>Panel de administración</small></div></div>
-  <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema">◐</button>
-</header>
-<main>
-<section class="welcome">
- <div><p class="eyebrow">PANEL ADMINISTRATIVO · PROTOTIPO</p><h1>Resumen del negocio</h1><p class="muted">Cartago, Valle del Cauca</p></div>
- <div class="status"><i></i> Modo demostración</div>
-</section>
-<section class="metrics">
- <article class="metric"><span>Ventas de hoy</span><strong>$0</strong><small>Sin datos conectados</small></article>
- <article class="metric"><span>Dinero disponible</span><strong>$0</strong><small>Efectivo y cuentas</small></article>
- <article class="metric"><span>Cuentas por cobrar</span><strong>$0</strong><small>Créditos de clientes</small></article>
- <article class="metric"><span>Productos</span><strong>0</strong><small>Inventario registrado</small></article>
-</section>
-<section class="section">
- <div class="section-heading"><h2>Accesos rápidos</h2><span>Administración</span></div>
- <div class="quick-grid">
-  <button class="quick" data-section="Nueva venta"><b>＋</b><span>Nueva venta</span></button>
-  <button class="quick" data-section="Agregar producto"><b>▦</b><span>Agregar producto</span></button>
-  <button class="quick" data-section="Nuevo cliente"><b>♙</b><span>Nuevo cliente</span></button>
-  <button class="quick" data-section="Movimiento de caja"><b>↗</b><span>Movimiento de caja</span></button>
- </div>
-</section>
-<section class="section">
- <div class="section-heading"><h2>Actividad reciente</h2><span>Últimos movimientos</span></div>
- <div class="empty"><div class="empty-icon">⌁</div><strong>Aún no hay movimientos</strong><p>Cuando registres ventas, pagos o pedidos, aparecerán aquí.</p></div>
-</section>
-<section class="section">
- <div class="section-heading"><h2>Módulos</h2><span>Menú principal</span></div>
- <div class="module-list">
-  <button data-section="Ventas"><span>▣</span>Ventas <b>›</b></button>
-  <button data-section="Inventario"><span>▦</span>Inventario <b>›</b></button>
-  <button data-section="Clientes"><span>♙</span>Clientes <b>›</b></button>
-  <button data-section="Créditos y cuotas"><span>◷</span>Créditos y cuotas <b>›</b></button>
-  <button data-section="Finanzas"><span>◆</span>Finanzas <b>›</b></button>
-  <button data-section="Configuración"><span>⚙</span>Configuración <b>›</b></button>
- </div>
-</section>
-<section class="notice"><strong>Importante</strong><p>Esta versión es una maqueta navegable. No almacena clientes ni operaciones reales y todavía no tiene inicio de sesión, base de datos ni pagos conectados.</p></section>
-</main>
-<nav class="bottom-nav" aria-label="Navegación principal">
- <button class="active" data-section="Inicio"><span>⌂</span>Inicio</button>
- <button data-section="Ventas"><span>▣</span>Ventas</button>
- <button data-section="Inventario"><span>▦</span>Inventario</button>
- <button data-section="Clientes"><span>♙</span>Clientes</button>
- <button data-section="Más"><span>•••</span>Más</button>
-</nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><span>A</span><b>P</b></div>
+      <div>
+        <strong>AP <em>ACCESORIOS</em></strong>
+        <small>Administración del negocio</small>
+      </div>
+    </div>
+    <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema">◐</button>
+  </header>
+
+  <main>
+
+    <section id="loginSection" class="section">
+      <div class="welcome">
+        <div>
+          <p class="eyebrow">BIENVENIDO</p>
+          <h1>Iniciar sesión</h1>
+          <p class="muted">Ingresa a tu cuenta administrativa.</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="metric">
+        <label for="email">Correo electrónico</label>
+        <input id="email" type="email" autocomplete="username"
+          placeholder="Tu correo electrónico" required>
+
+        <label for="password">Contraseña</label>
+        <input id="password" type="password"
+          autocomplete="current-password"
+          placeholder="Tu contraseña" required>
+
+        <button type="submit" class="primary-btn">Ingresar</button>
+        <p id="loginMessage" class="muted" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="adminSection" hidden>
+
+      <section class="welcome">
+        <div>
+          <p class="eyebrow">PANEL ADMINISTRATIVO</p>
+          <h1>Resumen del negocio</h1>
+          <p class="muted">Cartago, Valle del Cauca</p>
+        </div>
+        <button id="logoutBtn" class="primary-btn">Salir</button>
+      </section>
+
+      <section class="metrics">
+        <article class="metric">
+          <span>Productos registrados</span>
+          <strong id="productCount">0</strong>
+        </article>
+        <article class="metric">
+          <span>Estado de conexión</span>
+          <strong id="connectionStatus">Conectando</strong>
+        </article>
+      </section>
+
+      <section class="section">
+        <div class="section-heading">
+          <h2>Inventario</h2>
+          <span>Administración</span>
+        </div>
+
+        <form id="productForm" class="metric">
+          <h3 id="formTitle">Agregar producto</h3>
+
+          <input type="hidden" id="productId">
+
+          <label for="productName">Nombre del producto</label>
+          <input id="productName" type="text"
+            placeholder="Ej. Audífonos Bluetooth" required>
+
+          <label for="productCategory">Categoría</label>
+          <input id="productCategory" type="text"
+            placeholder="Ej. Accesorios">
+
+          <label for="productDescription">Descripción</label>
+          <textarea id="productDescription"
+            placeholder="Descripción del producto"></textarea>
+
+          <label for="purchasePrice">Precio de compra</label>
+          <input id="purchasePrice" type="number"
+            min="0" step="0.01" placeholder="0" required>
+
+          <label for="salePrice">Precio de venta</label>
+          <input id="salePrice" type="number"
+            min="0" step="0.01" placeholder="0" required>
+
+          <label for="productStock">Cantidad disponible</label>
+          <input id="productStock" type="number"
+            min="0" step="1" placeholder="0" required>
+
+          <div class="quick-grid">
+            <button type="submit" class="primary-btn" id="saveProductBtn">
+              Guardar producto
+            </button>
+            <button type="button" class="secondary-btn" id="cancelEditBtn">
+              Limpiar
+            </button>
+          </div>
+
+          <p id="productMessage" class="muted" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="section">
+        <div class="section-heading">
+          <h2>Productos registrados</h2>
+          <button id="refreshProductsBtn" class="secondary-btn">
+            Actualizar
+          </button>
+        </div>
+
+        <div id="productList" class="module-list">
+          <p class="empty">Cargando inventario...</p>
+        </div>
+      </section>
+
+    </section>
+
+    <section class="notice" id="notice" aria-live="polite">
+      <strong>AP ACCESORIOS</strong>
+      <p id="systemMessage">Preparando aplicación...</p>
+    </section>
+
+  </main>
+
 </div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 </body>
