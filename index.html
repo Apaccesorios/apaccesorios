@@ -467,6 +467,149 @@
 
     </section>
 
+    /* MÓDULO DE PEDIDOS DEL ADMINISTRADOR */
+#ordersSection {
+  margin-top: 25px;
+}
+
+.orders-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.orders-toolbar select {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+}
+
+#ordersMessage {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+
+#ordersList {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.order-card {
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  min-width: 0;
+}
+
+.order-card h3 {
+  margin: 0 0 8px;
+  color: var(--gold2);
+  overflow-wrap: anywhere;
+}
+
+.order-card p {
+  margin: 6px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.order-card select {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 10px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.order-products {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--bg);
+}
+
+.order-products p {
+  margin: 5px 0;
+}
+
+.order-total {
+  margin-top: 12px !important;
+  color: var(--gold2);
+  font-size: 17px !important;
+  font-weight: 800;
+}
+
+.order-empty {
+  padding: 25px 15px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--text);
+}
+
+@media (min-width: 650px) {
+  .orders-toolbar {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .orders-toolbar select {
+    max-width: 260px;
+  }
+}
+          <!-- MÓDULO DE PEDIDOS -->
+      <section class="section" id="ordersSection">
+
+        <div class="section-heading">
+          <h2>Pedidos recibidos</h2>
+          <span id="ordersCount">0 pedidos</span>
+        </div>
+
+        <div class="orders-toolbar">
+
+          <select id="ordersFilter" aria-label="Filtrar pedidos">
+            <option value="">Todos los pedidos</option>
+            <option value="pending">Pendientes</option>
+            <option value="confirmed">Confirmados</option>
+            <option value="preparing">En preparación</option>
+            <option value="shipped">Enviados</option>
+            <option value="delivered">Entregados</option>
+            <option value="cancelled">Cancelados</option>
+          </select>
+
+          <button
+            type="button"
+            id="refreshOrdersBtn"
+            class="secondary-btn">
+            Actualizar pedidos
+          </button>
+
+        </div>
+
+        <p id="ordersMessage" class="muted" aria-live="polite">
+          Los pedidos aparecerán aquí.
+        </p>
+
+        <div id="ordersList">
+          <p class="order-empty">
+            Todavía no se han cargado los pedidos.
+          </p>
+        </div>
+
+      </section>
+      <!-- FIN DEL MÓDULO DE PEDIDOS -->
+    
     <!-- ÁREA DEL CLIENTE -->
     <section id="customerSection" class="section" hidden>
 
