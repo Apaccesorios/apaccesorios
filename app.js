@@ -724,7 +724,8 @@ async function dirigirSegunRol(user) {
 }
 
 // ==================================================
-// INICIAR SESIÓN
+// 
+ // INICIAR SESIÓN
 // ==================================================
 
 loginForm.addEventListener('submit', async (event) => {
@@ -761,6 +762,49 @@ loginForm.addEventListener('submit', async (event) => {
     submitButton.disabled = false;
   }
 });
+
+// RECUPERAR CONTRASEÑA
+// ==================================================
+
+const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
+
+if (forgotPasswordBtn) {
+  forgotPasswordBtn.addEventListener('click', async () => {
+    const email = document.getElementById('email').value.trim();
+
+    if (!email) {
+      loginMessage.textContent =
+        'Escribe tu correo electrónico para recuperar tu contraseña.';
+      return;
+    }
+
+    forgotPasswordBtn.disabled = true;
+    loginMessage.textContent = 'Enviando solicitud de recuperación...';
+
+    try {
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(
+        email,
+        {
+          redirectTo: window.location.origin + window.location.pathname
+        }
+      );
+
+      if (error) throw error;
+
+      loginMessage.textContent =
+        'Si el correo está registrado, recibirás un enlace para recuperar tu contraseña. Revisa también la carpeta de spam.';
+
+    } catch (error) {
+      console.error('Error al recuperar contraseña:', error);
+      loginMessage.textContent =
+        'No se pudo enviar el correo. Intenta nuevamente.';
+
+    } finally {
+      forgotPasswordBtn.disabled = false;
+    }
+  });
+}
+
 
 // ==================================================
 // CERRAR SESIÓN
