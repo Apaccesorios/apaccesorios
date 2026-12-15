@@ -806,6 +806,57 @@ if (forgotPasswordBtn) {
 }
 
 
+// GUARDAR NUEVA CONTRASEÑA
+// ==================================================
+
+const resetPasswordForm = document.getElementById('resetPasswordForm');
+
+if (resetPasswordForm) {
+  resetPasswordForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const newPassword = document.getElementById('newPassword').value;
+    const confirmNewPassword = document.getElementById('confirmNewPassword').value;
+    const resetMessage = document.getElementById('resetPasswordMessage');
+    const submitButton = resetPasswordForm.querySelector('button[type="submit"]');
+
+    if (newPassword.length < 6) {
+      resetMessage.textContent = 'La contraseña debe tener mínimo 6 caracteres.';
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      resetMessage.textContent = 'Las contraseñas no coinciden.';
+      return;
+    }
+
+    submitButton.disabled = true;
+    resetMessage.textContent = 'Actualizando contraseña...';
+
+    try {
+      const { error } = await supabaseClient.auth.updateUser({
+        password: newPassword
+      });
+
+      if (error) throw error;
+
+      resetMessage.textContent =
+        '¡Contraseña actualizada correctamente! Ya puedes iniciar sesión.';
+
+      resetPasswordForm.reset();
+
+    } catch (error) {
+      console.error('Error al actualizar contraseña:', error);
+      resetMessage.textContent =
+        'No se pudo actualizar la contraseña. Solicita un nuevo enlace de recuperación.';
+
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+}
+
+
 // ==================================================
 // CERRAR SESIÓN
 // ==================================================
