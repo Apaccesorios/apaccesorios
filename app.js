@@ -2946,8 +2946,8 @@ async function cargarCreditosCliente() {
               required
             >
 
-            <label for="creditDocumentSelfie">Selfie sosteniendo tu cédula</label>
-            <input
+<label for="creditDocumentSelfie">Foto tipo selfie</label>
+<input
               type="file"
               id="creditDocumentSelfie"
               accept="image/jpeg,image/png,image/webp"
