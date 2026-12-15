@@ -1316,29 +1316,43 @@ async function cargarPedidos() {
   try {
     const { data, error } = await supabaseClient
       .from('sales')
-      .select(`
+      
+.select(`
+    id,
+    sale_date,
+    total,
+    payment_type,
+    payment_mode,
+    payment_method_id,
+    status,
+    notes,
+
+    customers!sales_customer_id_fkey (
+        full_name,
+        phone,
+        email,
+        address,
+        city,
+        barrio
+    ),
+
+    sale_items!sale_items_sale_id_fkey (
         id,
-        sale_date,
-        total,
-        payment_type,
+        product_name,
+        quantity,
+        unit_price,
+        subtotal
+    ),
+
+    sale_payment_proofs (
+        id,
+        proof_path,
         status,
-        notes,
-        customers!sales_customer_id_fkey (
-          full_name,
-          phone,
-          email,
-          address,
-          city,
-          barrio
-        ),
-        sale_items!sale_items_sale_id_fkey (
-          id,
-          product_name,
-          quantity,
-          unit_price,
-          subtotal
-        )
-      `)
+        admin_observations,
+        created_at
+    )
+`)
+
       .order('sale_date', { ascending: false });
 
     if (error) throw error;
@@ -1514,6 +1528,181 @@ function crearTarjetaPedido(order) {
     payment,
     total
   );
+  
+  
+const paymentMode = document.createElement('p');
+
+if (order.payment_type === 'contado') {
+    paymentMode.textContent =
+        'Modalidad: ' +
+        (order.payment_mode === 'transferencia'
+            ? 'Transferencia o consignación'
+            : order.payment_mode === 'contra_entrega'
+                ? 'Pago contra entrega'
+                : 'No especificada');
+
+    card.appendChild(paymentMode);
+}
+
+if (
+    order.payment_type === 'contado' &&
+    order.payment_mode === 'transferencia'
+) {
+    const proofs = Array.isArray(order.sale_payment_proofs)
+        ? order.sale_payment_proofs
+        : [];
+
+    const proof = proofs[0];
+
+    const proofTitle = document.createElement('strong');
+    proofTitle.textContent = 'Comprobante de pago';
+
+    card.appendChild(proofTitle);
+
+    const proofStatus = document.createElement('p');
+
+    const proofLabels = {
+        pending: 'Pendiente de revisión',
+        approved: 'Aprobado',
+        rejected: 'Rechazado'
+    };
+
+    proofStatus.textContent = proof
+        ? 'Estado: ' + (
+            proofLabels[proof.status] || proof.status
+        )
+        : 'No se encontró el comprobante.';
+
+    card.appendChild(proofStatus);
+
+    if (proof?.admin_observations) {
+        const observations = document.createElement('p');
+        observations.textContent =
+            'Observaciones: ' + proof.admin_observations;
+        card.appendChild(observations);
+    }
+
+    if (proof?.proof_path) {
+        const viewButton = document.createElement('button');
+
+        viewButton.type = 'button';
+        viewButton.className = 'secondary-btn';
+        viewButton.textContent = 'Ver comprobante';
+
+        viewButton.addEventListener('click', async () => {
+            viewButton.disabled = true;
+            viewButton.textContent = 'Abriendo comprobante...';
+
+            try {
+                const { data, error } = await supabaseClient
+                    .storage
+                    .from('comprobantes_compras')
+                    .createSignedUrl(proof.proof_path, 60);
+
+                if (error) throw error;
+
+                if (!data?.signedUrl) {
+                    throw new Error('No se pudo generar el enlace.');
+                }
+
+                window.open(data.signedUrl, '_blank');
+
+            } catch (error) {
+                console.error('Error abriendo comprobante:', error);
+                notify('No se pudo abrir el comprobante: ' + error.message);
+
+            } finally {
+                viewButton.disabled = false;
+                viewButton.textContent = 'Ver comprobante';
+            }
+        });
+
+        card.appendChild(viewButton);
+            if (proof.status === 'pending') {
+        const actions = document.createElement('div');
+        actions.className = 'checkout-actions';
+
+        const approveButton = document.createElement('button');
+        approveButton.type = 'button';
+        approveButton.className = 'primary-btn';
+        approveButton.textContent = 'Aprobar comprobante';
+
+        approveButton.addEventListener('click', async () => {
+            if (!confirm('¿Confirmas que el comprobante de este pedido es válido?')) {
+                return;
+            }
+
+            approveButton.disabled = true;
+            approveButton.textContent = 'Aprobando...';
+
+            try {
+                const { error } = await supabaseClient.rpc(
+                    'admin_aprobar_comprobante_compra',
+                    {
+                        p_sale_id: order.id,
+                        p_observaciones: null
+                    }
+                );
+
+                if (error) throw error;
+
+                notify('Comprobante aprobado correctamente.');
+                await cargarPedidos();
+
+            } catch (error) {
+                console.error('Error aprobando comprobante:', error);
+                notify('No se pudo aprobar: ' + error.message);
+                approveButton.disabled = false;
+                approveButton.textContent = 'Aprobar comprobante';
+            }
+        });
+
+        const rejectButton = document.createElement('button');
+        rejectButton.type = 'button';
+        rejectButton.className = 'secondary-btn';
+        rejectButton.textContent = 'Rechazar comprobante';
+
+        rejectButton.addEventListener('click', async () => {
+            const observaciones = prompt(
+                'Indica el motivo del rechazo del comprobante:'
+            );
+
+            if (!observaciones || !observaciones.trim()) {
+                notify('Debes indicar el motivo del rechazo.');
+                return;
+            }
+
+            rejectButton.disabled = true;
+            rejectButton.textContent = 'Rechazando...';
+
+            try {
+                const { error } = await supabaseClient.rpc(
+                    'admin_rechazar_comprobante_compra',
+                    {
+                        p_sale_id: order.id,
+                        p_observaciones: observaciones.trim()
+                    }
+                );
+
+                if (error) throw error;
+
+                notify('Comprobante rechazado.');
+                await cargarPedidos();
+
+            } catch (error) {
+                console.error('Error rechazando comprobante:', error);
+                notify('No se pudo rechazar: ' + error.message);
+                rejectButton.disabled = false;
+                rejectButton.textContent = 'Rechazar comprobante';
+            }
+        });
+
+        actions.append(approveButton, rejectButton);
+        card.appendChild(actions);
+    }
+    }
+}
+
 
   if (order.notes) {
     const notes = document.createElement('p');
@@ -2355,12 +2544,18 @@ function renderizarCarrito() {
 // ==================================================
 
 async function abrirCheckout() {
-  if (carrito.size === 0 || enviandoPedido) return;
+    if (carrito.size === 0 || enviandoPedido) return;
+    checkoutAbierto = true;
 
-  checkoutAbierto = true;
-  tipoPagoSeleccionado = 'contado';
-  medioPagoSeleccionado = '';
-  frecuenciaSeleccionada = 'weekly';
+    tipoPagoSeleccionado = 'contado';
+
+    medioPagoSeleccionado = '';
+
+    modalidadContadoSeleccionada = '';
+
+    comprobanteCompraSeleccionado = null;
+
+    frecuenciaSeleccionada = 'weekly';
 
   document.querySelectorAll(
     'input[name="checkoutPaymentType"]'
@@ -2474,177 +2669,286 @@ function mostrarDetalleMedioPago(metodo) {
 }
 
 // ==================================================
-// ACTUALIZAR OPCIONES DE CHECKOUT
-// ==================================================
+
+// ACTUALIZAR OPCIONES DE CHECKOUT //
 
 async function actualizarOpcionesCheckout() {
-  const area = document.getElementById('checkoutMethodArea');
-  const message = document.getElementById('checkoutMessage');
+    const area = document.getElementById('checkoutMethodArea');
+    const message = document.getElementById('checkoutMessage');
 
-  if (!area) return;
+    if (!area) return;
 
-  area.replaceChildren();
-  message.textContent = '';
+    area.replaceChildren();
+    if (message) message.textContent = '';
 
-  if (tipoPagoSeleccionado === 'contado') {
-    const loading = document.createElement('p');
-    loading.textContent = 'Consultando medios de pago disponibles...';
-    area.appendChild(loading);
+    if (tipoPagoSeleccionado === 'contado') {
+        const title = document.createElement('p');
+        title.textContent = '¿Cómo deseas pagar?';
+        area.appendChild(title);
 
-    try {
-      await cargarMediosPagoClientes();
+        const transferencia = document.createElement('label');
+        transferencia.className = 'checkout-option';
+        transferencia.innerHTML = `
+            <input type="radio" name="checkoutCashMode" value="transferencia">
+            <span>
+                <strong>Transferencia o consignación</strong>
+                <small>Realiza el pago y adjunta el comprobante.</small>
+            </span>
+        `;
 
-      area.replaceChildren();
+        const contraEntrega = document.createElement('label');
+        contraEntrega.className = 'checkout-option';
+        contraEntrega.innerHTML = `
+            <input type="radio" name="checkoutCashMode" value="contra_entrega">
+            <span>
+                <strong>Pago contra entrega</strong>
+                <small>Paga cuando recibas tu pedido.</small>
+            </span>
+        `;
 
-      if (!mediosPagoDisponibles.length) {
-        const empty = document.createElement('p');
-        empty.textContent =
-          'En este momento no hay medios de pago activos. Contacta al administrador.';
+        area.append(transferencia, contraEntrega);
 
-        area.appendChild(empty);
+        area.querySelectorAll('input[name="checkoutCashMode"]')
+            .forEach(input => {
+                input.checked = input.value === modalidadContadoSeleccionada;
+
+                input.addEventListener('change', async () => {
+                    modalidadContadoSeleccionada = input.value;
+                    medioPagoSeleccionado = '';
+                    comprobanteCompraSeleccionado = null;
+                    await actualizarOpcionesCheckout();
+                });
+            });
+
+        if (!modalidadContadoSeleccionada) {
+            medioPagoSeleccionado = '';
+            comprobanteCompraSeleccionado = null;
+            return;
+        }
+
+        if (modalidadContadoSeleccionada === 'contra_entrega') {
+            medioPagoSeleccionado = '';
+            comprobanteCompraSeleccionado = null;
+
+            const note = document.createElement('p');
+            note.textContent =
+                'Tu pedido será enviado para aprobación. Pagarás al recibirlo.';
+            area.appendChild(note);
+            return;
+        }
+
+        const loading = document.createElement('p');
+        loading.textContent = 'Consultando medios de pago disponibles...';
+        area.appendChild(loading);
+
+        try {
+            await cargarMediosPagoClientes();
+            area.querySelectorAll('p').forEach(p => {
+                if (p === loading) p.remove();
+            });
+
+            if (!mediosPagoDisponibles.length) {
+                const empty = document.createElement('p');
+                empty.textContent =
+                    'No hay medios de pago activos. Contacta al administrador.';
+                area.appendChild(empty);
+                medioPagoSeleccionado = '';
+                return;
+            }
+
+            const field = document.createElement('div');
+            field.className = 'checkout-field';
+
+            const label = document.createElement('label');
+            label.textContent = 'Selecciona tu medio de pago';
+
+            const select = document.createElement('select');
+            select.id = 'checkoutPaymentMethod';
+
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = 'Elige un medio de pago';
+            select.appendChild(placeholder);
+
+            mediosPagoDisponibles.forEach(method => {
+                const option = document.createElement('option');
+                option.value = method.id;
+                option.textContent = method.name +
+                    (method.entity ? ' · ' + method.entity : '');
+                select.appendChild(option);
+            });
+
+            select.addEventListener('change', () => {
+                medioPagoSeleccionado = select.value;
+
+                const method = mediosPagoDisponibles.find(
+                    item => item.id === medioPagoSeleccionado
+                );
+
+                mostrarDetalleMedioPago(method);
+            });
+
+            field.append(label, select);
+
+            const detail = document.createElement('div');
+            detail.id = 'checkoutPaymentDetail';
+            detail.className = 'checkout-payment-detail';
+
+            const fileField = document.createElement('div');
+            fileField.className = 'checkout-field';
+
+            const fileLabel = document.createElement('label');
+            fileLabel.textContent = 'Adjunta el comprobante de pago';
+
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.id = 'checkoutPurchaseProof';
+            fileInput.accept = 'image/jpeg,image/png,image/webp';
+
+            fileInput.addEventListener('change', () => {
+                comprobanteCompraSeleccionado =
+                    fileInput.files && fileInput.files[0]
+                        ? fileInput.files[0]
+                        : null;
+            });
+
+            const fileNote = document.createElement('small');
+            fileNote.textContent =
+                'Formatos JPG, PNG o WEBP. Tamaño máximo: 5 MB.';
+
+            fileField.append(fileLabel, fileInput, fileNote);
+            area.append(field, detail, fileField);
+
+            medioPagoSeleccionado = '';
+
+        } catch (error) {
+            area.replaceChildren();
+
+            const errorElement = document.createElement('p');
+            errorElement.textContent = error.message;
+            area.appendChild(errorElement);
+        }
+
+    } else {
         medioPagoSeleccionado = '';
-        return;
-      }
+        modalidadContadoSeleccionada = '';
+        comprobanteCompraSeleccionado = null;
 
-      const field = document.createElement('div');
-      field.className = 'checkout-field';
+        const field = document.createElement('div');
+        field.className = 'checkout-field';
 
-      const label = document.createElement('label');
-      label.textContent = 'Selecciona tu medio de pago';
+        const label = document.createElement('label');
+        label.textContent = 'Selecciona la frecuencia de pago';
 
-      const select = document.createElement('select');
-      select.id = 'checkoutPaymentMethod';
+        const weekly = document.createElement('label');
+        weekly.className = 'checkout-option';
+        weekly.innerHTML = `
+            <input type="radio" name="checkoutFrequency" value="weekly"
+            ${frecuenciaSeleccionada === 'weekly' ? 'checked' : ''}>
+            <span>
+                <strong>Semanal</strong>
+                <small>4 cuotas, con vencimientos cada 7 días.</small>
+            </span>
+        `;
 
-      const placeholder = document.createElement('option');
-      placeholder.value = '';
-      placeholder.textContent = 'Elige un medio de pago';
+        const biweekly = document.createElement('label');
+        biweekly.className = 'checkout-option';
+        biweekly.innerHTML = `
+            <input type="radio" name="checkoutFrequency" value="biweekly"
+            ${frecuenciaSeleccionada === 'biweekly' ? 'checked' : ''}>
+            <span>
+                <strong>Quincenal</strong>
+                <small>2 cuotas, con vencimientos cada 15 días.</small>
+            </span>
+        `;
 
-      select.appendChild(placeholder);
+        weekly.querySelector('input').addEventListener('change', () => {
+            frecuenciaSeleccionada = 'weekly';
+        });
 
-      mediosPagoDisponibles.forEach(method => {
-        const option = document.createElement('option');
-        option.value = method.id;
-        option.textContent = method.name +
-          (method.entity ? ' · ' + method.entity : '');
+        biweekly.querySelector('input').addEventListener('change', () => {
+            frecuenciaSeleccionada = 'biweekly';
+        });
 
-        select.appendChild(option);
-      });
+        field.append(label, weekly, biweekly);
 
-      select.addEventListener('change', () => {
-        medioPagoSeleccionado = select.value;
+        const note = document.createElement('p');
+        note.textContent =
+            'La compra a crédito requiere una cuenta aprobada y activa. ' +
+            'El sistema verificará tu cupo al confirmar.';
 
-        const method = mediosPagoDisponibles.find(
-          item => item.id === medioPagoSeleccionado
-        );
-
-        mostrarDetalleMedioPago(method);
-      });
-
-      field.append(label, select);
-
-      const detail = document.createElement('div');
-      detail.id = 'checkoutPaymentDetail';
-      detail.className = 'checkout-payment-detail';
-
-      area.append(field, detail);
-
-      medioPagoSeleccionado = '';
-      
-    } catch (error) {
-      area.replaceChildren();
-
-      const errorElement = document.createElement('p');
-      errorElement.textContent = error.message;
-
-      area.appendChild(errorElement);
+        area.append(field, note);
     }
-
-  } else {
-    medioPagoSeleccionado = '';
-
-    const field = document.createElement('div');
-    field.className = 'checkout-field';
-
-    const label = document.createElement('label');
-    label.textContent = 'Selecciona la frecuencia de pago';
-
-    const weekly = document.createElement('label');
-    weekly.className = 'checkout-option';
-
-    weekly.innerHTML = `
-      <input type="radio" name="checkoutFrequency" value="weekly" checked>
-      <span>
-        <strong>Semanal</strong>
-        <small>4 cuotas, con vencimientos cada 7 días.</small>
-      </span>
-    `;
-
-    const biweekly = document.createElement('label');
-    biweekly.className = 'checkout-option';
-
-    biweekly.innerHTML = `
-      <input type="radio" name="checkoutFrequency" value="biweekly">
-      <span>
-        <strong>Quincenal</strong>
-        <small>2 cuotas, con vencimientos cada 15 días.</small>
-      </span>
-    `;
-
-    weekly.querySelector('input').addEventListener('change', () => {
-      frecuenciaSeleccionada = 'weekly';
-    });
-
-    biweekly.querySelector('input').addEventListener('change', () => {
-      frecuenciaSeleccionada = 'biweekly';
-    });
-
-    field.append(label, weekly, biweekly);
-
-    const note = document.createElement('p');
-    note.textContent =
-      'La compra a crédito requiere una cuenta aprobada y activa. La disponibilidad y el cupo serán verificados por el sistema al confirmar.';
-
-    area.append(field, note);
-  }
 }
+
 
 // ==================================================
 // VALIDAR DATOS DEL CHECKOUT
 // ==================================================
 
+
 function validarCheckout() {
-  if (carrito.size === 0) {
-    throw new Error('Tu carrito está vacío.');
-  }
-
-  if (tipoPagoSeleccionado === 'contado') {
-    if (!medioPagoSeleccionado) {
-      throw new Error('Selecciona un medio de pago.');
+    if (carrito.size === 0) {
+        throw new Error('Tu carrito está vacío.');
     }
 
-    const existe = mediosPagoDisponibles.some(
-      method => method.id === medioPagoSeleccionado
-    );
+    if (tipoPagoSeleccionado === 'contado') {
+        if (!['transferencia', 'contra_entrega'].includes(
+            modalidadContadoSeleccionada
+        )) {
+            throw new Error('Selecciona cómo deseas pagar.');
+        }
 
-    if (!existe) {
-      throw new Error(
-        'El medio de pago seleccionado ya no está disponible. Vuelve a seleccionarlo.'
-      );
+        if (modalidadContadoSeleccionada === 'contra_entrega') {
+            return;
+        }
+
+        if (!medioPagoSeleccionado) {
+            throw new Error('Selecciona un medio de pago.');
+        }
+
+        const existe = mediosPagoDisponibles.some(
+            method => method.id === medioPagoSeleccionado
+        );
+
+        if (!existe) {
+            throw new Error(
+                'El medio de pago seleccionado ya no está disponible. Vuelve a seleccionarlo.'
+            );
+        }
+
+        if (!comprobanteCompraSeleccionado) {
+            throw new Error('Adjunta el comprobante de tu transferencia.');
+        }
+
+        const tiposPermitidos = [
+            'image/jpeg',
+            'image/png',
+            'image/webp'
+        ];
+
+        if (!tiposPermitidos.includes(comprobanteCompraSeleccionado.type)) {
+            throw new Error('El comprobante debe ser JPG, PNG o WEBP.');
+        }
+
+        if (comprobanteCompraSeleccionado.size > 5 * 1024 * 1024) {
+            throw new Error('El comprobante no puede superar los 5 MB.');
+        }
+
+        return;
     }
 
-    return;
-  }
+    if (tipoPagoSeleccionado === 'credito') {
+        if (!['weekly', 'biweekly'].includes(frecuenciaSeleccionada)) {
+            throw new Error('Selecciona una frecuencia de pago válida.');
+        }
 
-  if (tipoPagoSeleccionado === 'credito') {
-    if (!['weekly', 'biweekly'].includes(frecuenciaSeleccionada)) {
-      throw new Error('Selecciona una frecuencia de pago válida.');
+        return;
     }
 
-    return;
-  }
-
-  throw new Error('Selecciona una modalidad de pago válida.');
+    throw new Error('Selecciona una modalidad de pago válida.');
 }
+
 
 // ==================================================
 // CONFIRMAR PEDIDO
@@ -2701,47 +3005,122 @@ async function confirmarPedido() {
 
     const totalEstimado = calcularTotalCarrito();
 
-    const metodoSeleccionado = tipoPagoSeleccionado === 'contado'
-      ? mediosPagoDisponibles.find(
-          method => method.id === medioPagoSeleccionado
+    
+const metodoSeleccionado =
+    tipoPagoSeleccionado === 'contado' &&
+    modalidadContadoSeleccionada === 'transferencia'
+        ? mediosPagoDisponibles.find(
+            method => method.id === medioPagoSeleccionado
         )
-      : null;
+        : null;
 
-    let detallePago = '';
+let detallePago = '';
 
-    if (tipoPagoSeleccionado === 'contado') {
-      detallePago =
-        'Medio de pago: ' +
-        (metodoSeleccionado?.name || 'No seleccionado');
+if (tipoPagoSeleccionado === 'contado') {
+    if (modalidadContadoSeleccionada === 'transferencia') {
+        detallePago =
+            'Pago anticipado por transferencia: ' +
+            (metodoSeleccionado?.name || 'Medio seleccionado') +
+            ' · Comprobante adjunto';
     } else {
-      detallePago =
+        detallePago = 'Pago contra entrega';
+    }
+} else {
+    detallePago =
         'Compra a crédito · Frecuencia: ' +
         (frecuenciaSeleccionada === 'weekly'
-          ? 'Semanal'
-          : 'Quincenal');
+            ? 'Semanal'
+            : 'Quincenal');
+}
+
+const mensajeConfirmacion =
+    `¿Deseas confirmar tu pedido?\n\n` +
+    `Productos diferentes: ${productosParaEnviar.length}\n` +
+    `Total estimado: ${money(totalEstimado)}\n\n` +
+    `${detallePago}\n\n` +
+    `El pedido será enviado al administrador para su gestión.`;
+
+if (!confirm(mensajeConfirmacion)) return;
+
+enviandoPedido = true;
+confirmButton.disabled = true;
+confirmButton.textContent = 'Enviando pedido...';
+
+message.textContent =
+    'Verificando disponibilidad, pago y registrando tu pedido...';
+
+let proofPath = null;
+
+if (
+    tipoPagoSeleccionado === 'contado' &&
+    modalidadContadoSeleccionada === 'transferencia'
+) {
+    const archivo = comprobanteCompraSeleccionado;
+
+    const extensiones = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp'
+    };
+
+    const extension = extensiones[archivo.type];
+
+    if (!extension) {
+        throw new Error('Formato de comprobante no permitido.');
     }
 
-    const mensajeConfirmacion =
-      `¿Deseas confirmar tu pedido?\n\n` +
-      `Productos diferentes: ${productosParaEnviar.length}\n` +
-      `Total estimado: ${money(totalEstimado)}\n\n` +
-      `${detallePago}\n\n` +
-      `El pedido será enviado al administrador para su gestión.`;
+    proofPath =
+        `${sessionData.session.user.id}/` +
+        `${crypto.randomUUID()}.${extension}`;
 
-    if (!confirm(mensajeConfirmacion)) return;
+    message.textContent = 'Subiendo comprobante de pago...';
 
-    enviandoPedido = true;
-    confirmButton.disabled = true;
-    confirmButton.textContent = 'Enviando pedido...';
+    const { error: uploadError } = await supabaseClient
+        .storage
+        .from('comprobantes_compras')
+        .upload(proofPath, archivo, {
+            cacheControl: '3600',
+            upsert: false,
+            contentType: archivo.type
+        });
 
-    message.textContent =
-      'Verificando disponibilidad, pago y registrando tu pedido...';
+    if (uploadError) {
+        throw new Error(
+            'No se pudo subir el comprobante. Intenta nuevamente: ' +
+            uploadError.message
+        );
+    }
+}
 
-    // LLAMADA A LA FUNCIÓN NUEVA Y CORRECTA.
-    // No se utiliza la función antigua confirmar_pedido_cliente.
+message.textContent = 'Registrando tu pedido...';
 
-    const { data, error } = await supabaseClient.rpc(
-      'confirmar_pedido_cliente_v2',
+const { data, error } = await supabaseClient.rpc(
+    'confirmar_pedido_cliente_v3',
+    {
+        p_productos: productosParaEnviar,
+
+        p_payment_type: tipoPagoSeleccionado,
+
+        p_payment_method_id:
+            tipoPagoSeleccionado === 'contado' &&
+            modalidadContadoSeleccionada === 'transferencia'
+                ? medioPagoSeleccionado
+                : null,
+
+        p_repayment_frequency:
+            tipoPagoSeleccionado === 'credito'
+                ? frecuenciaSeleccionada
+                : null,
+
+        p_payment_mode:
+            tipoPagoSeleccionado === 'contado'
+                ? modalidadContadoSeleccionada
+                : null,
+
+        p_proof_path: proofPath
+    }
+);
+
       {
         p_productos: productosParaEnviar,
         p_payment_type: tipoPagoSeleccionado,
@@ -2764,10 +3143,21 @@ async function confirmarPedido() {
       );
     }
 
-    console.log('Pedido registrado. Identificador:', data);
+    console.log('Pedido registrado. Identificador:', 
+      
+      carrito.clear();
 
-    carrito.clear();
-    checkoutAbierto = false;
+checkoutAbierto = false;
+
+medioPagoSeleccionado = '';
+
+modalidadContadoSeleccionada = '';
+
+comprobanteCompraSeleccionado = null;
+
+frecuenciaSeleccionada = 'weekly';
+
+tipoPagoSeleccionado = 'contado';
 
     renderizarCarrito();
 
