@@ -57,6 +57,7 @@ let previewObjectUrl = null;
 
 let customerProducts = [];
 let adminProducts = [];
+let adminCustomers = [];
 let selectedAdminCategory = '';
 
 let carrito = new Map();
@@ -512,6 +513,7 @@ function mostrarVistaAdmin(nombre) {
 
   if (nombre === 'products') cargarProductos();
   if (nombre === 'orders') cargarPedidos();
+  if (nombre === 'customers') cargarClientes();
 
   if (nombre === 'register') {
     setTimeout(() => {
@@ -543,6 +545,74 @@ document.querySelectorAll('[data-admin-go]').forEach(button => {
     mostrarVistaAdmin(button.dataset.adminGo);
   });
 });
+
+// ==================================================
+// ABRIR FICHA DE CLIENTE
+// ==================================================
+
+document.getElementById('adminCustomersList')
+  .addEventListener('click', event => {
+    const button = event.target.closest('[data-customer-detail]');
+
+    if (!button) return;
+
+    const customerId = button.dataset.customerDetail;
+
+    abrirFichaCliente(customerId);
+  });
+  
+  // ==================================================
+// ABRIR FICHA INDIVIDUAL DEL CLIENTE
+// ==================================================
+
+function abrirFichaCliente(customerId) {
+  const cliente = adminCustomers.find(
+    item => item.id === customerId
+  );
+
+  if (!cliente) {
+    alert('No se encontró la información del cliente.');
+    return;
+  }
+
+  const detalle = document.getElementById('adminCustomerDetail');
+  const lista = document.getElementById('adminCustomersList');
+
+  lista.hidden = true;
+  detalle.hidden = false;
+
+  detalle.innerHTML = `
+    <div class="customer-detail-header">
+      <button
+        type="button"
+        class="btn-secondary"
+        id="volverListaClientes"
+      >
+        ← Volver a clientes
+      </button>
+
+      <h2>${escapeHTML(cliente.full_name)}</h2>
+      <p>Ficha integral del cliente</p>
+    </div>
+
+    <div class="customer-detail-section">
+      <h3>Datos personales</h3>
+      <p><strong>Cédula:</strong> ${escapeHTML(cliente.cedula || 'No registrada')}</p>
+      <p><strong>Teléfono:</strong> ${escapeHTML(cliente.phone || 'No registrado')}</p>
+      <p><strong>Correo:</strong> ${escapeHTML(cliente.email || 'No registrado')}</p>
+      <p><strong>Dirección:</strong> ${escapeHTML(cliente.address || 'No registrada')}</p>
+      <p><strong>Barrio:</strong> ${escapeHTML(cliente.barrio || 'No registrado')}</p>
+      <p><strong>Ciudad:</strong> ${escapeHTML(cliente.city || 'No registrada')}</p>
+    </div>
+  `;
+
+  document.getElementById('volverListaClientes')
+    .addEventListener('click', () => {
+      detalle.hidden = true;
+      lista.hidden = false;
+    });
+}
+
 
 // ==================================================
 // NAVEGACIÓN DEL CLIENTE
@@ -1316,6 +1386,115 @@ async function cargarProductos() {
     return;
   }
 
+// ==================================================
+// CARGAR DIRECTORIO DE CLIENTES
+// ==================================================
+
+async function cargarClientes() {
+  const lista = document.getElementById('adminCustomersList');
+
+  lista.textContent = 'Cargando clientes...';
+
+  const { data, error } = await supabaseClient
+    .from('customers')
+    .select(`
+      id,
+      user_id,
+      full_name,
+      cedula,
+      phone,
+      email,
+      address,
+      barrio,
+      city,
+      notes,
+      created_at
+    `)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    lista.textContent =
+      'Error al cargar los clientes: ' + error.message;
+
+    console.error('Error cargando clientes:', error);
+    return;
+  }
+
+  adminCustomers = data || [];
+
+  mostrarClientesAdmin();
+}
+
+// ==================================================
+// PROTEGER TEXTO HTML
+// ==================================================
+
+function escapeHTML(valor) {
+  return String(valor ?? '').replace(/[&<>"']/g, caracter => {
+    const entidades = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    };
+
+    return entidades[caracter];
+  });
+}
+
+
+// ==================================================
+// MOSTRAR LISTADO DE CLIENTES
+// ==================================================
+
+function mostrarClientesAdmin() {
+  const lista = document.getElementById('adminCustomersList');
+  const busqueda = (
+    document.getElementById('adminCustomerSearch').value || ''
+  ).trim().toLowerCase();
+
+  const filtrados = adminCustomers.filter(cliente => {
+    return [
+      cliente.full_name,
+      cliente.cedula,
+      cliente.phone,
+      cliente.email
+    ].some(valor =>
+      String(valor || '').toLowerCase().includes(busqueda)
+    );
+  });
+
+  if (!filtrados.length) {
+    lista.innerHTML = `
+      <p class="muted">
+        ${busqueda
+          ? 'No se encontraron clientes.'
+          : 'Todavía no hay clientes registrados.'}
+      </p>
+    `;
+    return;
+  }
+
+  lista.innerHTML = filtrados.map(cliente => `
+    <article class="admin-customer-card">
+      <div>
+        <h3>${escapeHTML(cliente.full_name)}</h3>
+        <p>${escapeHTML(cliente.phone || 'Sin teléfono')}</p>
+        <small>${escapeHTML(cliente.email || 'Sin correo')}</small>
+      </div>
+
+      <button
+        type="button"
+        class="btn-secondary"
+        data-customer-detail="${cliente.id}"
+      >
+        Ver ficha
+      </button>
+    </article>
+  `).join('');
+}
+
   adminProducts = (data || []).sort((a, b) => {
     return new Date(b.created_at || 0) -
       new Date(a.created_at || 0);
@@ -1327,6 +1506,14 @@ async function cargarProductos() {
   cargarCategoriasAdmin();
   mostrarProductosAdmin();
 }
+
+// ==================================================
+// BUSCADOR DE CLIENTES
+// ==================================================
+
+document
+  .getElementById('adminCustomerSearch')
+  .addEventListener('input', mostrarClientesAdmin);
 
 // ==================================================
 // EDITAR PRODUCTO
