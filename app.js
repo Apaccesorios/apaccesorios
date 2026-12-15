@@ -2828,6 +2828,7 @@ async function cargarCreditosCliente() {
 
   cargandoCreditosCliente = true;
   customerCreditsContent.textContent = 'Consultando tus créditos...';
+  console.log('PRUEBA: NUEVO FORMULARIO DE CRÉDITOS');
 
   try {
     const { data: userData, error: userError } =
