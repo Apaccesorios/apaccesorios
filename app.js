@@ -1139,11 +1139,11 @@ function showCustomer(profile) {
   cargarCatalogoClientes();
 }
 
-function mostrarVistaCliente(nombre) {
-  const mostrarCatalogo = nombre === 'catalog';
 
-  customerCatalogView.hidden = !mostrarCatalogo;
-  customerOrdersView.hidden = mostrarCatalogo;
+function mostrarVistaCliente(nombre) {
+  customerCatalogView.hidden = nombre !== 'catalog';
+  customerOrdersView.hidden = nombre !== 'orders';
+  customerCreditsView.hidden = nombre !== 'credits';
 
   document.querySelectorAll('[data-customer-view]').forEach(button => {
     button.classList.toggle(
@@ -1154,6 +1154,7 @@ function mostrarVistaCliente(nombre) {
 
   if (nombre === 'orders') cargarPedidosCliente();
 }
+
 
 document.querySelectorAll('[data-customer-view]').forEach(button => {
   button.addEventListener('click', () => {
