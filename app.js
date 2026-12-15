@@ -1550,10 +1550,8 @@ const proof = Array.isArray(proofData)
   
   const diagnosticText = document.createElement('p');
 
-diagnosticText.textContent = proof?.proof_path
-  ? 'Diagnóstico: comprobante encontrado.'
-  : 'Diagnóstico: no se recibió la ruta del comprobante.';
-
+diagnosticText.textContent =
+  'Datos recibidos: ' + JSON.stringify(proofData);
 card.appendChild(diagnosticText);
 
     const proofTitle = document.createElement('strong');
