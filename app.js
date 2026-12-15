@@ -86,6 +86,7 @@ const adminViews = {
   products: document.getElementById('adminProductsView'),
   register: document.getElementById('adminRegisterView'),
   orders: document.getElementById('adminOrdersView'),
+  customers: document.getElementById('adminCustomersView'),
   more: document.getElementById('adminMoreView')
 };
 
