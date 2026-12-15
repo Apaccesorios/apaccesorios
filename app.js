@@ -691,17 +691,21 @@ function abrirFichaCliente(customerId) {
       </div>
     </section>
 
+ 
     <section
       class="customer-detail-section"
       data-customer-panel="credits"
       hidden
     >
-      <h3>Información de créditos</h3>
-      <p class="muted">
-        Aquí aparecerán el cupo aprobado, el crédito utilizado,
-        el saldo disponible y las cuotas del cliente.
-      </p>
+      <h3>Resumen de créditos</h3>
+
+      <div id="customerCreditsContent">
+        <p class="muted">
+          Selecciona este apartado para consultar los créditos.
+        </p>
+      </div>
     </section>
+
 
     <section
       class="customer-detail-section"
@@ -742,8 +746,12 @@ function abrirFichaCliente(customerId) {
           });
 
     
-        if (apartado === 'purchases') {
+                if (apartado === 'purchases') {
           cargarComprasCliente(customerId);
+        }
+
+        if (apartado === 'credits') {
+          cargarCreditosCliente(customerId);
         }
       });
     });
@@ -912,6 +920,191 @@ async function cargarComprasCliente(customerId) {
   }
 }
 
+
+async function cargarCreditosCliente(customerId) {
+  const contenedor = document.getElementById('customerCreditsContent');
+
+  if (!contenedor) return;
+
+  contenedor.innerHTML = `
+    <p class="muted">Consultando información de créditos...</p>
+  `;
+
+  const formatoDinero = valor =>
+    new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      maximumFractionDigits: 0
+    }).format(Number(valor) || 0);
+
+  const formatoFecha = valor => {
+    if (!valor) return 'Sin fecha';
+    return new Date(valor).toLocaleDateString('es-CO');
+  };
+
+  try {
+    const [cuentaResult, creditosResult] = await Promise.all([
+      supabaseClient
+        .from('credit_accounts')
+        .select(`
+          approved_limit,
+          used_balance,
+          available_balance,
+          account_status,
+          total_verified_payments
+        `)
+        .eq('customer_id', customerId)
+        .maybeSingle(),
+
+      supabaseClient
+        .from('credits')
+        .select(`
+          id,
+          principal,
+          interest_rate,
+          interest_amount,
+          total_amount,
+          paid_amount,
+          status,
+          created_at,
+          repayment_frequency,
+          installment_count,
+          installments (
+            id,
+            installment_number,
+            due_date,
+            amount,
+            paid_amount,
+            status
+          )
+        `)
+        .eq('customer_id', customerId)
+        .order('created_at', { ascending: false })
+    ]);
+
+    if (cuentaResult.error) throw cuentaResult.error;
+    if (creditosResult.error) throw creditosResult.error;
+
+    const cuenta = cuentaResult.data;
+    const creditos = creditosResult.data || [];
+
+    let html = '';
+
+    if (cuenta) {
+      html += `
+        <div class="customer-credit-summary">
+          <div class="customer-credit-metric">
+            <span>Cupo aprobado</span>
+            <strong>${formatoDinero(cuenta.approved_limit)}</strong>
+          </div>
+
+          <div class="customer-credit-metric">
+            <span>Crédito utilizado</span>
+            <strong>${formatoDinero(cuenta.used_balance)}</strong>
+          </div>
+
+          <div class="customer-credit-metric">
+            <span>Saldo disponible</span>
+            <strong>${formatoDinero(cuenta.available_balance)}</strong>
+          </div>
+
+          <div class="customer-credit-metric">
+            <span>Pagos verificados</span>
+            <strong>${formatoDinero(cuenta.total_verified_payments)}</strong>
+          </div>
+
+          <p class="muted">
+            Estado de la cuenta:
+            ${escapeHTML(cuenta.account_status || 'Sin estado')}
+          </p>
+        </div>
+      `;
+    } else {
+      html += `
+        <p class="muted">
+          Este cliente todavía no tiene una cuenta de crédito registrada.
+        </p>
+      `;
+    }
+
+    if (!creditos.length) {
+      html += `
+        <p class="muted">
+          No hay créditos registrados para este cliente.
+        </p>
+      `;
+    }
+
+    html += creditos.map(credito => {
+      const cuotas = credito.installments || [];
+      const saldoCredito =
+        Number(credito.total_amount || 0) -
+        Number(credito.paid_amount || 0);
+
+      return `
+        <article class="customer-credit-card">
+          <div class="customer-credit-card-header">
+            <strong>Crédito</strong>
+            <span>${escapeHTML(credito.status || 'Sin estado')}</span>
+          </div>
+
+          <div class="customer-credit-data">
+            <p>Fecha: ${formatoFecha(credito.created_at)}</p>
+            <p>Capital: ${formatoDinero(credito.principal)}</p>
+            <p>Intereses: ${formatoDinero(credito.interest_amount)}</p>
+            <p>Total: ${formatoDinero(credito.total_amount)}</p>
+            <p>Pagado: ${formatoDinero(credito.paid_amount)}</p>
+            <p>Saldo pendiente: ${formatoDinero(saldoCredito)}</p>
+            <p>Frecuencia: ${escapeHTML(
+              (credito.repayment_frequency || 'No definida').replace(/_/g, ' ')
+            )}</p>
+            <p>Número de cuotas: ${Number(credito.installment_count) || cuotas.length}</p>
+          </div>
+
+          <h4>Cuotas</h4>
+
+          ${
+            cuotas.length
+              ? `
+                <div class="customer-installments">
+                  ${cuotas
+                    .sort((a, b) =>
+                      Number(a.installment_number) - Number(b.installment_number)
+                    )
+                    .map(cuota => `
+                      <div class="customer-installment">
+                        <strong>Cuota ${Number(cuota.installment_number) || '-'}</strong>
+                        <span>Vence: ${formatoFecha(cuota.due_date)}</span>
+                        <span>Valor: ${formatoDinero(cuota.amount)}</span>
+                        <span>Pagado: ${formatoDinero(cuota.paid_amount)}</span>
+                        <span>Saldo: ${formatoDinero(
+                          Number(cuota.amount || 0) -
+                          Number(cuota.paid_amount || 0)
+                        )}</span>
+                        <span>Estado: ${escapeHTML(cuota.status || 'Sin estado')}</span>
+                      </div>
+                    `).join('')}
+                </div>
+              `
+              : '<p class="muted">Este crédito no tiene cuotas registradas.</p>'
+          }
+        </article>
+      `;
+    }).join('');
+
+    contenedor.innerHTML = html;
+
+  } catch (error) {
+    console.error('Error cargando créditos del cliente:', error);
+
+    contenedor.innerHTML = `
+      <p class="muted">
+        No fue posible cargar la información de créditos.
+        Revisa la consola o los permisos de Supabase.
+      </p>
+    `;
+  }
+}
 
 
 // ==================================================
