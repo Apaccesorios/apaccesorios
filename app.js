@@ -679,16 +679,16 @@ function abrirFichaCliente(customerId) {
       </div>
     </section>
 
+  
     <section
       class="customer-detail-section"
       data-customer-panel="purchases"
       hidden
     >
       <h3>Historial de compras</h3>
-      <p class="muted">
-        Aquí aparecerán los pedidos del cliente, sus productos,
-        fechas, valores y estados.
-      </p>
+      <div id="customerPurchasesContent">
+        <p class="muted">Selecciona este apartado para cargar las compras.</p>
+      </div>
     </section>
 
     <section
@@ -735,13 +735,181 @@ function abrirFichaCliente(customerId) {
             item.setAttribute('aria-selected', String(activo));
           });
 
+        
         detalle.querySelectorAll('[data-customer-panel]')
           .forEach(panel => {
             panel.hidden = panel.dataset.customerPanel !== apartado;
           });
+
+        if (apartado === 'purchases') {
+          cargarComprasCliente(customerId);
+        });
       });
     });
 }
+
+
+async function cargarComprasCliente(customerId) {
+  const contenedor = document.getElementById(
+    'customerPurchasesContent'
+  );
+
+  if (!contenedor) return;
+
+  contenedor.innerHTML = `
+    <p class="muted">Cargando historial de compras...</p>
+  `;
+
+  try {
+    const { data, error } = await supabaseClient
+      .from('sales')
+      .select(`
+        id,
+        sale_date,
+        total,
+        payment_type,
+        payment_mode,
+        status,
+        repayment_frequency,
+        sale_items (
+          id,
+          product_name,
+          quantity,
+          unit_price,
+          subtotal
+        )
+      `)
+      .eq('customer_id', customerId)
+      .order('sale_date', { ascending: false });
+
+    if (error) throw error;
+
+    const compras = data || [];
+
+    if (!compras.length) {
+      contenedor.innerHTML = `
+        <p class="muted">
+          Este cliente todavía no tiene compras registradas.
+        </p>
+      `;
+      return;
+    }
+
+    const formatoDinero = valor =>
+      new Intl.NumberFormat('es-CO', {
+        style: 'currency',
+        currency: 'COP',
+        maximumFractionDigits: 0
+      }).format(Number(valor) || 0);
+
+    const formatoFecha = valor => {
+      if (!valor) return 'Fecha no disponible';
+
+      const fecha = new Date(valor);
+
+      if (Number.isNaN(fecha.getTime())) {
+        return 'Fecha no disponible';
+      }
+
+      return fecha.toLocaleString('es-CO', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      });
+    };
+
+    contenedor.innerHTML = compras.map(compra => {
+      const productos = compra.sale_items || [];
+
+      const estado = String(compra.status || 'Sin estado')
+        .replace(/_/g, ' ');
+
+      const tipoPago = String(compra.payment_type || 'No registrado')
+        .replace(/_/g, ' ');
+
+      const modalidad = compra.payment_mode
+        ? String(compra.payment_mode).replace(/_/g, ' ')
+        : '';
+
+      return `
+        <article class="customer-purchase-card">
+
+          <div class="customer-purchase-header">
+            <div>
+              <small>Pedido</small>
+              <h4>#${escapeHTML(compra.id.slice(0, 8))}</h4>
+            </div>
+
+            <span class="customer-purchase-status">
+              ${escapeHTML(estado)}
+            </span>
+          </div>
+
+          <p class="customer-purchase-date">
+            ${escapeHTML(formatoFecha(compra.sale_date))}
+          </p>
+
+          <div class="customer-purchase-data">
+            <p>
+              <small>Tipo de pago</small>
+              <strong>${escapeHTML(tipoPago)}</strong>
+            </p>
+
+            ${modalidad ? `
+              <p>
+                <small>Modalidad</small>
+                <strong>${escapeHTML(modalidad)}</strong>
+              </p>
+            ` : ''}
+
+            ${compra.repayment_frequency ? `
+              <p>
+                <small>Frecuencia</small>
+                <strong>${escapeHTML(compra.repayment_frequency)}</strong>
+              </p>
+            ` : ''}
+          </div>
+
+          <div class="customer-purchase-products">
+            <h5>Productos</h5>
+
+            ${productos.length ? productos.map(producto => `
+              <div class="customer-purchase-product">
+                <div>
+                  <strong>${escapeHTML(producto.product_name)}</strong>
+                  <small>
+                    ${Number(producto.quantity) || 0} unidad(es)
+                    × ${formatoDinero(producto.unit_price)}
+                  </small>
+                </div>
+
+                <strong>${formatoDinero(producto.subtotal)}</strong>
+              </div>
+            `).join('') : `
+              <p class="muted">No hay productos asociados.</p>
+            `}
+          </div>
+
+          <div class="customer-purchase-total">
+            <span>Total del pedido</span>
+            <strong>${formatoDinero(compra.total)}</strong>
+          </div>
+
+        </article>
+      `;
+    }).join('');
+
+  } catch (error) {
+    console.error('Error cargando compras del cliente:', error);
+
+    contenedor.innerHTML = `
+      <p class="muted">
+        No fue posible cargar las compras.
+        ${escapeHTML(error.message)}
+      </p>
+    `;
+  }
+}
+
 
 
 // ==================================================
