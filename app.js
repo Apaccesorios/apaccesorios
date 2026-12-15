@@ -987,6 +987,13 @@ async function cargarCreditosCliente(customerId) {
 
     const cuenta = cuentaResult.data;
     const creditos = creditosResult.data || [];
+console.log('DIAGNÓSTICO CRÉDITOS CLIENTE:', {
+  customerId,
+  cuenta: cuentaResult.data,
+  errorCuenta: cuentaResult.error,
+  creditos: creditosResult.data,
+  errorCreditos: creditosResult.error
+});
 
     let html = '';
 
