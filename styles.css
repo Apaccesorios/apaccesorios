@@ -1276,3 +1276,105 @@ body.light .customer-order-card {
     align-items: flex-start;
   }
 }
+
+
+/* =====================================
+   FICHA INTEGRAL DE CLIENTES
+===================================== */
+
+.customer-detail-header {
+  margin-bottom: 22px;
+}
+
+.customer-detail-header h2 {
+  color: #f1d58c;
+  font-size: 23px;
+  margin: 12px 0 5px;
+}
+
+.customer-detail-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.customer-tab-btn {
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid #333;
+  border-radius: 12px;
+  background: #151515;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.customer-tab-btn.active {
+  background: #d6ad55;
+  border-color: #d6ad55;
+  color: #090909;
+}
+
+.customer-detail-section {
+  padding: 18px;
+  margin-bottom: 16px;
+  border: 1px solid #292929;
+  border-radius: 16px;
+  background: #111;
+}
+
+.customer-detail-section h3 {
+  color: #f1d58c;
+  font-size: 17px;
+  margin: 0 0 18px;
+}
+
+.customer-info-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.customer-info-item {
+  padding: 13px 0;
+  border-bottom: 1px solid #292929;
+  min-width: 0;
+}
+
+.customer-info-item:last-child {
+  border-bottom: none;
+}
+
+.customer-info-item small {
+  display: block;
+  color: #999;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.customer-info-item p {
+  color: #fff;
+  font-size: 14px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.customer-detail-section .muted {
+  color: #aaa;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (min-width: 600px) {
+  .customer-detail-nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .customer-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+}
