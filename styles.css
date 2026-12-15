@@ -360,49 +360,21 @@ form input:focus, form textarea:focus,
 }
 
 .bottom-nav {
-  position: fixed;
-  z-index: 100;
+  position: fixed !important;
+  z-index: 9999;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  transform: none;
   width: 100%;
   max-width: 1000px;
+  margin: 0 auto;
   display: flex;
   justify-content: space-around;
   align-items: center;
   padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
   background: var(--panel);
   border-top: 1px solid var(--line);
-}
-
-.bottom-nav button {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: 0;
-  color: var(--muted);
-  padding: 5px 2px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.bottom-nav button span {
-  font-size: 22px;
-  line-height: 1.2;
-}
-
-.bottom-nav button small {
-  font-size: 10px;
-}
-
-.bottom-nav button.active {
-  color: var(--gold2);
-}
-
-.bottom-nav button.active span {
-  transform: translateY(-1px);
 }
 
 /* CATEGORÍAS ADMINISTRATIVAS */
