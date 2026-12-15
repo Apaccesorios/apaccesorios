@@ -377,6 +377,56 @@ form input:focus, form textarea:focus,
   border-top: 1px solid var(--line);
 }
 
+
+/* BARRA INFERIOR ADMINISTRATIVA PREMIUM */
+#adminBottomNav {
+  background: #090909 !important;
+  border-top: 1px solid rgba(214, 173, 85, 0.35);
+  box-shadow: 0 -5px 25px rgba(0, 0, 0, 0.55);
+}
+
+#adminBottomNav button {
+  flex: 1;
+  min-width: 0;
+  border: 0 !important;
+  outline: none;
+  background: transparent !important;
+  color: #d8d8d8 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 2px;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+#adminBottomNav button span {
+  font-size: 23px;
+  line-height: 1;
+  color: inherit;
+}
+
+#adminBottomNav button small {
+  font-size: 10px;
+  color: inherit;
+  font-weight: 500;
+}
+
+#adminBottomNav button.active {
+  color: #d6ad55 !important;
+}
+
+#adminBottomNav button.active span {
+  filter: drop-shadow(0 0 5px rgba(214, 173, 85, 0.45));
+}
+
+#adminBottomNav button.active small {
+  color: #f1d58c !important;
+  font-weight: 700;
+}
+
 /* CATEGORÍAS ADMINISTRATIVAS */
 
 .category-tabs {
