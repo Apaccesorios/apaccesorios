@@ -43,6 +43,7 @@ const customerCategory = document.getElementById('customerCategory');
 const customerCatalogView = document.getElementById('customerCatalogView');
 const customerOrdersView = document.getElementById('customerOrdersView');
 const customerCreditsView = document.getElementById('customerCreditsView');
+const customerCreditsContent = document.getElementById('customerCreditsContent');
 const customerOrdersList = document.getElementById('customerOrdersList');
 const customerOrdersMessage = document.getElementById('customerOrdersMessage');
 const customerOrdersCount = document.getElementById('customerOrdersCount');
@@ -70,6 +71,8 @@ let procesandoPedido = false;
 
 let customerOrders = [];
 let cargandoPedidosCliente = false;
+
+let cargandoCreditosCliente = false;
 
 let mediosPagoDisponibles = [];
 let tipoPagoSeleccionado = 'contado';
@@ -1153,6 +1156,7 @@ function mostrarVistaCliente(nombre) {
   });
 
   if (nombre === 'orders') cargarPedidosCliente();
+  if (nombre === 'credits') cargarCreditosCliente();
 }
 
 
@@ -2815,6 +2819,125 @@ function mostrarPedidosCliente() {
     );
   });
 }
+
+
+async function cargarCreditosCliente() {
+  if (cargandoCreditosCliente) return;
+
+  cargandoCreditosCliente = true;
+  customerCreditsContent.textContent = 'Consultando tus créditos...';
+
+  try {
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const user = userData.user;
+
+    if (!user) {
+      throw new Error('Tu sesión no está activa. Inicia sesión nuevamente.');
+    }
+
+    const { data: customer, error: customerError } =
+      await supabaseClient
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+    if (customerError) throw customerError;
+
+    const { data: account, error: accountError } =
+      await supabaseClient
+        .from('credit_accounts')
+        .select('approved_limit, used_balance, available_balance, account_status')
+        .eq('customer_id', customer.id)
+        .maybeSingle();
+
+    if (accountError) throw accountError;
+
+    const { data: applications, error: applicationsError } =
+      await supabaseClient
+        .from('credit_applications')
+        .select('requested_limit, status, admin_observations, created_at')
+        .eq('customer_id', customer.id)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+    if (applicationsError) throw applicationsError;
+
+    const solicitud = applications?.[0] || null;
+
+    const formatoCOP = valor =>
+      new Intl.NumberFormat('es-CO', {
+        style: 'currency',
+        currency: 'COP',
+        maximumFractionDigits: 0
+      }).format(Number(valor || 0));
+
+    let contenido = '';
+
+    if (account) {
+      contenido += `
+        <div class="customer-detail-section">
+          <h3>Mi cupo de crédito</h3>
+          <p>Cupo aprobado: <strong>${formatoCOP(account.approved_limit)}</strong></p>
+          <p>Crédito utilizado: <strong>${formatoCOP(account.used_balance)}</strong></p>
+          <p>Saldo disponible: <strong>${formatoCOP(account.available_balance)}</strong></p>
+          <p>Estado de la cuenta: <strong>${escapeHTML(account.account_status)}</strong></p>
+        </div>
+      `;
+    } else {
+      contenido += `
+        <div class="customer-detail-section">
+          <h3>Mi cupo de crédito</h3>
+          <p>Aún no tienes una cuenta de crédito aprobada.</p>
+        </div>
+      `;
+    }
+
+    if (solicitud) {
+      const estados = {
+        pending: 'Pendiente de revisión',
+        approved: 'Aprobada',
+        rejected: 'Rechazada',
+        correction_required: 'Requiere correcciones'
+      };
+
+      contenido += `
+        <div class="customer-detail-section">
+          <h3>Mi solicitud</h3>
+          <p>Cupo solicitado: <strong>${formatoCOP(solicitud.requested_limit)}</strong></p>
+          <p>Estado: <strong>${escapeHTML(estados[solicitud.status] || solicitud.status)}</strong></p>
+          ${
+            solicitud.admin_observations
+              ? `<p>Observaciones: ${escapeHTML(solicitud.admin_observations)}</p>`
+              : ''
+          }
+        </div>
+      `;
+    } else {
+      contenido += `
+        <div class="customer-detail-section">
+          <h3>Solicitar crédito</h3>
+          <p>Todavía no has presentado una solicitud de crédito.</p>
+          <p>El cupo inicial disponible para solicitar es de $100.000.</p>
+        </div>
+      `;
+    }
+
+    customerCreditsContent.innerHTML = contenido;
+
+  } catch (error) {
+    console.error('ERROR AL CARGAR CRÉDITOS:', error);
+    customerCreditsContent.textContent =
+      error.message || 'No fue posible consultar tus créditos.';
+  } finally {
+    cargandoCreditosCliente = false;
+  }
+}
+
 
 // ==================================================
 // CONFIRMAR RECEPCIÓN DEL PEDIDO
