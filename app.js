@@ -1333,7 +1333,7 @@ async function cargarPedidos() {
           subtotal
         ),
 
-        sale_payment_proofs (
+        sale_payment_proofs!sale_payment_proofs_sale_id_fkey (
           id,
           proof_path,
           status,
