@@ -1408,34 +1408,54 @@ async function cargarClientes() {
 
   lista.textContent = 'Cargando clientes...';
 
-  const { data, error } = await supabaseClient
-    .from('customers')
-    .select(`
-      id,
-      user_id,
-      full_name,
-      cedula,
-      phone,
-      email,
-      address,
-      barrio,
-      city,
-      notes,
-      created_at
-    `)
-    .order('created_at', { ascending: false });
+  console.log('INICIANDO CARGA DE CLIENTES');
 
-  if (error) {
-    lista.textContent =
-      'Error al cargar los clientes: ' + error.message;
+  try {
+    const { data: sesionData, error: sesionError } =
+      await supabaseClient.auth.getUser();
 
-    console.error('Error cargando clientes:', error);
-    return;
+    console.log('USUARIO ACTUAL:', {
+      user: sesionData?.user?.id,
+      error: sesionError
+    });
+
+    const { data, error } = await supabaseClient
+      .from('customers')
+      .select(`
+        id,
+        user_id,
+        full_name,
+        cedula,
+        phone,
+        email,
+        address,
+        barrio,
+        city,
+        notes,
+        created_at
+      `)
+      .order('created_at', { ascending: false });
+
+    console.log('RESULTADO CLIENTES:', {
+      data,
+      error
+    });
+
+    if (error) {
+      lista.textContent = 'Error: ' + error.message;
+      return;
+    }
+
+    adminCustomers = data || [];
+
+    console.log('TOTAL CLIENTES:', adminCustomers.length);
+
+    mostrarClientesAdmin();
+
+  } catch (error) {
+    console.error('ERROR GENERAL CLIENTES:', error);
+    lista.textContent = 'Error inesperado: ' + error.message;
   }
-
-  adminCustomers = data || [];
-
-  mostrarClientesAdmin();
 }
 
 // ==================================================
