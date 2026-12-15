@@ -1563,3 +1563,135 @@ body.light .customer-order-card {
     font-size: 12px;
   }
 }
+
+
+/* =====================================
+   HISTORIAL DE COMPRAS DEL CLIENTE
+===================================== */
+
+.customer-purchase-card {
+  padding: 17px;
+  margin-bottom: 15px;
+  background: #151515;
+  border: 1px solid #302a1e;
+  border-radius: 15px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.customer-purchase-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.customer-purchase-header small,
+.customer-purchase-data small,
+.customer-purchase-product small {
+  display: block;
+  color: #999;
+  font-size: 11px;
+  margin-bottom: 5px;
+}
+
+.customer-purchase-header h4 {
+  color: #f1d58c;
+  font-size: 15px;
+  margin: 4px 0;
+}
+
+.customer-purchase-status {
+  padding: 7px 10px;
+  border: 1px solid #8f7135;
+  border-radius: 20px;
+  color: #f1d58c;
+  background: #201b12;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.customer-purchase-date {
+  color: #aaa;
+  font-size: 12px;
+  margin: 12px 0;
+}
+
+.customer-purchase-data {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 12px 0;
+  border-top: 1px solid #292929;
+  border-bottom: 1px solid #292929;
+}
+
+.customer-purchase-data p {
+  margin: 0;
+}
+
+.customer-purchase-data strong {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.customer-purchase-products {
+  padding-top: 13px;
+}
+
+.customer-purchase-products h5 {
+  color: #f1d58c;
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.customer-purchase-product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid #292929;
+}
+
+.customer-purchase-product:last-child {
+  border-bottom: none;
+}
+
+.customer-purchase-product > div {
+  min-width: 0;
+}
+
+.customer-purchase-product strong {
+  color: #fff;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.customer-purchase-product > strong {
+  color: #f1d58c;
+  white-space: nowrap;
+}
+
+.customer-purchase-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 13px;
+  padding-top: 13px;
+  border-top: 1px solid #8f7135;
+}
+
+.customer-purchase-total span {
+  color: #ccc;
+  font-size: 13px;
+}
+
+.customer-purchase-total strong {
+  color: #f1d58c;
+  font-size: 17px;
+}
+
