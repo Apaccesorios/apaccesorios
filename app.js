@@ -10,7 +10,10 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+// ==================================================
 // ELEMENTOS PRINCIPALES
+// ==================================================
+
 const loginSection = document.getElementById('loginSection');
 const registerSection = document.getElementById('registerSection');
 const adminSection = document.getElementById('adminSection');
@@ -36,10 +39,21 @@ const customerMessage = document.getElementById('customerMessage');
 const customerSearch = document.getElementById('customerSearch');
 const customerCategory = document.getElementById('customerCategory');
 
+const customerCatalogView = document.getElementById('customerCatalogView');
+const customerOrdersView = document.getElementById('customerOrdersView');
+const customerOrdersList = document.getElementById('customerOrdersList');
+const customerOrdersMessage = document.getElementById('customerOrdersMessage');
+const customerOrdersCount = document.getElementById('customerOrdersCount');
+
 const toast = document.getElementById('toast');
+
+// ==================================================
+// VARIABLES GENERALES
+// ==================================================
 
 let currentImageUrl = '';
 let previewObjectUrl = null;
+
 let customerProducts = [];
 let adminProducts = [];
 let selectedAdminCategory = '';
@@ -47,12 +61,17 @@ let selectedAdminCategory = '';
 let carrito = new Map();
 let enviandoPedido = false;
 
-// DATOS DE PEDIDOS ADMINISTRATIVOS
 let adminOrders = [];
 let cargandoPedidos = false;
 let procesandoPedido = false;
 
-// ELEMENTOS DE NAVEGACIÓN ADMINISTRATIVA
+let customerOrders = [];
+let cargandoPedidosCliente = false;
+
+// ==================================================
+// NAVEGACIÓN ADMINISTRATIVA
+// ==================================================
+
 const adminViews = {
   home: document.getElementById('adminHomeView'),
   products: document.getElementById('adminProductsView'),
@@ -61,7 +80,10 @@ const adminViews = {
   more: document.getElementById('adminMoreView')
 };
 
+// ==================================================
 // MENSAJES
+// ==================================================
+
 function notify(message) {
   if (!toast) return;
 
@@ -71,7 +93,10 @@ function notify(message) {
   setTimeout(() => toast.classList.remove('show'), 3000);
 }
 
+// ==================================================
 // FORMATO DE DINERO
+// ==================================================
+
 function money(value) {
   return new Intl.NumberFormat('es-CO', {
     style: 'currency',
@@ -80,7 +105,10 @@ function money(value) {
   }).format(value || 0);
 }
 
+// ==================================================
 // FORMATO DE FECHA
+// ==================================================
+
 function formatoFecha(fecha) {
   if (!fecha) return 'Fecha no disponible';
 
@@ -96,7 +124,10 @@ function formatoFecha(fecha) {
   }).format(date);
 }
 
-// ETIQUETAS DE ESTADOS
+// ==================================================
+// ESTADOS DE PEDIDOS
+// ==================================================
+
 const etiquetasEstadoPedido = {
   pending: 'Pendiente',
   confirmed: 'Confirmado',
@@ -106,7 +137,6 @@ const etiquetasEstadoPedido = {
   cancelled: 'Cancelado'
 };
 
-// SIGUIENTES ESTADOS PERMITIDOS EN LA INTERFAZ
 const siguientesEstadosPedido = {
   pending: ['confirmed'],
   confirmed: ['preparing'],
@@ -116,7 +146,159 @@ const siguientesEstadosPedido = {
   cancelled: []
 };
 
+// ==================================================
+// ESTILOS ADICIONALES DEL CLIENTE
+// ==================================================
+
+function instalarEstilosPedidosCliente() {
+  if (document.getElementById('customerOrdersStyles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'customerOrdersStyles';
+
+  style.textContent = `
+    .customer-tabs {
+      display: flex;
+      gap: 10px;
+      margin: 20px 0;
+      padding: 5px;
+      border-radius: 14px;
+      background: var(--card, #171717);
+    }
+
+    .customer-tab {
+      flex: 1;
+      border: 0;
+      border-radius: 10px;
+      padding: 13px 10px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .customer-tab.active {
+      background: var(--accent, #e5b52b);
+      color: #111;
+    }
+
+    .customer-tab span {
+      margin-right: 6px;
+    }
+
+    .customer-view {
+      width: 100%;
+    }
+
+    .customer-order-card {
+      margin: 14px 0;
+      padding: 18px;
+      border: 1px solid var(--border, #333);
+      border-radius: 16px;
+      background: var(--card, #171717);
+    }
+
+    .customer-order-card h3 {
+      margin: 0 0 10px;
+    }
+
+    .customer-order-status {
+      margin: 12px 0;
+      font-weight: 800;
+    }
+
+    .customer-order-progress {
+      display: flex;
+      justify-content: space-between;
+      gap: 5px;
+      margin: 22px 0;
+    }
+
+    .customer-order-step {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      text-align: center;
+      opacity: .45;
+    }
+
+    .customer-order-step.completed {
+      opacity: 1;
+    }
+
+    .customer-order-circle {
+      display: grid;
+      place-items: center;
+      width: 29px;
+      height: 29px;
+      border: 2px solid currentColor;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .customer-order-step.current .customer-order-circle {
+      background: var(--accent, #e5b52b);
+      border-color: var(--accent, #e5b52b);
+      color: #111;
+    }
+
+    .customer-order-step small {
+      font-size: 10px;
+      line-height: 1.3;
+    }
+
+    .customer-order-cancelled {
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(220, 50, 50, .12);
+      color: #e66;
+      font-weight: 700;
+    }
+
+    .customer-order-items {
+      margin: 10px 0;
+    }
+
+    .customer-order-items p {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border, #333);
+      font-size: 14px;
+    }
+
+    .customer-order-total {
+      display: block;
+      margin-top: 14px;
+      font-size: 18px;
+    }
+
+    @media (max-width: 420px) {
+      .customer-order-progress {
+        gap: 2px;
+      }
+
+      .customer-order-step small {
+        font-size: 9px;
+      }
+
+      .customer-order-circle {
+        width: 25px;
+        height: 25px;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+}
+
+// ==================================================
 // OCULTAR PANTALLAS GENERALES
+// ==================================================
+
 function ocultarTodasLasPantallas() {
   loginSection.hidden = true;
   registerSection.hidden = true;
@@ -136,7 +318,10 @@ function showRegister() {
   registerMessage.textContent = '';
 }
 
-// NAVEGACIÓN INTERNA DEL ADMINISTRADOR
+// ==================================================
+// NAVEGACIÓN ADMINISTRATIVA
+// ==================================================
+
 function mostrarVistaAdmin(nombre) {
   if (!adminViews[nombre]) return;
 
@@ -161,7 +346,9 @@ function mostrarVistaAdmin(nombre) {
 
   if (nombre === 'register') {
     setTimeout(() => {
-      document.getElementById('productName').focus({ preventScroll: true });
+      document.getElementById('productName').focus({
+        preventScroll: true
+      });
     }, 50);
   }
 }
@@ -176,36 +363,72 @@ function showAdmin() {
   cargarProductos();
 }
 
-// NAVEGACIÓN DEL MENÚ INFERIOR
 document.querySelectorAll('[data-admin-view]').forEach(button => {
   button.addEventListener('click', () => {
     mostrarVistaAdmin(button.dataset.adminView);
   });
 });
 
-// ACCESOS RÁPIDOS DE INICIO
 document.querySelectorAll('[data-admin-go]').forEach(button => {
   button.addEventListener('click', () => {
     mostrarVistaAdmin(button.dataset.adminGo);
   });
 });
 
-// PANTALLA DEL CLIENTE
+// ==================================================
+// NAVEGACIÓN DEL CLIENTE
+// ==================================================
+
 function showCustomer(profile) {
   ocultarTodasLasPantallas();
   customerSection.hidden = false;
+
+  instalarEstilosPedidosCliente();
 
   customerName.textContent = profile.full_name || 'cliente';
 
   customerSearch.value = '';
   customerCategory.value = '';
 
+  mostrarVistaCliente('catalog');
+
   prepararInterfazCarrito();
   renderizarCarrito();
+
   cargarCatalogoClientes();
 }
 
+function mostrarVistaCliente(nombre) {
+  const mostrarCatalogo = nombre === 'catalog';
+
+  customerCatalogView.hidden = !mostrarCatalogo;
+  customerOrdersView.hidden = mostrarCatalogo;
+
+  document.querySelectorAll('[data-customer-view]').forEach(button => {
+    button.classList.toggle(
+      'active',
+      button.dataset.customerView === nombre
+    );
+  });
+
+  if (nombre === 'orders') {
+    cargarPedidosCliente();
+  }
+}
+
+document.querySelectorAll('[data-customer-view]').forEach(button => {
+  button.addEventListener('click', () => {
+    mostrarVistaCliente(button.dataset.customerView);
+  });
+});
+
+document.getElementById('refreshCustomerOrdersBtn')
+  .addEventListener('click', cargarPedidosCliente);
+
+// ==================================================
 // CAMBIAR ENTRE INICIO Y REGISTRO
+// ==================================================
+
 document.getElementById('showRegisterBtn')
   .addEventListener('click', showRegister);
 
@@ -215,7 +438,10 @@ document.getElementById('backToLoginBtn')
     showLogin();
   });
 
+// ==================================================
 // REGISTRO DE CLIENTES
+// ==================================================
+
 registerForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -306,7 +532,10 @@ registerForm.addEventListener('submit', async (event) => {
   }
 });
 
+// ==================================================
 // OBTENER PERFIL Y DIRIGIR SEGÚN EL ROL
+// ==================================================
+
 async function dirigirSegunRol(user) {
   const { data: profile, error: profileError } = await supabaseClient
     .from('profiles')
@@ -316,7 +545,9 @@ async function dirigirSegunRol(user) {
 
   if (profileError || !profile) {
     await supabaseClient.auth.signOut();
-    showLogin('No se encontró el perfil de esta cuenta. Contacta al administrador.');
+    showLogin(
+      'No se encontró el perfil de esta cuenta. Contacta al administrador.'
+    );
     return;
   }
 
@@ -336,7 +567,10 @@ async function dirigirSegunRol(user) {
   showLogin('Esta cuenta no tiene un rol autorizado para ingresar.');
 }
 
+// ==================================================
 // INICIAR SESIÓN
+// ==================================================
+
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -372,7 +606,10 @@ loginForm.addEventListener('submit', async (event) => {
   }
 });
 
+// ==================================================
 // CERRAR SESIÓN
+// ==================================================
+
 async function cerrarSesion() {
   const { error } = await supabaseClient.auth.signOut();
 
@@ -382,10 +619,15 @@ async function cerrarSesion() {
   }
 
   limpiarFormulario();
+
   customerProducts = [];
   adminProducts = [];
   adminOrders = [];
+  customerOrders = [];
+
   customerCatalog.replaceChildren();
+  customerOrdersList.replaceChildren();
+
   carrito.clear();
 
   const cartModal = document.getElementById('customerCartModal');
@@ -405,7 +647,10 @@ document.getElementById('logoutBtn')
 document.getElementById('customerLogoutBtn')
   .addEventListener('click', cerrarSesion);
 
+// ==================================================
 // VISTA PREVIA DE IMAGEN
+// ==================================================
+
 function mostrarImagen(url) {
   if (previewObjectUrl) {
     URL.revokeObjectURL(previewObjectUrl);
@@ -414,7 +659,8 @@ function mostrarImagen(url) {
 
   imagePreview.onerror = () => {
     imagePreview.hidden = true;
-    productMessage.textContent = 'No se pudo mostrar la fotografía guardada.';
+    productMessage.textContent =
+      'No se pudo mostrar la fotografía guardada.';
   };
 
   imagePreview.onload = () => {
@@ -430,7 +676,10 @@ function mostrarImagen(url) {
   }
 }
 
+// ==================================================
 // SELECCIONAR FOTOGRAFÍA
+// ==================================================
+
 productImage.addEventListener('change', () => {
   const file = productImage.files[0];
 
@@ -448,7 +697,8 @@ productImage.addEventListener('change', () => {
 
   if (file.size > MAX_IMAGE_SIZE) {
     productImage.value = '';
-    productMessage.textContent = 'La imagen no puede superar los 5 MB.';
+    productMessage.textContent =
+      'La imagen no puede superar los 5 MB.';
     mostrarImagen(currentImageUrl);
     return;
   }
@@ -458,7 +708,8 @@ productImage.addEventListener('change', () => {
   previewObjectUrl = URL.createObjectURL(file);
 
   imagePreview.onerror = () => {
-    productMessage.textContent = 'No se pudo mostrar la imagen seleccionada.';
+    productMessage.textContent =
+      'No se pudo mostrar la imagen seleccionada.';
   };
 
   imagePreview.onload = () => {
@@ -469,7 +720,10 @@ productImage.addEventListener('change', () => {
   imagePreview.hidden = false;
 });
 
+// ==================================================
 // SUBIR FOTOGRAFÍA
+// ==================================================
+
 async function subirImagen(file) {
   const extension = file.name.split('.').pop().toLowerCase();
   const nombreArchivo = `${crypto.randomUUID()}.${extension}`;
@@ -495,7 +749,10 @@ async function subirImagen(file) {
   return data.publicUrl;
 }
 
+// ==================================================
 // LIMPIAR FORMULARIO
+// ==================================================
+
 function limpiarFormulario() {
   productForm.reset();
 
@@ -514,7 +771,10 @@ function limpiarFormulario() {
 document.getElementById('cancelEditBtn')
   .addEventListener('click', limpiarFormulario);
 
+// ==================================================
 // GUARDAR O ACTUALIZAR PRODUCTO
+// ==================================================
+
 productForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -529,9 +789,15 @@ productForm.addEventListener('submit', async (event) => {
       name: document.getElementById('productName').value.trim(),
       category: document.getElementById('productCategory').value.trim(),
       description: document.getElementById('productDescription').value.trim(),
-      purchase_price: Number(document.getElementById('purchasePrice').value),
-      sale_price: Number(document.getElementById('salePrice').value),
-      stock: Number(document.getElementById('productStock').value),
+      purchase_price: Number(
+        document.getElementById('purchasePrice').value
+      ),
+      sale_price: Number(
+        document.getElementById('salePrice').value
+      ),
+      stock: Number(
+        document.getElementById('productStock').value
+      ),
       image_url: currentImageUrl || null
     };
 
@@ -590,7 +856,11 @@ productForm.addEventListener('submit', async (event) => {
 
     if (result.error) throw result.error;
 
-    notify(id ? 'Producto actualizado correctamente' : 'Producto agregado correctamente');
+    notify(
+      id
+        ? 'Producto actualizado correctamente'
+        : 'Producto agregado correctamente'
+    );
 
     limpiarFormulario();
     await cargarProductos();
@@ -605,7 +875,10 @@ productForm.addEventListener('submit', async (event) => {
   }
 });
 
-// CREAR TARJETA DE PRODUCTO
+// ==================================================
+// CREAR TARJETA DE PRODUCTO ADMINISTRATIVO
+// ==================================================
+
 function crearTarjeta(product) {
   const card = document.createElement('article');
   card.className = 'product-card';
@@ -630,7 +903,8 @@ function crearTarjeta(product) {
   name.textContent = product.name;
 
   const category = document.createElement('p');
-  category.textContent = 'Categoría: ' + (product.category || 'Sin categoría');
+  category.textContent =
+    'Categoría: ' + (product.category || 'Sin categoría');
 
   const price = document.createElement('p');
   price.textContent = 'Venta: ' + money(product.sale_price);
@@ -653,14 +927,26 @@ function crearTarjeta(product) {
   deleteButton.textContent = 'Desactivar';
   deleteButton.addEventListener('click', () => desactivarProducto(product));
 
-  card.append(name, category, price, cost, stock, editButton, deleteButton);
+  card.append(
+    name,
+    category,
+    price,
+    cost,
+    stock,
+    editButton,
+    deleteButton
+  );
 
   return card;
 }
 
+// ==================================================
 // CATEGORÍAS DEL INVENTARIO ADMINISTRATIVO
+// ==================================================
+
 function cargarCategoriasAdmin() {
   const container = document.getElementById('adminCategoryTabs');
+
   const categorias = [
     ...new Set(
       adminProducts
@@ -704,16 +990,20 @@ function cargarCategoriasAdmin() {
   }
 }
 
+// ==================================================
 // MOSTRAR PRODUCTOS ADMINISTRATIVOS
+// ==================================================
+
 function mostrarProductosAdmin() {
   productList.replaceChildren();
 
-  document.querySelectorAll('#adminCategoryTabs button').forEach(button => {
-    button.classList.toggle(
-      'active',
-      button.dataset.category === selectedAdminCategory
-    );
-  });
+  document.querySelectorAll('#adminCategoryTabs button')
+    .forEach(button => {
+      button.classList.toggle(
+        'active',
+        button.dataset.category === selectedAdminCategory
+      );
+    });
 
   const filtrados = adminProducts.filter(product => {
     return !selectedAdminCategory ||
@@ -740,7 +1030,10 @@ function mostrarProductosAdmin() {
   });
 }
 
+// ==================================================
 // CONSULTAR INVENTARIO ADMINISTRATIVO
+// ==================================================
+
 async function cargarProductos() {
   productList.textContent = 'Cargando productos...';
 
@@ -748,32 +1041,46 @@ async function cargarProductos() {
     .rpc('admin_obtener_productos');
 
   if (error) {
-    productList.textContent = 'Error al cargar el inventario: ' + error.message;
+    productList.textContent =
+      'Error al cargar el inventario: ' + error.message;
+
     console.error('Error en admin_obtener_productos:', error);
     return;
   }
 
   adminProducts = (data || []).sort((a, b) => {
-    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+    return new Date(b.created_at || 0) -
+      new Date(a.created_at || 0);
   });
 
-  document.getElementById('productCount').textContent = adminProducts.length;
+  document.getElementById('productCount').textContent =
+    adminProducts.length;
 
   cargarCategoriasAdmin();
   mostrarProductosAdmin();
 }
 
+// ==================================================
 // EDITAR PRODUCTO
+// ==================================================
+
 function editarProducto(product) {
   document.getElementById('productId').value = product.id;
   document.getElementById('productName').value = product.name;
-  document.getElementById('productCategory').value = product.category || '';
+  document.getElementById('productCategory').value =
+    product.category || '';
+
   document.getElementById('productDescription').value =
     product.description || '';
 
-  document.getElementById('purchasePrice').value = product.purchase_price;
-  document.getElementById('salePrice').value = product.sale_price;
-  document.getElementById('productStock').value = product.stock;
+  document.getElementById('purchasePrice').value =
+    product.purchase_price;
+
+  document.getElementById('salePrice').value =
+    product.sale_price;
+
+  document.getElementById('productStock').value =
+    product.stock;
 
   currentImageUrl = product.image_url || '';
   productImage.value = '';
@@ -786,7 +1093,10 @@ function editarProducto(product) {
   mostrarVistaAdmin('register');
 }
 
+// ==================================================
 // DESACTIVAR PRODUCTO
+// ==================================================
+
 async function desactivarProducto(product) {
   if (!confirm('¿Deseas desactivar este producto?')) return;
 
@@ -805,7 +1115,10 @@ async function desactivarProducto(product) {
   await cargarProductos();
 }
 
+// ==================================================
 // ACTUALIZAR INVENTARIO
+// ==================================================
+
 document.getElementById('refreshProductsBtn')
   .addEventListener('click', cargarProductos);
 
@@ -813,7 +1126,6 @@ document.getElementById('refreshProductsBtn')
 // ADMINISTRACIÓN DE PEDIDOS
 // ==================================================
 
-// CONSULTAR PEDIDOS Y SUS DETALLES
 async function cargarPedidos() {
   if (cargandoPedidos) return;
 
@@ -827,6 +1139,7 @@ async function cargarPedidos() {
   }
 
   cargandoPedidos = true;
+
   ordersMessage.textContent = 'Consultando pedidos...';
   ordersList.replaceChildren();
   ordersCount.textContent = '...';
@@ -870,6 +1183,7 @@ async function cargarPedidos() {
 
   } catch (error) {
     console.error('Error consultando pedidos:', error);
+
     ordersMessage.textContent =
       'No se pudieron cargar los pedidos: ' + error.message;
 
@@ -877,6 +1191,7 @@ async function cargarPedidos() {
     errorElement.className = 'empty';
     errorElement.textContent =
       'Revisa la conexión o los permisos de consulta de pedidos.';
+
     ordersList.appendChild(errorElement);
 
   } finally {
@@ -884,7 +1199,10 @@ async function cargarPedidos() {
   }
 }
 
-// MOSTRAR PEDIDOS
+// ==================================================
+// MOSTRAR PEDIDOS ADMINISTRATIVOS
+// ==================================================
+
 function mostrarPedidosAdmin() {
   const ordersList = document.getElementById('ordersList');
   const ordersCount = document.getElementById('ordersCount');
@@ -904,6 +1222,7 @@ function mostrarPedidosAdmin() {
   if (!pedidosFiltrados.length) {
     const empty = document.createElement('p');
     empty.className = 'empty';
+
     empty.textContent = filtro
       ? 'No hay pedidos con este estado.'
       : 'Todavía no tienes pedidos registrados.';
@@ -917,7 +1236,10 @@ function mostrarPedidosAdmin() {
   });
 }
 
-// CREAR TARJETA DE UN PEDIDO
+// ==================================================
+// CREAR TARJETA DE PEDIDO ADMINISTRATIVO
+// ==================================================
+
 function crearTarjetaPedido(order) {
   const card = document.createElement('article');
   card.className = 'product-card order-card';
@@ -931,12 +1253,14 @@ function crearTarjetaPedido(order) {
     : [];
 
   const title = document.createElement('h3');
-  title.textContent = 'Pedido #' + String(order.id).slice(0, 8);
+  title.textContent =
+    'Pedido #' + String(order.id).slice(0, 8);
 
   const status = document.createElement('p');
   status.className = 'order-status';
   status.textContent =
-    'Estado: ' + (etiquetasEstadoPedido[order.status] || order.status);
+    'Estado: ' +
+    (etiquetasEstadoPedido[order.status] || order.status);
 
   const date = document.createElement('p');
   date.textContent = 'Fecha: ' + formatoFecha(order.sale_date);
@@ -949,12 +1273,15 @@ function crearTarjetaPedido(order) {
     'Nombre: ' + (customer?.full_name || 'Cliente no disponible');
 
   const phone = document.createElement('p');
-  phone.textContent = 'Teléfono: ' + (customer?.phone || 'No registrado');
+  phone.textContent =
+    'Teléfono: ' + (customer?.phone || 'No registrado');
 
   const email = document.createElement('p');
-  email.textContent = 'Correo: ' + (customer?.email || 'No registrado');
+  email.textContent =
+    'Correo: ' + (customer?.email || 'No registrado');
 
   const address = document.createElement('p');
+
   const addressParts = [
     customer?.address,
     customer?.barrio,
@@ -962,7 +1289,9 @@ function crearTarjetaPedido(order) {
   ].filter(Boolean);
 
   address.textContent = 'Dirección: ' +
-    (addressParts.length ? addressParts.join(', ') : 'No registrada');
+    (addressParts.length
+      ? addressParts.join(', ')
+      : 'No registrada');
 
   const productsTitle = document.createElement('strong');
   productsTitle.textContent = 'Productos del pedido';
@@ -972,7 +1301,9 @@ function crearTarjetaPedido(order) {
 
   if (!items.length) {
     const noItems = document.createElement('p');
-    noItems.textContent = 'No hay productos asociados a este pedido.';
+    noItems.textContent =
+      'No hay productos asociados a este pedido.';
+
     itemsContainer.appendChild(noItems);
   }
 
@@ -982,7 +1313,8 @@ function crearTarjetaPedido(order) {
     const itemName = item.product_name || 'Producto';
     const quantity = Number(item.quantity) || 0;
     const unitPrice = Number(item.unit_price) || 0;
-    const subtotal = Number(item.subtotal) || quantity * unitPrice;
+    const subtotal =
+      Number(item.subtotal) || quantity * unitPrice;
 
     itemRow.textContent =
       `${itemName} · Cantidad: ${quantity} · ` +
@@ -993,7 +1325,8 @@ function crearTarjetaPedido(order) {
 
   const payment = document.createElement('p');
   payment.textContent =
-    'Tipo de pago: ' + (order.payment_type || 'Pendiente de definir');
+    'Tipo de pago: ' +
+    (order.payment_type || 'Pendiente de definir');
 
   const total = document.createElement('strong');
   total.textContent = 'Total del pedido: ' + money(order.total);
@@ -1027,11 +1360,16 @@ function crearTarjetaPedido(order) {
 
     const select = document.createElement('select');
     select.className = 'order-status-select';
-    select.setAttribute('aria-label', 'Nuevo estado del pedido');
+    select.setAttribute(
+      'aria-label',
+      'Nuevo estado del pedido'
+    );
 
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent = 'Selecciona el siguiente estado';
+    placeholder.textContent =
+      'Selecciona el siguiente estado';
+
     select.appendChild(placeholder);
 
     nextStates.forEach(nextStatus => {
@@ -1052,14 +1390,20 @@ function crearTarjetaPedido(order) {
         return;
       }
 
-      await actualizarEstadoPedido(order.id, select.value, updateButton);
+      await actualizarEstadoPedido(
+        order.id,
+        select.value,
+        updateButton
+      );
     });
 
     actionContainer.append(select, updateButton);
     card.appendChild(actionContainer);
   }
 
-  if (['pending', 'confirmed', 'preparing'].includes(order.status)) {
+  if (
+    ['pending', 'confirmed', 'preparing'].includes(order.status)
+  ) {
     const cancelButton = document.createElement('button');
     cancelButton.type = 'button';
     cancelButton.className = 'secondary-btn';
@@ -1068,13 +1412,18 @@ function crearTarjetaPedido(order) {
     cancelButton.addEventListener('click', async () => {
       const accepted = confirm(
         '¿Deseas cancelar este pedido?\n\n' +
-        'Esta acción devolverá al inventario las unidades de los productos del pedido.\n\n' +
+        'Esta acción devolverá al inventario las unidades ' +
+        'de los productos del pedido.\n\n' +
         'El pedido quedará marcado como cancelado y no podrá reactivarse.'
       );
 
       if (!accepted) return;
 
-      await actualizarEstadoPedido(order.id, 'cancelled', cancelButton);
+      await actualizarEstadoPedido(
+        order.id,
+        'cancelled',
+        cancelButton
+      );
     });
 
     card.appendChild(cancelButton);
@@ -1083,7 +1432,10 @@ function crearTarjetaPedido(order) {
   return card;
 }
 
+// ==================================================
 // ACTUALIZAR ESTADO DEL PEDIDO
+// ==================================================
+
 async function actualizarEstadoPedido(saleId, nuevoEstado, button) {
   if (procesandoPedido) return;
 
@@ -1119,6 +1471,7 @@ async function actualizarEstadoPedido(saleId, nuevoEstado, button) {
 
   } catch (error) {
     console.error('Error actualizando pedido:', error);
+
     notify('No se pudo actualizar el pedido: ' + error.message);
 
     if (button) {
@@ -1134,13 +1487,289 @@ async function actualizarEstadoPedido(saleId, nuevoEstado, button) {
   }
 }
 
-// ACTUALIZAR PEDIDOS MANUALMENTE
+// ==================================================
+// ACTUALIZAR Y FILTRAR PEDIDOS ADMINISTRATIVOS
+// ==================================================
+
 document.getElementById('refreshOrdersBtn')
   .addEventListener('click', cargarPedidos);
 
-// FILTRAR PEDIDOS POR ESTADO
 document.getElementById('ordersFilter')
   .addEventListener('change', mostrarPedidosAdmin);
+
+// ==================================================
+// PEDIDOS DEL CLIENTE
+// ==================================================
+
+async function cargarPedidosCliente() {
+  if (cargandoPedidosCliente) return;
+
+  cargandoPedidosCliente = true;
+
+  customerOrdersMessage.textContent =
+    'Consultando tus pedidos...';
+
+  customerOrdersCount.textContent = 'Consultando...';
+  customerOrdersList.replaceChildren();
+
+  try {
+    // Obtener el usuario autenticado
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const user = userData.user;
+
+    if (!user) {
+      throw new Error(
+        'Tu sesión no está activa. Inicia sesión nuevamente.'
+      );
+    }
+
+    // Buscar el registro de cliente asociado al usuario
+    const { data: customer, error: customerError } =
+      await supabaseClient
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+    if (customerError) {
+      if (customerError.code === 'PGRST116') {
+        throw new Error(
+          'No encontramos tu registro de cliente. Contacta al administrador.'
+        );
+      }
+
+      throw customerError;
+    }
+
+    if (!customer) {
+      throw new Error(
+        'No encontramos tu información de cliente.'
+      );
+    }
+
+    // Consultar solamente los pedidos del cliente autenticado
+    const { data, error } = await supabaseClient
+      .from('sales')
+      .select(`
+        id,
+        sale_date,
+        total,
+        payment_type,
+        status,
+        sale_items!sale_items_sale_id_fkey (
+          id,
+          product_name,
+          quantity,
+          unit_price,
+          subtotal
+        )
+      `)
+      .eq('customer_id', customer.id)
+      .order('sale_date', { ascending: false });
+
+    if (error) throw error;
+
+    customerOrders = data || [];
+
+    mostrarPedidosCliente();
+
+    customerOrdersMessage.textContent =
+      customerOrders.length
+        ? 'Tus pedidos están actualizados.'
+        : 'Todavía no has realizado pedidos.';
+
+  } catch (error) {
+    console.error(
+      'Error consultando pedidos del cliente:',
+      error
+    );
+
+    customerOrders = [];
+
+    customerOrdersCount.textContent = '0 pedidos';
+
+    customerOrdersMessage.textContent =
+      error.message || 'No se pudieron consultar tus pedidos.';
+
+    customerOrdersList.replaceChildren();
+
+    const message = document.createElement('p');
+    message.className = 'customer-empty';
+    message.textContent =
+      'No fue posible cargar tus pedidos. Intenta nuevamente.';
+
+    customerOrdersList.appendChild(message);
+
+  } finally {
+    cargandoPedidosCliente = false;
+  }
+}
+
+// ==================================================
+// MOSTRAR LOS PEDIDOS DEL CLIENTE
+// ==================================================
+
+function mostrarPedidosCliente() {
+  customerOrdersList.replaceChildren();
+
+  customerOrdersCount.textContent =
+    `${customerOrders.length} pedido(s)`;
+
+  if (!customerOrders.length) {
+    const empty = document.createElement('p');
+    empty.className = 'customer-empty';
+
+    empty.textContent =
+      'Todavía no tienes pedidos. Cuando realices una compra, podrás consultar aquí su estado.';
+
+    customerOrdersList.appendChild(empty);
+    return;
+  }
+
+  customerOrders.forEach(order => {
+    customerOrdersList.appendChild(
+      crearTarjetaPedidoCliente(order)
+    );
+  });
+}
+
+// ==================================================
+// CREAR TARJETA DE SEGUIMIENTO DEL CLIENTE
+// ==================================================
+
+function crearTarjetaPedidoCliente(order) {
+  const card = document.createElement('article');
+  card.className = 'customer-order-card';
+
+  const title = document.createElement('h3');
+  title.textContent =
+    'Pedido #' + String(order.id).slice(0, 8);
+
+  const date = document.createElement('p');
+  date.textContent =
+    'Fecha: ' + formatoFecha(order.sale_date);
+
+  const status = document.createElement('div');
+  status.className = 'customer-order-status';
+
+  status.textContent =
+    'Estado: ' +
+    (etiquetasEstadoPedido[order.status] || 'Estado no disponible');
+
+  const progress = document.createElement('div');
+  progress.className = 'customer-order-progress';
+
+  const estados = [
+    'pending',
+    'confirmed',
+    'preparing',
+    'shipped',
+    'delivered'
+  ];
+
+  const nombresEstados = [
+    'Pendiente',
+    'Confirmado',
+    'En preparación',
+    'Enviado',
+    'Entregado'
+  ];
+
+  const currentIndex = estados.indexOf(order.status);
+
+  if (order.status === 'cancelled') {
+    const cancelled = document.createElement('p');
+    cancelled.className = 'customer-order-cancelled';
+    cancelled.textContent = 'Este pedido fue cancelado.';
+
+    progress.appendChild(cancelled);
+
+  } else {
+    estados.forEach((state, index) => {
+      const step = document.createElement('div');
+      step.className = 'customer-order-step';
+
+      if (currentIndex >= index) {
+        step.classList.add('completed');
+      }
+
+      if (currentIndex === index) {
+        step.classList.add('current');
+      }
+
+      const circle = document.createElement('span');
+      circle.className = 'customer-order-circle';
+
+      circle.textContent =
+        currentIndex >= index ? '✓' : String(index + 1);
+
+      const label = document.createElement('small');
+      label.textContent = nombresEstados[index];
+
+      step.append(circle, label);
+      progress.appendChild(step);
+    });
+  }
+
+  const productsTitle = document.createElement('strong');
+  productsTitle.textContent = 'Productos de tu pedido';
+
+  const itemsContainer = document.createElement('div');
+  itemsContainer.className = 'customer-order-items';
+
+  const items = Array.isArray(order.sale_items)
+    ? order.sale_items
+    : [];
+
+  if (!items.length) {
+    const emptyItems = document.createElement('p');
+    emptyItems.textContent =
+      'No hay productos asociados a este pedido.';
+
+    itemsContainer.appendChild(emptyItems);
+  }
+
+  items.forEach(item => {
+    const row = document.createElement('p');
+
+    const quantity = Number(item.quantity) || 0;
+    const price = Number(item.unit_price) || 0;
+    const subtotal =
+      Number(item.subtotal) || quantity * price;
+
+    row.textContent =
+      `${item.product_name || 'Producto'} · ` +
+      `${quantity} unidad(es) · ${money(subtotal)}`;
+
+    itemsContainer.appendChild(row);
+  });
+
+  const payment = document.createElement('p');
+  payment.textContent =
+    'Forma de pago: ' +
+    (order.payment_type || 'Pendiente de definir');
+
+  const total = document.createElement('strong');
+  total.className = 'customer-order-total';
+  total.textContent = 'Total: ' + money(order.total);
+
+  card.append(
+    title,
+    date,
+    status,
+    progress,
+    productsTitle,
+    itemsContainer,
+    payment,
+    total
+  );
+
+  return card;
+}
 
 // ==================================================
 // CARRITO FLOTANTE DEL CLIENTE
@@ -1154,6 +1783,7 @@ function prepararInterfazCarrito() {
 
   const styles = document.createElement('style');
   styles.id = 'customerCartStyles';
+
   styles.textContent = `
     #customerCartFab svg {
       width: 29px;
@@ -1165,6 +1795,7 @@ function prepararInterfazCarrito() {
       stroke-linejoin: round;
     }
   `;
+
   document.head.appendChild(styles);
 
   const fab = document.createElement('button');
@@ -1227,9 +1858,17 @@ function prepararInterfazCarrito() {
       const action = button.dataset.action;
       const productId = button.dataset.id;
 
-      if (action === 'increase') cambiarCantidad(productId, 1);
-      if (action === 'decrease') cambiarCantidad(productId, -1);
-      if (action === 'remove') quitarDelCarrito(productId);
+      if (action === 'increase') {
+        cambiarCantidad(productId, 1);
+      }
+
+      if (action === 'decrease') {
+        cambiarCantidad(productId, -1);
+      }
+
+      if (action === 'remove') {
+        quitarDelCarrito(productId);
+      }
     });
 
   document.getElementById('confirmOrderBtn')
@@ -1255,13 +1894,20 @@ function manejarEscapeCarrito(event) {
   if (event.key === 'Escape') cerrarCarrito();
 }
 
+// ==================================================
+// AGREGAR PRODUCTOS AL CARRITO
+// ==================================================
+
 function agregarAlCarrito(product) {
   const existente = carrito.get(product.id);
 
   if (existente) {
     existente.quantity += 1;
   } else {
-    carrito.set(product.id, { product, quantity: 1 });
+    carrito.set(product.id, {
+      product,
+      quantity: 1
+    });
   }
 
   renderizarCarrito();
@@ -1274,7 +1920,9 @@ function cambiarCantidad(productId, cambio) {
 
   item.quantity += cambio;
 
-  if (item.quantity <= 0) carrito.delete(productId);
+  if (item.quantity <= 0) {
+    carrito.delete(productId);
+  }
 
   renderizarCarrito();
 }
@@ -1284,6 +1932,10 @@ function quitarDelCarrito(productId) {
   renderizarCarrito();
   notify('Producto eliminado del carrito');
 }
+
+// ==================================================
+// MOSTRAR CARRITO
+// ==================================================
 
 function renderizarCarrito() {
   const cartItems = document.getElementById('cartItems');
@@ -1299,7 +1951,9 @@ function renderizarCarrito() {
     cantidadTotal += item.quantity;
   });
 
-  if (floatingCount) floatingCount.textContent = cantidadTotal;
+  if (floatingCount) {
+    floatingCount.textContent = cantidadTotal;
+  }
 
   if (!cartItems || !cartTotal || !confirmButton) return;
 
@@ -1309,6 +1963,7 @@ function renderizarCarrito() {
     const empty = document.createElement('p');
     empty.className = 'cart-empty';
     empty.textContent = 'Todavía no has agregado productos.';
+
     cartItems.appendChild(empty);
   }
 
@@ -1325,6 +1980,7 @@ function renderizarCarrito() {
       image.src = product.image_url;
       image.alt = product.name;
       image.onerror = () => image.hidden = true;
+
       row.appendChild(image);
     }
 
@@ -1371,15 +2027,23 @@ function renderizarCarrito() {
   });
 
   cartTotal.textContent = money(total);
-  confirmButton.disabled = carrito.size === 0 || enviandoPedido;
+
+  confirmButton.disabled =
+    carrito.size === 0 || enviandoPedido;
 }
 
+// ==================================================
 // CONFIRMAR PEDIDO
+// ==================================================
+
 async function confirmarPedido() {
   if (enviandoPedido || carrito.size === 0) return;
 
-  const confirmButton = document.getElementById('confirmOrderBtn');
-  const cartMessage = document.getElementById('cartMessage');
+  const confirmButton =
+    document.getElementById('confirmOrderBtn');
+
+  const cartMessage =
+    document.getElementById('cartMessage');
 
   if (!confirmButton) return;
 
@@ -1392,16 +2056,17 @@ async function confirmarPedido() {
     if (!sessionData.session) {
       cartMessage.textContent =
         'Tu sesión ha terminado. Inicia sesión nuevamente para confirmar el pedido.';
+
       notify('Debes iniciar sesión nuevamente.');
       return;
     }
 
-    const productosParaEnviar = Array.from(carrito.entries()).map(
-      ([productId, item]) => ({
-        product_id: productId,
-        quantity: item.quantity
-      })
-    );
+    const productosParaEnviar = Array.from(
+      carrito.entries()
+    ).map(([productId, item]) => ({
+      product_id: productId,
+      quantity: item.quantity
+    }));
 
     const productosValidos = productosParaEnviar.every(item => {
       const idValido =
@@ -1415,11 +2080,16 @@ async function confirmarPedido() {
     });
 
     if (!productosValidos || productosParaEnviar.length === 0) {
-      throw new Error('Hay productos o cantidades inválidas en el carrito.');
+      throw new Error(
+        'Hay productos o cantidades inválidas en el carrito.'
+      );
     }
 
-    const totalEstimado = Array.from(carrito.values()).reduce(
-      (sum, item) => sum + Number(item.product.sale_price) * item.quantity,
+    const totalEstimado = Array.from(
+      carrito.values()
+    ).reduce(
+      (sum, item) =>
+        sum + Number(item.product.sale_price) * item.quantity,
       0
     );
 
@@ -1441,7 +2111,9 @@ async function confirmarPedido() {
 
     const { data, error } = await supabaseClient.rpc(
       'confirmar_pedido_cliente',
-      { p_productos: productosParaEnviar }
+      {
+        p_productos: productosParaEnviar
+      }
     );
 
     if (error) throw error;
@@ -1464,13 +2136,18 @@ async function confirmarPedido() {
 
     await cargarCatalogoClientes();
 
+    // Actualizar también el historial de pedidos del cliente
+    await cargarPedidosCliente();
+
     cartMessage.textContent =
-      '¡Tu pedido fue registrado correctamente! El administrador podrá gestionarlo.';
+      '¡Tu pedido fue registrado correctamente! Ya puedes consultar su estado en Mis pedidos.';
 
   } catch (error) {
     console.error('Error confirmando pedido:', error);
 
-    let mensajeError = error.message || 'No se pudo confirmar el pedido.';
+    let mensajeError =
+      error.message || 'No se pudo confirmar el pedido.';
+
     const errorLower = mensajeError.toLowerCase();
 
     if (
@@ -1495,7 +2172,9 @@ async function confirmarPedido() {
         'Tu sesión no está activa. Inicia sesión nuevamente.';
     }
 
-    if (cartMessage) cartMessage.textContent = 'Error: ' + mensajeError;
+    if (cartMessage) {
+      cartMessage.textContent = 'Error: ' + mensajeError;
+    }
 
     notify('No se pudo confirmar el pedido');
 
@@ -1524,18 +2203,26 @@ async function cargarCatalogoClientes() {
 
   if (error) {
     console.error('Error cargando catálogo:', error);
+
     customerMessage.textContent =
       'No se pudo cargar el catálogo. Intenta nuevamente.';
-    customerCatalog.textContent = 'No fue posible consultar los productos.';
+
+    customerCatalog.textContent =
+      'No fue posible consultar los productos.';
+
     return;
   }
 
   customerProducts = data || [];
 
-  const disponibles = new Set(customerProducts.map(product => product.id));
+  const disponibles = new Set(
+    customerProducts.map(product => product.id)
+  );
 
   for (const productId of carrito.keys()) {
-    if (!disponibles.has(productId)) carrito.delete(productId);
+    if (!disponibles.has(productId)) {
+      carrito.delete(productId);
+    }
   }
 
   cargarCategoriasClientes();
@@ -1546,7 +2233,10 @@ async function cargarCatalogoClientes() {
     `${customerProducts.length} producto(s) en nuestro catálogo.`;
 }
 
+// ==================================================
 // CATEGORÍAS DEL CATÁLOGO DEL CLIENTE
+// ==================================================
+
 function cargarCategoriasClientes() {
   const categoriaActual = customerCategory.value;
 
@@ -1555,6 +2245,7 @@ function cargarCategoriasClientes() {
   const todas = document.createElement('option');
   todas.value = '';
   todas.textContent = 'Todas las categorías';
+
   customerCategory.appendChild(todas);
 
   const categorias = [
@@ -1569,6 +2260,7 @@ function cargarCategoriasClientes() {
     const option = document.createElement('option');
     option.value = category;
     option.textContent = category;
+
     customerCategory.appendChild(option);
   });
 
@@ -1577,18 +2269,24 @@ function cargarCategoriasClientes() {
   }
 }
 
+// ==================================================
 // TARJETA DE PRODUCTO PARA CLIENTES
+// ==================================================
+
 function crearTarjetaCliente(product) {
   const card = document.createElement('article');
   card.className = 'customer-product';
 
   if (product.image_url) {
     const image = document.createElement('img');
+
     image.src = product.image_url;
     image.alt = product.name || 'Producto AP ACCESORIOS';
     image.loading = 'lazy';
     image.decoding = 'async';
+
     image.onerror = () => image.hidden = true;
+
     card.appendChild(image);
   }
 
@@ -1604,8 +2302,10 @@ function crearTarjetaCliente(product) {
 
   const description = document.createElement('p');
   description.className = 'customer-product-description';
+
   description.textContent =
-    product.description || 'Consulta más información sobre este producto.';
+    product.description ||
+    'Consulta más información sobre este producto.';
 
   const price = document.createElement('p');
   price.className = 'customer-product-price';
@@ -1616,7 +2316,9 @@ function crearTarjetaCliente(product) {
   addButton.className = 'add-cart-btn';
   addButton.textContent = 'Agregar al carrito';
 
-  addButton.addEventListener('click', () => agregarAlCarrito(product));
+  addButton.addEventListener('click', () => {
+    agregarAlCarrito(product);
+  });
 
   info.append(name, category, description, price);
   card.append(info, addButton);
@@ -1624,18 +2326,24 @@ function crearTarjetaCliente(product) {
   return card;
 }
 
+// ==================================================
 // MOSTRAR PRODUCTOS DEL CLIENTE
+// ==================================================
+
 function mostrarProductosClientes() {
   const search = customerSearch.value.trim().toLowerCase();
   const category = customerCategory.value;
 
   const filtrados = customerProducts.filter(product => {
     const name = (product.name || '').toLowerCase();
-    const description = (product.description || '').toLowerCase();
+    const description =
+      (product.description || '').toLowerCase();
+
     const productCategory = product.category || '';
 
     const coincideTexto =
-      name.includes(search) || description.includes(search);
+      name.includes(search) ||
+      description.includes(search);
 
     const coincideCategoria =
       !category || productCategory === category;
@@ -1648,27 +2356,47 @@ function mostrarProductosClientes() {
   if (!filtrados.length) {
     const empty = document.createElement('p');
     empty.className = 'customer-empty';
-    empty.textContent = 'No encontramos productos con esa búsqueda.';
+
+    empty.textContent =
+      'No encontramos productos con esa búsqueda.';
+
     customerCatalog.appendChild(empty);
     return;
   }
 
   filtrados.forEach(product => {
-    customerCatalog.appendChild(crearTarjetaCliente(product));
+    customerCatalog.appendChild(
+      crearTarjetaCliente(product)
+    );
   });
 }
 
-customerSearch.addEventListener('input', mostrarProductosClientes);
-customerCategory.addEventListener('change', mostrarProductosClientes);
+customerSearch.addEventListener(
+  'input',
+  mostrarProductosClientes
+);
 
+customerCategory.addEventListener(
+  'change',
+  mostrarProductosClientes
+);
+
+// ==================================================
 // CAMBIAR TEMA
-document.getElementById('themeBtn').addEventListener('click', () => {
-  document.body.classList.toggle('light');
-});
+// ==================================================
 
+document.getElementById('themeBtn')
+  .addEventListener('click', () => {
+    document.body.classList.toggle('light');
+  });
+
+// ==================================================
 // COMPROBAR SESIÓN EXISTENTE
+// ==================================================
+
 async function iniciarAplicacion() {
-  const { data, error } = await supabaseClient.auth.getSession();
+  const { data, error } =
+    await supabaseClient.auth.getSession();
 
   if (error || !data.session) {
     showLogin();
@@ -1680,10 +2408,18 @@ async function iniciarAplicacion() {
 
 iniciarAplicacion();
 
+// ==================================================
 // SERVICE WORKER
+// ==================================================
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js')
-      .catch(error => console.error('Error del service worker:', error));
+      .catch(error => {
+        console.error(
+          'Error del service worker:',
+          error
+        );
+      });
   });
 }
