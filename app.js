@@ -68,11 +68,21 @@ let procesandoPedido = false;
 let customerOrders = [];
 let cargandoPedidosCliente = false;
 
+
 let mediosPagoDisponibles = [];
+
 let tipoPagoSeleccionado = 'contado';
+
 let medioPagoSeleccionado = '';
+
+let modalidadContadoSeleccionada = '';
+
+let comprobanteCompraSeleccionado = null;
+
 let frecuenciaSeleccionada = 'weekly';
+
 let checkoutAbierto = false;
+
 
 // ==================================================
 // NAVEGACIÓN ADMINISTRATIVA
