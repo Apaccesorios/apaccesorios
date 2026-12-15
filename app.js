@@ -1386,6 +1386,19 @@ async function cargarProductos() {
     return;
   }
 
+  adminProducts = (data || []).sort((a, b) => {
+    return new Date(b.created_at || 0) -
+      new Date(a.created_at || 0);
+  });
+
+  document.getElementById('productCount').textContent =
+    adminProducts.length;
+
+  cargarCategoriasAdmin();
+  mostrarProductosAdmin();
+}
+
+
 // ==================================================
 // CARGAR DIRECTORIO DE CLIENTES
 // ==================================================
@@ -1493,18 +1506,6 @@ function mostrarClientesAdmin() {
       </button>
     </article>
   `).join('');
-}
-
-  adminProducts = (data || []).sort((a, b) => {
-    return new Date(b.created_at || 0) -
-      new Date(a.created_at || 0);
-  });
-
-  document.getElementById('productCount').textContent =
-    adminProducts.length;
-
-  cargarCategoriasAdmin();
-  mostrarProductosAdmin();
 }
 
 // ==================================================
