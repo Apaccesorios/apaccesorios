@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="es">
 <head>
@@ -248,7 +247,7 @@
         </form>
       </section>
 
-      <!-- VISTA PEDIDOS -->
+      <!-- VISTA PEDIDOS ADMINISTRATIVOS -->
       <section id="adminOrdersView" class="admin-view" hidden>
         <div class="page-heading">
           <div>
@@ -363,7 +362,23 @@
         </button>
       </section>
 
-      <section class="section">
+      <!-- MENÚ DEL CLIENTE -->
+      <nav class="customer-tabs" aria-label="Menú del cliente">
+        <button type="button" class="customer-tab active"
+          data-customer-view="catalog">
+          <span>▦</span>
+          Catálogo
+        </button>
+
+        <button type="button" class="customer-tab"
+          data-customer-view="orders">
+          <span>🛒</span>
+          Mis pedidos
+        </button>
+      </nav>
+
+      <!-- CATÁLOGO -->
+      <section id="customerCatalogView" class="customer-view">
         <div class="section-heading">
           <h2>Nuestro catálogo</h2>
           <span>Productos para ti</span>
@@ -384,6 +399,32 @@
 
         <div id="customerCatalog" class="customer-grid">
           <p class="customer-empty">Cargando productos...</p>
+        </div>
+      </section>
+
+      <!-- MIS PEDIDOS -->
+      <section id="customerOrdersView" class="customer-view" hidden>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">SEGUIMIENTO</p>
+            <h2>Mis pedidos</h2>
+            <p class="muted">Consulta el estado de tus compras.</p>
+          </div>
+
+          <button type="button" id="refreshCustomerOrdersBtn"
+            class="secondary-btn">
+            Actualizar
+          </button>
+        </div>
+
+        <p id="customerOrdersCount" class="muted">0 pedidos</p>
+
+        <p id="customerOrdersMessage" class="message" aria-live="polite">
+          Aquí podrás consultar tus pedidos.
+        </p>
+
+        <div id="customerOrdersList">
+          <p class="customer-empty">Tus pedidos aparecerán aquí.</p>
         </div>
       </section>
     </section>
