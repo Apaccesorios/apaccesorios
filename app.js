@@ -68,6 +68,12 @@ let procesandoPedido = false;
 let customerOrders = [];
 let cargandoPedidosCliente = false;
 
+let mediosPagoDisponibles = [];
+let tipoPagoSeleccionado = 'contado';
+let medioPagoSeleccionado = '';
+let frecuenciaSeleccionada = 'weekly';
+let checkoutAbierto = false;
+
 // ==================================================
 // NAVEGACIÓN ADMINISTRATIVA
 // ==================================================
@@ -137,11 +143,14 @@ const etiquetasEstadoPedido = {
   cancelled: 'Cancelado'
 };
 
+// El administrador no puede marcar un pedido como entregado.
+// La entrega debe ser confirmada por el cliente.
+
 const siguientesEstadosPedido = {
   pending: ['confirmed'],
   confirmed: ['preparing'],
   preparing: ['shipped'],
-  shipped: ['delivered'],
+  shipped: [],
   delivered: [],
   cancelled: []
 };
@@ -276,6 +285,23 @@ function instalarEstilosPedidosCliente() {
       font-size: 18px;
     }
 
+    .customer-delivery-confirm {
+      width: 100%;
+      margin-top: 15px;
+      padding: 14px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--accent, #e5b52b);
+      color: #111;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .customer-delivery-confirm:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
     @media (max-width: 420px) {
       .customer-order-progress {
         gap: 2px;
@@ -289,6 +315,141 @@ function instalarEstilosPedidosCliente() {
         width: 25px;
         height: 25px;
       }
+    }
+  `;
+
+  document.head.appendChild(style);
+}
+
+// ==================================================
+// ESTILOS DEL CHECKOUT
+// ==================================================
+
+function instalarEstilosCheckout() {
+  if (document.getElementById('checkoutStyles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'checkoutStyles';
+
+  style.textContent = `
+    #checkoutArea {
+      margin-top: 18px;
+      padding: 18px;
+      border: 1px solid var(--border, #444);
+      border-radius: 15px;
+      background: var(--card, #171717);
+    }
+
+    #checkoutArea h3 {
+      margin-top: 0;
+    }
+
+    .checkout-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 14px;
+      margin: 10px 0;
+      border: 1px solid var(--border, #444);
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .checkout-option:has(input:checked) {
+      border-color: var(--accent, #e5b52b);
+      background: rgba(229, 181, 43, .08);
+    }
+
+    .checkout-option input {
+      margin-top: 4px;
+      accent-color: var(--accent, #e5b52b);
+    }
+
+    .checkout-option strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .checkout-option small {
+      display: block;
+      opacity: .8;
+      line-height: 1.4;
+    }
+
+    .checkout-field {
+      margin: 15px 0;
+    }
+
+    .checkout-field label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .checkout-field select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border, #444);
+      background: var(--card, #171717);
+      color: inherit;
+      font: inherit;
+    }
+
+    .checkout-payment-detail {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 10px;
+      background: rgba(229, 181, 43, .08);
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .checkout-summary {
+      margin: 18px 0;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(229, 181, 43, .08);
+    }
+
+    .checkout-summary strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 19px;
+    }
+
+    .checkout-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .checkout-actions button {
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 11px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    #checkoutSubmitBtn {
+      background: var(--accent, #e5b52b);
+      color: #111;
+    }
+
+    #checkoutBackBtn {
+      background: transparent;
+      color: inherit;
+      border: 1px solid var(--border, #444);
+    }
+
+    .checkout-message {
+      margin-top: 12px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
     }
   `;
 
@@ -336,13 +497,8 @@ function mostrarVistaAdmin(nombre) {
     );
   });
 
-  if (nombre === 'products') {
-    cargarProductos();
-  }
-
-  if (nombre === 'orders') {
-    cargarPedidos();
-  }
+  if (nombre === 'products') cargarProductos();
+  if (nombre === 'orders') cargarPedidos();
 
   if (nombre === 'register') {
     setTimeout(() => {
@@ -384,6 +540,7 @@ function showCustomer(profile) {
   customerSection.hidden = false;
 
   instalarEstilosPedidosCliente();
+  instalarEstilosCheckout();
 
   customerName.textContent = profile.full_name || 'cliente';
 
@@ -411,9 +568,7 @@ function mostrarVistaCliente(nombre) {
     );
   });
 
-  if (nombre === 'orders') {
-    cargarPedidosCliente();
-  }
+  if (nombre === 'orders') cargarPedidosCliente();
 }
 
 document.querySelectorAll('[data-customer-view]').forEach(button => {
@@ -624,6 +779,7 @@ async function cerrarSesion() {
   adminProducts = [];
   adminOrders = [];
   customerOrders = [];
+  mediosPagoDisponibles = [];
 
   customerCatalog.replaceChildren();
   customerOrdersList.replaceChildren();
@@ -637,6 +793,9 @@ async function cerrarSesion() {
   if (cartModal) cartModal.remove();
   if (cartFab) cartFab.remove();
   if (cartStyles) cartStyles.remove();
+
+  checkoutAbierto = false;
+  enviandoPedido = false;
 
   showLogin('Sesión cerrada correctamente.');
 }
@@ -1513,7 +1672,6 @@ async function cargarPedidosCliente() {
   customerOrdersList.replaceChildren();
 
   try {
-    // Obtener el usuario autenticado
     const { data: userData, error: userError } =
       await supabaseClient.auth.getUser();
 
@@ -1527,7 +1685,6 @@ async function cargarPedidosCliente() {
       );
     }
 
-    // Buscar el registro de cliente asociado al usuario
     const { data: customer, error: customerError } =
       await supabaseClient
         .from('customers')
@@ -1551,7 +1708,6 @@ async function cargarPedidosCliente() {
       );
     }
 
-    // Consultar solamente los pedidos del cliente autenticado
     const { data, error } = await supabaseClient
       .from('sales')
       .select(`
@@ -1560,6 +1716,8 @@ async function cargarPedidosCliente() {
         total,
         payment_type,
         status,
+        delivered_at,
+        repayment_frequency,
         sale_items!sale_items_sale_id_fkey (
           id,
           product_name,
@@ -1635,6 +1793,51 @@ function mostrarPedidosCliente() {
       crearTarjetaPedidoCliente(order)
     );
   });
+}
+
+// ==================================================
+// CONFIRMAR RECEPCIÓN DEL PEDIDO
+// ==================================================
+
+async function confirmarRecepcionPedido(saleId, button) {
+  if (!confirm(
+    '¿Confirmas que ya recibiste este pedido?\n\n' +
+    'Al confirmar, el pedido quedará registrado como entregado.'
+  )) {
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'Confirmando recepción...';
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      'cliente_confirmar_entrega',
+      {
+        p_sale_id: saleId
+      }
+    );
+
+    if (error) throw error;
+
+    if (data !== true) {
+      throw new Error(
+        'No fue posible confirmar la recepción del pedido.'
+      );
+    }
+
+    notify('¡Recepción confirmada! Gracias por tu compra.');
+
+    await cargarPedidosCliente();
+
+  } catch (error) {
+    console.error('Error confirmando entrega:', error);
+
+    notify('No se pudo confirmar la entrega: ' + error.message);
+
+    button.disabled = false;
+    button.textContent = 'Confirmar que recibí mi pedido';
+  }
 }
 
 // ==================================================
@@ -1753,6 +1956,14 @@ function crearTarjetaPedidoCliente(order) {
     'Forma de pago: ' +
     (order.payment_type || 'Pendiente de definir');
 
+  if (order.repayment_frequency) {
+    payment.textContent +=
+      ' · Frecuencia: ' +
+      (order.repayment_frequency === 'weekly'
+        ? 'Semanal'
+        : 'Quincenal');
+  }
+
   const total = document.createElement('strong');
   total.className = 'customer-order-total';
   total.textContent = 'Total: ' + money(order.total);
@@ -1767,6 +1978,30 @@ function crearTarjetaPedidoCliente(order) {
     payment,
     total
   );
+
+  // Solo aparece cuando el pedido está enviado.
+  // El administrador no puede confirmar la entrega.
+
+  if (order.status === 'shipped') {
+    const deliveryButton = document.createElement('button');
+    deliveryButton.type = 'button';
+    deliveryButton.className = 'customer-delivery-confirm';
+    deliveryButton.textContent = 'Confirmar que recibí mi pedido';
+
+    deliveryButton.addEventListener('click', () => {
+      confirmarRecepcionPedido(order.id, deliveryButton);
+    });
+
+    card.appendChild(deliveryButton);
+  }
+
+  if (order.status === 'delivered' && order.delivered_at) {
+    const delivered = document.createElement('p');
+    delivered.textContent =
+      'Recepción confirmada: ' + formatoFecha(order.delivered_at);
+
+    card.appendChild(delivered);
+  }
 
   return card;
 }
@@ -1827,14 +2062,63 @@ function prepararInterfazCarrito() {
         <h2>Mi carrito de compras</h2>
         <button type="button" id="closeCustomerCart" aria-label="Cerrar carrito">×</button>
       </header>
+
       <div id="cartItems">
         <p class="cart-empty">Todavía no has agregado productos.</p>
       </div>
+
       <div class="cart-total">
         <span>Total estimado:</span>
         <span id="cartTotal">$0</span>
       </div>
-      <button type="button" id="confirmOrderBtn" disabled>Confirmar pedido</button>
+
+      <button type="button" id="confirmOrderBtn" disabled>
+        Continuar al pago
+      </button>
+
+      <div id="checkoutArea" hidden>
+        <h3>Finalizar compra</h3>
+        <p>Selecciona cómo deseas pagar tu pedido.</p>
+
+        <div id="checkoutPaymentOptions">
+          <label class="checkout-option">
+            <input type="radio" name="checkoutPaymentType" value="contado" checked>
+            <span>
+              <strong>Pago de contado</strong>
+              <small>Selecciona uno de los medios de pago disponibles.</small>
+            </span>
+          </label>
+
+          <label class="checkout-option">
+            <input type="radio" name="checkoutPaymentType" value="credito">
+            <span>
+              <strong>Comprar a crédito</strong>
+              <small>Disponible para clientes con crédito aprobado y activo.</small>
+            </span>
+          </label>
+        </div>
+
+        <div id="checkoutMethodArea"></div>
+
+        <div class="checkout-summary">
+          <span>Resumen de tu compra</span>
+          <div id="checkoutSummaryItems"></div>
+          <strong id="checkoutSummaryTotal">$0</strong>
+        </div>
+
+        <div class="checkout-actions">
+          <button type="button" id="checkoutSubmitBtn">
+            Confirmar pedido
+          </button>
+
+          <button type="button" id="checkoutBackBtn">
+            Volver al carrito
+          </button>
+        </div>
+
+        <p id="checkoutMessage" class="checkout-message"></p>
+      </div>
+
       <p id="cartMessage"></p>
     </section>
   `;
@@ -1858,24 +2142,35 @@ function prepararInterfazCarrito() {
       const action = button.dataset.action;
       const productId = button.dataset.id;
 
-      if (action === 'increase') {
-        cambiarCantidad(productId, 1);
-      }
-
-      if (action === 'decrease') {
-        cambiarCantidad(productId, -1);
-      }
-
-      if (action === 'remove') {
-        quitarDelCarrito(productId);
-      }
+      if (action === 'increase') cambiarCantidad(productId, 1);
+      if (action === 'decrease') cambiarCantidad(productId, -1);
+      if (action === 'remove') quitarDelCarrito(productId);
     });
 
   document.getElementById('confirmOrderBtn')
+    .addEventListener('click', abrirCheckout);
+
+  document.getElementById('checkoutBackBtn')
+    .addEventListener('click', volverAlCarrito);
+
+  document.getElementById('checkoutSubmitBtn')
     .addEventListener('click', confirmarPedido);
+
+  document.querySelectorAll(
+    'input[name="checkoutPaymentType"]'
+  ).forEach(input => {
+    input.addEventListener('change', async () => {
+      tipoPagoSeleccionado = input.value;
+      await actualizarOpcionesCheckout();
+    });
+  });
 
   document.addEventListener('keydown', manejarEscapeCarrito);
 }
+
+// ==================================================
+// ABRIR Y CERRAR CARRITO
+// ==================================================
 
 function abrirCarrito() {
   const modal = document.getElementById('customerCartModal');
@@ -1910,6 +2205,11 @@ function agregarAlCarrito(product) {
     });
   }
 
+  checkoutAbierto = false;
+
+  const checkoutArea = document.getElementById('checkoutArea');
+  if (checkoutArea) checkoutArea.hidden = true;
+
   renderizarCarrito();
   notify('Producto agregado al carrito');
 }
@@ -1937,17 +2237,23 @@ function quitarDelCarrito(productId) {
 // MOSTRAR CARRITO
 // ==================================================
 
+function calcularTotalCarrito() {
+  return Array.from(carrito.values()).reduce(
+    (sum, item) =>
+      sum + Number(item.product.sale_price) * item.quantity,
+    0
+  );
+}
+
 function renderizarCarrito() {
   const cartItems = document.getElementById('cartItems');
   const cartTotal = document.getElementById('cartTotal');
   const confirmButton = document.getElementById('confirmOrderBtn');
   const floatingCount = document.getElementById('cartFloatingCount');
 
-  let total = 0;
   let cantidadTotal = 0;
 
   carrito.forEach(item => {
-    total += Number(item.product.sale_price) * item.quantity;
     cantidadTotal += item.quantity;
   });
 
@@ -2026,10 +2332,308 @@ function renderizarCarrito() {
     cartItems.appendChild(row);
   });
 
-  cartTotal.textContent = money(total);
+  cartTotal.textContent = money(calcularTotalCarrito());
 
   confirmButton.disabled =
     carrito.size === 0 || enviandoPedido;
+
+  if (checkoutAbierto) actualizarResumenCheckout();
+}
+
+// ==================================================
+// ABRIR CHECKOUT
+// ==================================================
+
+async function abrirCheckout() {
+  if (carrito.size === 0 || enviandoPedido) return;
+
+  checkoutAbierto = true;
+  tipoPagoSeleccionado = 'contado';
+  medioPagoSeleccionado = '';
+  frecuenciaSeleccionada = 'weekly';
+
+  document.querySelectorAll(
+    'input[name="checkoutPaymentType"]'
+  ).forEach(input => {
+    input.checked = input.value === 'contado';
+  });
+
+  document.getElementById('cartItems').hidden = true;
+  document.querySelector('.cart-total').hidden = true;
+  document.getElementById('confirmOrderBtn').hidden = true;
+  document.getElementById('checkoutArea').hidden = false;
+
+  document.getElementById('cartMessage').textContent = '';
+
+  actualizarResumenCheckout();
+
+  await actualizarOpcionesCheckout();
+}
+
+// ==================================================
+// VOLVER AL CARRITO
+// ==================================================
+
+function volverAlCarrito() {
+  checkoutAbierto = false;
+
+  document.getElementById('cartItems').hidden = false;
+  document.querySelector('.cart-total').hidden = false;
+  document.getElementById('confirmOrderBtn').hidden = false;
+  document.getElementById('checkoutArea').hidden = true;
+
+  document.getElementById('checkoutMessage').textContent = '';
+}
+
+// ==================================================
+// RESUMEN DEL CHECKOUT
+// ==================================================
+
+function actualizarResumenCheckout() {
+  const container = document.getElementById('checkoutSummaryItems');
+  const totalElement = document.getElementById('checkoutSummaryTotal');
+
+  if (!container || !totalElement) return;
+
+  container.replaceChildren();
+
+  carrito.forEach(item => {
+    const line = document.createElement('p');
+
+    line.textContent =
+      `${item.quantity} × ${item.product.name}: ` +
+      money(Number(item.product.sale_price) * item.quantity);
+
+    container.appendChild(line);
+  });
+
+  totalElement.textContent = money(calcularTotalCarrito());
+}
+
+// ==================================================
+// CARGAR MEDIOS DE PAGO DESDE SUPABASE
+// ==================================================
+
+async function cargarMediosPagoClientes() {
+  const { data, error } = await supabaseClient.rpc(
+    'cliente_medios_pago_disponibles'
+  );
+
+  if (error) {
+    console.error('Error cargando medios de pago:', error);
+    throw new Error(
+      'No fue posible consultar los medios de pago. Intenta nuevamente.'
+    );
+  }
+
+  mediosPagoDisponibles = data || [];
+
+  return mediosPagoDisponibles;
+}
+
+// ==================================================
+// MOSTRAR DETALLE DEL MEDIO DE PAGO
+// ==================================================
+
+function mostrarDetalleMedioPago(metodo) {
+  const detail = document.getElementById('checkoutPaymentDetail');
+  if (!detail || !metodo) return;
+
+  detail.replaceChildren();
+
+  const fields = [
+    ['Entidad', metodo.entity],
+    ['Tipo de cuenta', metodo.account_type],
+    ['Número de cuenta', metodo.account_number],
+    ['Titular', metodo.account_holder],
+    ['Documento del titular', metodo.holder_document],
+    ['Instrucciones', metodo.instructions]
+  ];
+
+  fields.forEach(([label, value]) => {
+    if (!value) return;
+
+    const row = document.createElement('p');
+    const strong = document.createElement('strong');
+
+    strong.textContent = label + ': ';
+
+    row.append(strong, document.createTextNode(value));
+    detail.appendChild(row);
+  });
+}
+
+// ==================================================
+// ACTUALIZAR OPCIONES DE CHECKOUT
+// ==================================================
+
+async function actualizarOpcionesCheckout() {
+  const area = document.getElementById('checkoutMethodArea');
+  const message = document.getElementById('checkoutMessage');
+
+  if (!area) return;
+
+  area.replaceChildren();
+  message.textContent = '';
+
+  if (tipoPagoSeleccionado === 'contado') {
+    const loading = document.createElement('p');
+    loading.textContent = 'Consultando medios de pago disponibles...';
+    area.appendChild(loading);
+
+    try {
+      await cargarMediosPagoClientes();
+
+      area.replaceChildren();
+
+      if (!mediosPagoDisponibles.length) {
+        const empty = document.createElement('p');
+        empty.textContent =
+          'En este momento no hay medios de pago activos. Contacta al administrador.';
+
+        area.appendChild(empty);
+        medioPagoSeleccionado = '';
+        return;
+      }
+
+      const field = document.createElement('div');
+      field.className = 'checkout-field';
+
+      const label = document.createElement('label');
+      label.textContent = 'Selecciona tu medio de pago';
+
+      const select = document.createElement('select');
+      select.id = 'checkoutPaymentMethod';
+
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = 'Elige un medio de pago';
+
+      select.appendChild(placeholder);
+
+      mediosPagoDisponibles.forEach(method => {
+        const option = document.createElement('option');
+        option.value = method.id;
+        option.textContent = method.name +
+          (method.entity ? ' · ' + method.entity : '');
+
+        select.appendChild(option);
+      });
+
+      select.addEventListener('change', () => {
+        medioPagoSeleccionado = select.value;
+
+        const method = mediosPagoDisponibles.find(
+          item => item.id === medioPagoSeleccionado
+        );
+
+        mostrarDetalleMedioPago(method);
+      });
+
+      field.append(label, select);
+
+      const detail = document.createElement('div');
+      detail.id = 'checkoutPaymentDetail';
+      detail.className = 'checkout-payment-detail';
+
+      area.append(field, detail);
+
+      medioPagoSeleccionado = '';
+      
+    } catch (error) {
+      area.replaceChildren();
+
+      const errorElement = document.createElement('p');
+      errorElement.textContent = error.message;
+
+      area.appendChild(errorElement);
+    }
+
+  } else {
+    medioPagoSeleccionado = '';
+
+    const field = document.createElement('div');
+    field.className = 'checkout-field';
+
+    const label = document.createElement('label');
+    label.textContent = 'Selecciona la frecuencia de pago';
+
+    const weekly = document.createElement('label');
+    weekly.className = 'checkout-option';
+
+    weekly.innerHTML = `
+      <input type="radio" name="checkoutFrequency" value="weekly" checked>
+      <span>
+        <strong>Semanal</strong>
+        <small>4 cuotas, con vencimientos cada 7 días.</small>
+      </span>
+    `;
+
+    const biweekly = document.createElement('label');
+    biweekly.className = 'checkout-option';
+
+    biweekly.innerHTML = `
+      <input type="radio" name="checkoutFrequency" value="biweekly">
+      <span>
+        <strong>Quincenal</strong>
+        <small>2 cuotas, con vencimientos cada 15 días.</small>
+      </span>
+    `;
+
+    weekly.querySelector('input').addEventListener('change', () => {
+      frecuenciaSeleccionada = 'weekly';
+    });
+
+    biweekly.querySelector('input').addEventListener('change', () => {
+      frecuenciaSeleccionada = 'biweekly';
+    });
+
+    field.append(label, weekly, biweekly);
+
+    const note = document.createElement('p');
+    note.textContent =
+      'La compra a crédito requiere una cuenta aprobada y activa. La disponibilidad y el cupo serán verificados por el sistema al confirmar.';
+
+    area.append(field, note);
+  }
+}
+
+// ==================================================
+// VALIDAR DATOS DEL CHECKOUT
+// ==================================================
+
+function validarCheckout() {
+  if (carrito.size === 0) {
+    throw new Error('Tu carrito está vacío.');
+  }
+
+  if (tipoPagoSeleccionado === 'contado') {
+    if (!medioPagoSeleccionado) {
+      throw new Error('Selecciona un medio de pago.');
+    }
+
+    const existe = mediosPagoDisponibles.some(
+      method => method.id === medioPagoSeleccionado
+    );
+
+    if (!existe) {
+      throw new Error(
+        'El medio de pago seleccionado ya no está disponible. Vuelve a seleccionarlo.'
+      );
+    }
+
+    return;
+  }
+
+  if (tipoPagoSeleccionado === 'credito') {
+    if (!['weekly', 'biweekly'].includes(frecuenciaSeleccionada)) {
+      throw new Error('Selecciona una frecuencia de pago válida.');
+    }
+
+    return;
+  }
+
+  throw new Error('Selecciona una modalidad de pago válida.');
 }
 
 // ==================================================
@@ -2040,12 +2644,12 @@ async function confirmarPedido() {
   if (enviandoPedido || carrito.size === 0) return;
 
   const confirmButton =
-    document.getElementById('confirmOrderBtn');
+    document.getElementById('checkoutSubmitBtn');
 
-  const cartMessage =
-    document.getElementById('cartMessage');
+  const message =
+    document.getElementById('checkoutMessage');
 
-  if (!confirmButton) return;
+  if (!confirmButton || !message) return;
 
   try {
     const { data: sessionData, error: sessionError } =
@@ -2054,12 +2658,12 @@ async function confirmarPedido() {
     if (sessionError) throw sessionError;
 
     if (!sessionData.session) {
-      cartMessage.textContent =
-        'Tu sesión ha terminado. Inicia sesión nuevamente para confirmar el pedido.';
-
-      notify('Debes iniciar sesión nuevamente.');
-      return;
+      throw new Error(
+        'Tu sesión ha terminado. Inicia sesión nuevamente para confirmar el pedido.'
+      );
     }
+
+    validarCheckout();
 
     const productosParaEnviar = Array.from(
       carrito.entries()
@@ -2085,34 +2689,60 @@ async function confirmarPedido() {
       );
     }
 
-    const totalEstimado = Array.from(
-      carrito.values()
-    ).reduce(
-      (sum, item) =>
-        sum + Number(item.product.sale_price) * item.quantity,
-      0
-    );
+    const totalEstimado = calcularTotalCarrito();
 
-    const mensaje =
-      `¿Seguro que deseas confirmar tu pedido?\n\n` +
+    const metodoSeleccionado = tipoPagoSeleccionado === 'contado'
+      ? mediosPagoDisponibles.find(
+          method => method.id === medioPagoSeleccionado
+        )
+      : null;
+
+    let detallePago = '';
+
+    if (tipoPagoSeleccionado === 'contado') {
+      detallePago =
+        'Medio de pago: ' +
+        (metodoSeleccionado?.name || 'No seleccionado');
+    } else {
+      detallePago =
+        'Compra a crédito · Frecuencia: ' +
+        (frecuenciaSeleccionada === 'weekly'
+          ? 'Semanal'
+          : 'Quincenal');
+    }
+
+    const mensajeConfirmacion =
+      `¿Deseas confirmar tu pedido?\n\n` +
       `Productos diferentes: ${productosParaEnviar.length}\n` +
       `Total estimado: ${money(totalEstimado)}\n\n` +
-      `El pedido será enviado al administrador para su gestión.\n\n` +
-      `¿Deseas continuar?`;
+      `${detallePago}\n\n` +
+      `El pedido será enviado al administrador para su gestión.`;
 
-    if (!confirm(mensaje)) return;
+    if (!confirm(mensajeConfirmacion)) return;
 
     enviandoPedido = true;
     confirmButton.disabled = true;
     confirmButton.textContent = 'Enviando pedido...';
 
-    cartMessage.textContent =
-      'Verificando disponibilidad y registrando tu pedido...';
+    message.textContent =
+      'Verificando disponibilidad, pago y registrando tu pedido...';
+
+    // LLAMADA A LA FUNCIÓN NUEVA Y CORRECTA.
+    // No se utiliza la función antigua confirmar_pedido_cliente.
 
     const { data, error } = await supabaseClient.rpc(
-      'confirmar_pedido_cliente',
+      'confirmar_pedido_cliente_v2',
       {
-        p_productos: productosParaEnviar
+        p_productos: productosParaEnviar,
+        p_payment_type: tipoPagoSeleccionado,
+        p_payment_method_id:
+          tipoPagoSeleccionado === 'contado'
+            ? medioPagoSeleccionado
+            : null,
+        p_repayment_frequency:
+          tipoPagoSeleccionado === 'credito'
+            ? frecuenciaSeleccionada
+            : null
       }
     );
 
@@ -2127,19 +2757,26 @@ async function confirmarPedido() {
     console.log('Pedido registrado. Identificador:', data);
 
     carrito.clear();
+    checkoutAbierto = false;
+
     renderizarCarrito();
 
-    cartMessage.textContent =
-      '¡Tu pedido fue registrado correctamente! El administrador podrá gestionarlo.';
+    document.getElementById('checkoutArea').hidden = true;
+    document.getElementById('cartItems').hidden = false;
+    document.querySelector('.cart-total').hidden = false;
+    document.getElementById('confirmOrderBtn').hidden = false;
 
-    notify('¡Pedido confirmado correctamente!');
+    document.getElementById('cartMessage').textContent =
+      '¡Tu pedido fue registrado correctamente!';
+
+    message.textContent = '';
+
+    notify('¡Pedido registrado correctamente!');
 
     await cargarCatalogoClientes();
-
-    // Actualizar también el historial de pedidos del cliente
     await cargarPedidosCliente();
 
-    cartMessage.textContent =
+    message.textContent =
       '¡Tu pedido fue registrado correctamente! Ya puedes consultar su estado en Mis pedidos.';
 
   } catch (error) {
@@ -2165,6 +2802,31 @@ async function confirmarPedido() {
         'Uno de los productos ya no está disponible. Actualiza el catálogo.';
 
     } else if (
+      errorLower.includes('cupo insuficiente')
+    ) {
+      mensajeError =
+        'No tienes suficiente cupo disponible para esta compra.';
+
+    } else if (
+      errorLower.includes('crédito aprobado') ||
+      errorLower.includes('cuenta de crédito')
+    ) {
+      mensajeError =
+        'No tienes un crédito aprobado y activo. Puedes solicitar tu cupo desde la sección de crédito.';
+
+    } else if (
+      errorLower.includes('medio de pago')
+    ) {
+      mensajeError =
+        'El medio de pago no está disponible. Vuelve a seleccionarlo.';
+
+    } else if (
+      errorLower.includes('frecuencia')
+    ) {
+      mensajeError =
+        'Debes seleccionar una frecuencia semanal o quincenal.';
+
+    } else if (
       errorLower.includes('autenticado') ||
       errorLower.includes('sesión')
     ) {
@@ -2172,9 +2834,7 @@ async function confirmarPedido() {
         'Tu sesión no está activa. Inicia sesión nuevamente.';
     }
 
-    if (cartMessage) {
-      cartMessage.textContent = 'Error: ' + mensajeError;
-    }
+    message.textContent = 'Error: ' + mensajeError;
 
     notify('No se pudo confirmar el pedido');
 
@@ -2182,9 +2842,11 @@ async function confirmarPedido() {
     enviandoPedido = false;
 
     if (confirmButton) {
-      confirmButton.disabled = carrito.size === 0;
+      confirmButton.disabled = false;
       confirmButton.textContent = 'Confirmar pedido';
     }
+
+    renderizarCarrito();
   }
 }
 
