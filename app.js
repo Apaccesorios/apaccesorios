@@ -741,11 +741,13 @@ function abrirFichaCliente(customerId) {
             panel.hidden = panel.dataset.customerPanel !== apartado;
           });
 
+    
         if (apartado === 'purchases') {
           cargarComprasCliente(customerId);
-        });
+        }
       });
     });
+
 }
 
 
