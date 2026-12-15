@@ -2822,6 +2822,7 @@ function mostrarPedidosCliente() {
 }
 
 
+
 async function cargarCreditosCliente() {
   if (cargandoCreditosCliente) return;
 
@@ -2918,17 +2919,166 @@ async function cargarCreditosCliente() {
           }
         </div>
       `;
-    } else {
+    }
+
+    if (!solicitud) {
       contenido += `
         <div class="customer-detail-section">
           <h3>Solicitar crédito</h3>
-          <p>Todavía no has presentado una solicitud de crédito.</p>
-          <p>El cupo inicial disponible para solicitar es de $100.000.</p>
+          <p>Solicita tu cupo inicial de <strong>${formatoCOP(100000)}</strong>.</p>
+
+          <form id="creditApplicationForm" class="metric">
+
+            <label for="creditDocumentFront">Cédula - parte frontal</label>
+            <input
+              type="file"
+              id="creditDocumentFront"
+              accept="image/jpeg,image/png,image/webp"
+              required
+            >
+
+            <label for="creditDocumentBack">Cédula - parte posterior</label>
+            <input
+              type="file"
+              id="creditDocumentBack"
+              accept="image/jpeg,image/png,image/webp"
+              required
+            >
+
+            <label for="creditDocumentSelfie">Selfie sosteniendo tu cédula</label>
+            <input
+              type="file"
+              id="creditDocumentSelfie"
+              accept="image/jpeg,image/png,image/webp"
+              required
+            >
+
+            <p class="muted">
+              Formatos permitidos: JPG, PNG y WEBP. Tamaño máximo: 5 MB por imagen.
+            </p>
+
+            <button type="submit" class="primary-btn">
+              Enviar solicitud de crédito
+            </button>
+
+            <p id="creditApplicationMessage" class="message" aria-live="polite"></p>
+          </form>
         </div>
       `;
     }
 
     customerCreditsContent.innerHTML = contenido;
+
+    const creditForm = document.getElementById('creditApplicationForm');
+
+    if (creditForm) {
+      creditForm.addEventListener('submit', async event => {
+        event.preventDefault();
+
+        const message = document.getElementById('creditApplicationMessage');
+        const button = creditForm.querySelector('button[type="submit"]');
+
+        const files = [
+          {
+            input: 'creditDocumentFront',
+            column: 'document_front_path'
+          },
+          {
+            input: 'creditDocumentBack',
+            column: 'document_back_path'
+          },
+          {
+            input: 'creditDocumentSelfie',
+            column: 'selfie_path'
+          }
+        ];
+
+        const imagenes = files.map(item => ({
+          ...item,
+          file: document.getElementById(item.input).files[0]
+        }));
+
+        const tiposPermitidos = [
+          'image/jpeg',
+          'image/png',
+          'image/webp'
+        ];
+
+        for (const imagen of imagenes) {
+          if (!imagen.file) {
+            message.textContent = 'Debes seleccionar las tres fotografías.';
+            return;
+          }
+
+          if (!tiposPermitidos.includes(imagen.file.type)) {
+            message.textContent = 'Solo se permiten imágenes JPG, PNG o WEBP.';
+            return;
+          }
+
+          if (imagen.file.size > 5 * 1024 * 1024) {
+            message.textContent = 'Cada imagen debe pesar máximo 5 MB.';
+            return;
+          }
+        }
+
+        button.disabled = true;
+        message.textContent = 'Subiendo documentos y enviando solicitud...';
+
+        try {
+          const rutas = {};
+
+          for (const imagen of imagenes) {
+            const extension = imagen.file.type === 'image/jpeg'
+              ? 'jpg'
+              : imagen.file.type.split('/')[1];
+
+            const ruta = `${user.id}/${crypto.randomUUID()}.${extension}`;
+
+            const { error: uploadError } =
+              await supabaseClient.storage
+                .from('documentos_credito')
+                .upload(ruta, imagen.file, {
+                  cacheControl: '3600',
+                  upsert: false,
+                  contentType: imagen.file.type
+                });
+
+            if (uploadError) throw uploadError;
+
+            rutas[imagen.column] = ruta;
+          }
+
+          const { error: insertError } =
+            await supabaseClient
+              .from('credit_applications')
+              .insert({
+                customer_id: customer.id,
+                requested_limit: 100000,
+                status: 'pending',
+                document_front_path: rutas.document_front_path,
+                document_back_path: rutas.document_back_path,
+                selfie_path: rutas.selfie_path
+              });
+
+          if (insertError) throw insertError;
+
+          customerCreditsContent.innerHTML = `
+            <div class="customer-detail-section">
+              <h3>Solicitud enviada</h3>
+              <p>Tu solicitud de crédito por ${formatoCOP(100000)} fue enviada correctamente.</p>
+              <p>Estado: <strong>Pendiente de revisión</strong></p>
+              <p>Te informaremos cuando sea revisada por el administrador.</p>
+            </div>
+          `;
+
+        } catch (error) {
+          console.error('ERROR AL ENVIAR SOLICITUD DE CRÉDITO:', error);
+          message.textContent =
+            error.message || 'No fue posible enviar tu solicitud. Intenta nuevamente.';
+          button.disabled = false;
+        }
+      });
+    }
 
   } catch (error) {
     console.error('ERROR AL CARGAR CRÉDITOS:', error);
@@ -2938,6 +3088,7 @@ async function cargarCreditosCliente() {
     cargandoCreditosCliente = false;
   }
 }
+
 
 
 // ==================================================
