@@ -1315,6 +1315,8 @@ async function dirigirSegunRol(user) {
  // INICIAR SESIÓN
 // ==================================================
 
+console.log('PRUEBA: evento de login conectado', loginForm);
+
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
