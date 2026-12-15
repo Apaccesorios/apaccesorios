@@ -565,6 +565,7 @@ document.getElementById('adminCustomersList')
 // ABRIR FICHA INDIVIDUAL DEL CLIENTE
 // ==================================================
 
+
 function abrirFichaCliente(customerId) {
   const cliente = adminCustomers.find(
     item => item.id === customerId
@@ -591,25 +592,154 @@ function abrirFichaCliente(customerId) {
         ← Volver a clientes
       </button>
 
+      <p class="eyebrow">GESTIÓN DE CLIENTES</p>
       <h2>${escapeHTML(cliente.full_name)}</h2>
-      <p>Ficha integral del cliente</p>
+      <p class="muted">Ficha integral del cliente</p>
     </div>
 
-    <div class="customer-detail-section">
-      <h3>Datos personales</h3>
-      <p><strong>Cédula:</strong> ${escapeHTML(cliente.cedula || 'No registrada')}</p>
-      <p><strong>Teléfono:</strong> ${escapeHTML(cliente.phone || 'No registrado')}</p>
-      <p><strong>Correo:</strong> ${escapeHTML(cliente.email || 'No registrado')}</p>
-      <p><strong>Dirección:</strong> ${escapeHTML(cliente.address || 'No registrada')}</p>
-      <p><strong>Barrio:</strong> ${escapeHTML(cliente.barrio || 'No registrado')}</p>
-      <p><strong>Ciudad:</strong> ${escapeHTML(cliente.city || 'No registrada')}</p>
-    </div>
+    <nav class="customer-detail-nav">
+      <button
+        type="button"
+        class="customer-tab-btn active"
+        data-customer-tab="information"
+        aria-selected="true"
+      >
+        Información
+      </button>
+
+      <button
+        type="button"
+        class="customer-tab-btn"
+        data-customer-tab="purchases"
+        aria-selected="false"
+      >
+        Compras
+      </button>
+
+      <button
+        type="button"
+        class="customer-tab-btn"
+        data-customer-tab="credits"
+        aria-selected="false"
+      >
+        Créditos
+      </button>
+
+      <button
+        type="button"
+        class="customer-tab-btn"
+        data-customer-tab="payments"
+        aria-selected="false"
+      >
+        Pagos
+      </button>
+    </nav>
+
+    <section
+      class="customer-detail-section"
+      data-customer-panel="information"
+    >
+      <h3>Información personal</h3>
+
+      <div class="customer-info-grid">
+        <div class="customer-info-item">
+          <small>Nombre completo</small>
+          <p>${escapeHTML(cliente.full_name)}</p>
+        </div>
+
+        <div class="customer-info-item">
+          <small>Cédula</small>
+          <p>${escapeHTML(cliente.cedula || 'No registrada')}</p>
+        </div>
+
+        <div class="customer-info-item">
+          <small>Teléfono</small>
+          <p>${escapeHTML(cliente.phone || 'No registrado')}</p>
+        </div>
+
+        <div class="customer-info-item">
+          <small>Correo electrónico</small>
+          <p>${escapeHTML(cliente.email || 'No registrado')}</p>
+        </div>
+
+        <div class="customer-info-item">
+          <small>Dirección</small>
+          <p>${escapeHTML(cliente.address || 'No registrada')}</p>
+        </div>
+
+        <div class="customer-info-item">
+          <small>Barrio</small>
+          <p>${escapeHTML(cliente.barrio || 'No registrado')}</p>
+        </div>
+
+        <div class="customer-info-item">
+          <small>Ciudad</small>
+          <p>${escapeHTML(cliente.city || 'No registrada')}</p>
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="customer-detail-section"
+      data-customer-panel="purchases"
+      hidden
+    >
+      <h3>Historial de compras</h3>
+      <p class="muted">
+        Aquí aparecerán los pedidos del cliente, sus productos,
+        fechas, valores y estados.
+      </p>
+    </section>
+
+    <section
+      class="customer-detail-section"
+      data-customer-panel="credits"
+      hidden
+    >
+      <h3>Información de créditos</h3>
+      <p class="muted">
+        Aquí aparecerán el cupo aprobado, el crédito utilizado,
+        el saldo disponible y las cuotas del cliente.
+      </p>
+    </section>
+
+    <section
+      class="customer-detail-section"
+      data-customer-panel="payments"
+      hidden
+    >
+      <h3>Historial de pagos</h3>
+      <p class="muted">
+        Aquí aparecerán los abonos, comprobantes, pagos verificados
+        y saldos pendientes.
+      </p>
+    </section>
   `;
 
   document.getElementById('volverListaClientes')
     .addEventListener('click', () => {
       detalle.hidden = true;
       lista.hidden = false;
+    });
+
+  detalle.querySelectorAll('[data-customer-tab]')
+    .forEach(boton => {
+      boton.addEventListener('click', () => {
+        const apartado = boton.dataset.customerTab;
+
+        detalle.querySelectorAll('[data-customer-tab]')
+          .forEach(item => {
+            const activo = item === boton;
+
+            item.classList.toggle('active', activo);
+            item.setAttribute('aria-selected', String(activo));
+          });
+
+        detalle.querySelectorAll('[data-customer-panel]')
+          .forEach(panel => {
+            panel.hidden = panel.dataset.customerPanel !== apartado;
+          });
+      });
     });
 }
 
