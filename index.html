@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="es">
 <head>
@@ -9,6 +10,59 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <title>AP ACCESORIOS</title>
+
+  <style>
+    /* Campo de contraseña con botón para mostrar u ocultar */
+    .password-wrapper {
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrapper input {
+      width: 100%;
+      padding-right: 52px;
+    }
+
+    .password-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 38px;
+      height: 38px;
+      border: none;
+      background: transparent;
+      color: #c9a227;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 8px;
+      font-size: 20px;
+      z-index: 2;
+    }
+
+    .password-toggle:hover {
+      background: rgba(201, 162, 39, 0.12);
+    }
+
+    .password-toggle:focus-visible {
+      outline: 2px solid #c9a227;
+      outline-offset: 2px;
+    }
+
+    .password-toggle svg {
+      width: 21px;
+      height: 21px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
 </head>
 <body>
 
@@ -42,9 +96,25 @@
           placeholder="Tu correo electrónico" required>
 
         <label for="password">Contraseña</label>
-        <input id="password" type="password"
-          autocomplete="current-password"
-          placeholder="Tu contraseña" required>
+
+        <div class="password-wrapper">
+          <input id="password" type="password"
+            autocomplete="current-password"
+            placeholder="Tu contraseña" required>
+
+          <button
+            type="button"
+            class="password-toggle"
+            data-password-target="password"
+            aria-label="Mostrar contraseña"
+            aria-pressed="false"
+            title="Mostrar contraseña">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
 
         <button type="submit" class="primary-btn">Ingresar</button>
         <p id="loginMessage" class="message" aria-live="polite"></p>
@@ -83,9 +153,25 @@
           autocomplete="email" required>
 
         <label for="registerPassword">Crear contraseña</label>
-        <input id="registerPassword" type="password"
-          placeholder="Mínimo 6 caracteres"
-          autocomplete="new-password" minlength="6" required>
+
+        <div class="password-wrapper">
+          <input id="registerPassword" type="password"
+            placeholder="Mínimo 6 caracteres"
+            autocomplete="new-password" minlength="6" required>
+
+          <button
+            type="button"
+            class="password-toggle"
+            data-password-target="registerPassword"
+            aria-label="Mostrar contraseña"
+            aria-pressed="false"
+            title="Mostrar contraseña">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
 
         <label for="registerAddress">Dirección</label>
         <input id="registerAddress" type="text" placeholder="Dirección"
@@ -436,5 +522,45 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
+
+<script>
+  // Mostrar u ocultar contraseñas
+  document.querySelectorAll('.password-toggle').forEach(button => {
+    button.addEventListener('click', () => {
+      const inputId = button.dataset.passwordTarget;
+      const passwordInput = document.getElementById(inputId);
+
+      if (!passwordInput) return;
+
+      const mostrar = passwordInput.type === 'password';
+
+      passwordInput.type = mostrar ? 'text' : 'password';
+
+      button.setAttribute('aria-pressed', String(mostrar));
+      button.setAttribute(
+        'aria-label',
+        mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña'
+      );
+
+      button.setAttribute(
+        'title',
+        mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña'
+      );
+
+      button.innerHTML = mostrar
+        ? `<svg viewBox="0 0 24 24" aria-hidden="true">
+             <path d="M3 3l18 18"/>
+             <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+             <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15 15 0 0 1-3.1 3.8"/>
+             <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4-.8"/>
+           </svg>`
+        : `<svg viewBox="0 0 24 24" aria-hidden="true">
+             <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+             <circle cx="12" cy="12" r="3"/>
+           </svg>`;
+    });
+  });
+</script>
+
 </body>
 </html>
