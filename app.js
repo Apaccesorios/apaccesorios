@@ -1535,11 +1535,18 @@ function crearTarjetaPedido(order) {
     order.payment_type === 'contado' &&
     order.payment_mode === 'transferencia'
   ) {
-    const proofs = Array.isArray(order.sale_payment_proofs)
-      ? order.sale_payment_proofs
-      : [];
+const proofData = order.sale_payment_proofs;
 
-    const proof = proofs[0];
+console.log('DIAGNÓSTICO COMPROBANTE:', {
+  pedido: order.id,
+  tipoPago: order.payment_type,
+  modalidad: order.payment_mode,
+  comprobantes: proofData
+});
+
+const proof = Array.isArray(proofData)
+  ? proofData[0] || null
+  : proofData || null;
 
     const proofTitle = document.createElement('strong');
     proofTitle.textContent = 'Comprobante de pago';
