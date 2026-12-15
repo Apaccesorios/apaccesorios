@@ -17,6 +17,8 @@ const loginSection = document.getElementById('loginSection');
 const registerSection = document.getElementById('registerSection');
 const adminSection = document.getElementById('adminSection');
 const customerSection = document.getElementById('customerSection');
+const resetPasswordSection = document.getElementById('resetPasswordSection');
+const resetPasswordMessage = document.getElementById('resetPasswordMessage');
 
 const loginForm = document.getElementById('loginForm');
 const loginMessage = document.getElementById('loginMessage');
@@ -466,6 +468,7 @@ function ocultarTodasLasPantallas() {
   registerSection.hidden = true;
   adminSection.hidden = true;
   customerSection.hidden = true;
+  resetPasswordSection.hidden = true;
 }
 
 function showLogin(message = '') {
@@ -479,6 +482,14 @@ function showRegister() {
   registerSection.hidden = false;
   registerMessage.textContent = '';
 }
+
+
+function showResetPassword() {
+  ocultarTodasLasPantallas();
+  resetPasswordSection.hidden = false;
+  resetPasswordMessage.textContent = '';
+}
+
 
 // ==================================================
 // NAVEGACIÓN ADMINISTRATIVA
@@ -844,6 +855,8 @@ if (resetPasswordForm) {
         '¡Contraseña actualizada correctamente! Ya puedes iniciar sesión.';
 
       resetPasswordForm.reset();
+await supabaseClient.auth.signOut();
+showLogin('¡Contraseña actualizada correctamente! Ya puedes iniciar sesión.');
 
     } catch (error) {
       console.error('Error al actualizar contraseña:', error);
@@ -3534,8 +3547,20 @@ document.getElementById('themeBtn')
     document.body.classList.toggle('light');
   });
 
+
+// DETECTAR RECUPERACIÓN DE CONTRASEÑA
 // ==================================================
-// COMPROBAR SESIÓN EXISTENTE
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    showResetPassword();
+  }
+});
+
+
+// ==================================================
+// 
+ // COMPROBAR SESIÓN EXISTENTE
 // ==================================================
 
 async function iniciarAplicacion() {
@@ -3547,10 +3572,19 @@ async function iniciarAplicacion() {
     return;
   }
 
+  const hash = window.location.hash;
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+
+  if (params.get('type') === 'recovery') {
+    showResetPassword();
+    return;
+  }
+
   await dirigirSegunRol(data.session.user);
 }
 
 iniciarAplicacion();
+
 
 // ==================================================
 // SERVICE WORKER
