@@ -2231,6 +2231,13 @@ function prepararInterfazCarrito() {
   styles.id = 'customerCartStyles';
 
   styles.textContent = `
+    #customerCartFab {
+      position: fixed !important;
+      right: 18px !important;
+      bottom: calc(85px + env(safe-area-inset-bottom)) !important;
+      z-index: 10000 !important;
+    }
+
     #customerCartFab svg {
       width: 29px;
       height: 29px;
