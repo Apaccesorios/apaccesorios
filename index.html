@@ -129,10 +129,51 @@
       <button type="button" id="showRegisterBtn" class="auth-switch">
         Crear una cuenta nueva
       </button>
+  
+    </section>
+
+    <!-- RECUPERACIÓN DE CONTRASEÑA -->
+    <section id="resetPasswordSection" class="section" hidden>
+      <div class="welcome">
+        <div>
+          <p class="eyebrow">SEGURIDAD DE TU CUENTA</p>
+          <h1>Nueva contraseña</h1>
+          <p class="muted">Escribe y confirma tu nueva contraseña.</p>
+        </div>
+      </div>
+
+      <form id="resetPasswordForm" class="metric">
+        <label for="newPassword">Nueva contraseña</label>
+        <input
+          id="newPassword"
+          type="password"
+          autocomplete="new-password"
+          placeholder="Mínimo 6 caracteres"
+          minlength="6"
+          required
+        >
+
+        <label for="confirmNewPassword">Confirmar contraseña</label>
+        <input
+          id="confirmNewPassword"
+          type="password"
+          autocomplete="new-password"
+          placeholder="Repite tu nueva contraseña"
+          minlength="6"
+          required
+        >
+
+        <button type="submit" class="primary-btn">
+          Guardar nueva contraseña
+        </button>
+
+        <p id="resetPasswordMessage" class="message" aria-live="polite"></p>
+      </form>
     </section>
 
     <!-- REGISTRO DE CLIENTES -->
     <section id="registerSection" class="section" hidden>
+
       <div class="welcome">
         <div>
           <p class="eyebrow">ÚNETE A NOSOTROS</p>
