@@ -1547,12 +1547,6 @@ console.log('DIAGNÓSTICO COMPROBANTE:', {
 const proof = Array.isArray(proofData)
   ? proofData[0] || null
   : proofData || null;
-  
-  const diagnosticText = document.createElement('p');
-
-diagnosticText.textContent =
-  'Datos recibidos: ' + JSON.stringify(proofData);
-card.appendChild(diagnosticText);
 
     const proofTitle = document.createElement('strong');
     proofTitle.textContent = 'Comprobante de pago';
