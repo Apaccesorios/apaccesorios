@@ -529,7 +529,7 @@ form input:focus, form textarea:focus,
   margin-top: auto;
 }
 
-/* PEDIDOS */
+/* PEDIDOS ADMINISTRATIVOS */
 
 .orders-toolbar {
   margin: 12px 0;
@@ -872,6 +872,296 @@ form input:focus, form textarea:focus,
   transform: translate(-50%, 0);
 }
 
+/* ==========================================
+   DISEÑO PREMIUM DE NAVEGACIÓN DEL CLIENTE
+   ========================================== */
+
+.customer-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0 28px;
+  padding: 0;
+  background: transparent;
+}
+
+.customer-tab {
+  position: relative;
+  min-height: 94px;
+  padding: 15px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 9px;
+  overflow: hidden;
+  border: 1px solid #33302a;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #191919, #101010);
+  color: #c5c5c5;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  box-shadow: 0 5px 15px rgba(0,0,0,.16);
+  transition:
+    border-color .25s ease,
+    background .25s ease,
+    color .25s ease,
+    transform .25s ease,
+    box-shadow .25s ease;
+}
+
+.customer-tab span {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border-radius: 9px;
+  background: rgba(214,173,85,.10);
+  color: var(--gold2);
+  font-size: 18px;
+  transition: background .25s ease;
+}
+
+.customer-tab.active {
+  border-color: var(--gold);
+  background: linear-gradient(145deg, #302719, #18140e);
+  color: #f8e5b3;
+  box-shadow:
+    0 0 0 1px rgba(214,173,85,.10),
+    0 7px 22px rgba(0,0,0,.28);
+}
+
+.customer-tab.active span {
+  background: var(--gold);
+  color: #17130a;
+}
+
+.customer-tab:active {
+  transform: scale(.98);
+}
+
+.customer-tab:focus-visible {
+  outline: 2px solid var(--gold2);
+  outline-offset: 3px;
+}
+
+.customer-tab:not(.active):hover {
+  border-color: #79623a;
+  color: var(--gold2);
+}
+
+.customer-view {
+  width: 100%;
+  animation: customerViewAppear .25s ease;
+}
+
+@keyframes customerViewAppear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ENCABEZADO DE PEDIDOS DEL CLIENTE */
+
+#customerOrdersView .page-heading {
+  align-items: center;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--panel), var(--bg));
+}
+
+#customerOrdersView .page-heading h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+
+#customerOrdersView .page-heading .eyebrow {
+  margin-bottom: 7px;
+}
+
+#customerOrdersCount {
+  margin: 12px 0;
+  color: var(--gold2);
+  font-weight: 700;
+}
+
+/* TARJETAS DE PEDIDOS DEL CLIENTE */
+
+.customer-order-card {
+  margin: 14px 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(145deg, var(--panel), #101010);
+  box-shadow: 0 6px 18px rgba(0,0,0,.14);
+}
+
+.customer-order-card h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  color: var(--gold2);
+}
+
+.customer-order-status {
+  margin: 12px 0;
+  font-weight: 800;
+  color: var(--gold2);
+}
+
+.customer-order-progress {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 22px 0;
+}
+
+.customer-order-step {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+  opacity: .45;
+}
+
+.customer-order-step.completed {
+  opacity: 1;
+}
+
+.customer-order-circle {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.customer-order-step.current .customer-order-circle {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #111;
+  box-shadow: 0 0 12px rgba(214,173,85,.3);
+}
+
+.customer-order-step small {
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.customer-order-cancelled {
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(220,50,50,.12);
+  color: #e66;
+  font-weight: 700;
+}
+
+.customer-order-items {
+  margin: 10px 0;
+}
+
+.customer-order-items p {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.customer-order-total {
+  display: block;
+  margin-top: 14px;
+  font-size: 19px;
+  color: var(--gold2);
+}
+
+/* BOTONES DE ACCIÓN */
+
+.primary-btn,
+.secondary-btn,
+.add-cart-btn,
+#confirmOrderBtn {
+  transition: filter .2s ease, transform .2s ease;
+}
+
+.primary-btn:hover,
+.add-cart-btn:hover,
+#confirmOrderBtn:hover {
+  filter: brightness(1.08);
+}
+
+.secondary-btn:hover {
+  border-color: var(--gold);
+}
+
+.primary-btn:active,
+.secondary-btn:active,
+.add-cart-btn:active,
+#confirmOrderBtn:active {
+  transform: scale(.98);
+}
+
+/* TARJETAS INFORMATIVAS SIN FUNCIÓN */
+
+.more-card {
+  cursor: default;
+  user-select: none;
+}
+
+.more-card em {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 9px;
+  border: 1px solid rgba(214,173,85,.25);
+  border-radius: 20px;
+  background: rgba(214,173,85,.08);
+}
+
+/* MODO CLARO: NAVEGACIÓN DEL CLIENTE */
+
+body.light .customer-tab {
+  background: linear-gradient(145deg, #fff, #f0eee8);
+  color: #555;
+  border-color: #ded7c7;
+}
+
+body.light .customer-tab.active {
+  background: linear-gradient(145deg, #f7edda, #fff9ed);
+  color: #674b18;
+  border-color: var(--gold);
+}
+
+body.light .customer-tab span {
+  background: rgba(152,112,29,.12);
+  color: #98701d;
+}
+
+body.light .customer-tab.active span {
+  background: var(--gold);
+  color: #fff;
+}
+
+body.light .customer-order-card {
+  background: linear-gradient(145deg, #fff, #f8f6f1);
+}
+
+/* DISEÑO RESPONSIVE */
+
 @media (min-width: 650px) {
   main {
     padding: 30px;
@@ -917,5 +1207,50 @@ form input:focus, form textarea:focus,
 
   .form-actions button {
     flex: 1;
+  }
+
+  .customer-tabs {
+    gap: 16px;
+  }
+
+  .customer-tab {
+    min-height: 105px;
+    padding: 18px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 420px) {
+  .customer-tabs {
+    gap: 9px;
+  }
+
+  .customer-tab {
+    min-height: 86px;
+    padding: 12px 10px;
+    font-size: 12px;
+  }
+
+  .customer-tab span {
+    width: 27px;
+    height: 27px;
+    font-size: 16px;
+  }
+
+  .customer-order-progress {
+    gap: 2px;
+  }
+
+  .customer-order-step small {
+    font-size: 9px;
+  }
+
+  .customer-order-circle {
+    width: 25px;
+    height: 25px;
+  }
+
+  #customerOrdersView .page-heading {
+    align-items: flex-start;
   }
 }
