@@ -2010,14 +2010,32 @@ async function confirmarRecepcionPedido(saleId, button) {
   button.textContent = 'Confirmando recepción...';
 
   try {
-    const { data, error } = await supabaseClient.rpc(
-      'cliente_confirmar_entrega',
-      {
-        p_sale_id: saleId
-      }
-    );
+    
+    
+const { data, error } = await supabaseClient.rpc(
+    'confirmar_pedido_cliente_v3',
+    {
+        p_productos: productosParaEnviar,
+        p_payment_type: tipoPagoSeleccionado,
+        p_payment_method_id:
+            tipoPagoSeleccionado === 'contado' &&
+            modalidadContadoSeleccionada === 'transferencia'
+                ? medioPagoSeleccionado
+                : null,
+        p_repayment_frequency:
+            tipoPagoSeleccionado === 'credito'
+                ? frecuenciaSeleccionada
+                : null,
+        p_payment_mode:
+            tipoPagoSeleccionado === 'contado'
+                ? modalidadContadoSeleccionada
+                : null,
+        p_proof_path: proofPath
+    }
+);
 
-    if (error) throw error;
+if (error) throw error;
+
 
     if (data !== true) {
       throw new Error(
@@ -3143,7 +3161,7 @@ const { data, error } = await supabaseClient.rpc(
       );
     }
 
-    console.log('Pedido registrado. Identificador:', 
+    console.log('Pedido registrado. Identificador:', data);
       
       carrito.clear();
 
