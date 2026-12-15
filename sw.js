@@ -1,73 +1,89 @@
 
-const CACHE = 'ap-accesorios-v5';
+const CACHE = 'ap-accesorios-v6';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css',
-  './app.js?v=5',
+  './styles.css?v=6',
+  './app.js?v=6',
   './manifest.webmanifest',
   './icon.svg'
 ];
 
-// Instalar la nueva versión
+// INSTALACIÓN DE LA NUEVA VERSIÓN
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(FILES))
-  );
+    (async () => {
+      const cache = await caches.open(CACHE);
 
-  self.skipWaiting();
+      await cache.addAll(FILES);
+
+      await self.skipWaiting();
+    })()
+  );
 });
 
-// Activar la nueva versión y eliminar cachés anteriores
+// ACTIVACIÓN Y LIMPIEZA DE CACHÉS ANTIGUAS
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(
-        keys
-          .filter(key => key.startsWith('ap-accesorios-') && key !== CACHE)
-          .map(key => caches.delete(key))
-      )
-    )
-  );
+    (async () => {
+      const keys = await caches.keys();
 
-  self.clients.claim();
+      await Promise.all(
+        keys
+          .filter(key =>
+            key.startsWith('ap-accesorios-') &&
+            key !== CACHE
+          )
+          .map(key => caches.delete(key))
+      );
+
+      await self.clients.claim();
+    })()
+  );
 });
 
-// Primero intenta obtener los archivos actualizados de internet
+// CARGA DE ARCHIVOS: PRIMERO INTERNET, DESPUÉS CACHÉ
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
 
+  // No interceptar solicitudes de otros dominios.
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(event.request)
-      .then(response => {
-        if (response && response.ok) {
-          const copia = response.clone();
+    (async () => {
+      try {
+        const response = await fetch(event.request);
 
-          caches.open(CACHE).then(cache => {
-            cache.put(event.request, copia);
-          });
+        if (response && response.ok) {
+          const cache = await caches.open(CACHE);
+
+          await cache.put(
+            event.request,
+            response.clone()
+          );
         }
 
         return response;
-      })
-      .catch(async () => {
-        const archivoGuardado = await caches.match(event.request);
+      } catch (error) {
+        const cachedResponse = await caches.match(
+          event.request
+        );
 
-        if (archivoGuardado) {
-          return archivoGuardado;
+        if (cachedResponse) {
+          return cachedResponse;
         }
 
         if (event.request.mode === 'navigate') {
-          const inicio = await caches.match('./index.html');
-          if (inicio) return inicio;
+          const index = await caches.match('./index.html');
+
+          if (index) return index;
         }
 
         return Response.error();
-      })
+      }
+    })()
   );
 });
