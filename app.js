@@ -32,8 +32,7 @@ const productList = document.getElementById('productList');
 const productMessage = document.getElementById('productMessage');
 const productImage = document.getElementById('productImage');
 const imagePreview = document.getElementById('imagePreview');
-const saveProductBtn = document.getElementById('saveProductBtn');customerTabs
-
+const saveProductBtn = document.getElementById('saveProductBtn');
 const customerName = document.getElementById('customerName');
 const customerCatalog = document.getElementById('customerCatalog');
 const customerMessage = document.getElementById('customerMessage');
