@@ -1824,3 +1824,23 @@ body.light .customer-order-card {
   font-weight: 700;
 }
 
+/* INFORMACIÓN INFERIOR DE LA BARRA DE CRÉDITO */
+.credit-progress-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #d6ad55;
+}
+
+.credit-progress-footer span:last-child {
+  color: #f1d58c;
+  font-weight: 600;
+  text-align: right;
+}
+
+
+
+
