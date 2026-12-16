@@ -1471,6 +1471,12 @@ async function cargarResumenCupoCliente() {
     const total = Number(account?.approved_limit || 0);
 const disponible = Number(account?.available_balance || 0);
 
+console.log('DATOS DEL CUPO:', {
+  cuenta: account,
+  total: total,
+  disponible: disponible
+});
+
 // Mostrar el cupo aprobado al final de la barra
 const elementoValor = document.getElementById('customerCreditLimitLabel');
 
