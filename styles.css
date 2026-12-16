@@ -1695,3 +1695,16 @@ body.light .customer-order-card {
   font-size: 17px;
 }
 
+/* ENLACES DE DOCUMENTOS DE CRÉDITO */
+.credit-document-link {
+  color: #d6ad55;
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(214, 173, 85, 0.45);
+}
+
+.credit-document-link:hover,
+.credit-document-link:focus-visible {
+  color: #f1d58c;
+  outline: none;
+}
