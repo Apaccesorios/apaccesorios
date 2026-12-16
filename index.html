@@ -6,9 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090909">
   <meta name="description" content="AP ACCESORIOS">
+
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=8">
+
   <title>AP ACCESORIOS</title>
 
   <style>
@@ -63,43 +65,73 @@
     }
   </style>
 </head>
+
 <body>
 
 <div class="app">
+
+  <!-- ENCABEZADO GENERAL -->
+
   <header class="topbar">
     <div class="brand">
-      <div class="logo"><span>A</span><b>P</b></div>
+      <div class="logo">
+        <span>A</span><b>P</b>
+      </div>
+
       <div>
         <strong>AP <em>ACCESORIOS</em></strong>
         <small>Tu tienda de confianza</small>
       </div>
     </div>
-    <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema">◐</button>
+
+    <button
+      class="icon-btn"
+      id="themeBtn"
+      aria-label="Cambiar tema"
+    >◐</button>
   </header>
 
   <main>
 
+    <!-- ========================================= -->
     <!-- INICIO DE SESIÓN -->
+    <!-- ========================================= -->
+
     <section id="loginSection" class="section">
+
       <div class="welcome">
         <div>
           <p class="eyebrow">BIENVENIDO</p>
           <h1>Iniciar sesión</h1>
-          <p class="muted">Ingresa a tu cuenta de AP ACCESORIOS.</p>
+          <p class="muted">
+            Ingresa a tu cuenta de AP ACCESORIOS.
+          </p>
         </div>
       </div>
 
       <form id="loginForm" class="metric">
+
         <label for="email">Correo electrónico</label>
-        <input id="email" type="email" autocomplete="username"
-          placeholder="Tu correo electrónico" required>
+
+        <input
+          id="email"
+          type="email"
+          autocomplete="username"
+          placeholder="Tu correo electrónico"
+          required
+        >
 
         <label for="password">Contraseña</label>
 
         <div class="password-wrapper">
-          <input id="password" type="password"
+
+          <input
+            id="password"
+            type="password"
             autocomplete="current-password"
-            placeholder="Tu contraseña" required>
+            placeholder="Tu contraseña"
+            required
+          >
 
           <button
             type="button"
@@ -107,43 +139,72 @@
             data-password-target="password"
             aria-label="Mostrar contraseña"
             aria-pressed="false"
-            title="Mostrar contraseña">
+            title="Mostrar contraseña"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
               <circle cx="12" cy="12" r="3"/>
             </svg>
           </button>
-              </div>
+
+        </div>
 
         <button
           type="button"
           id="forgotPasswordBtn"
-          class="auth-switch">
+          class="auth-switch"
+        >
           ¿Olvidaste tu contraseña?
         </button>
 
-        <button type="submit" class="primary-btn">Ingresar</button>
-        <p id="loginMessage" class="message" aria-live="polite"></p>
+        <button type="submit" class="primary-btn">
+          Ingresar
+        </button>
+
+        <p
+          id="loginMessage"
+          class="message"
+          aria-live="polite"
+        ></p>
+
       </form>
 
-      <button type="button" id="showRegisterBtn" class="auth-switch">
+      <button
+        type="button"
+        id="showRegisterBtn"
+        class="auth-switch"
+      >
         Crear una cuenta nueva
       </button>
-  
+
     </section>
 
+    <!-- ========================================= -->
     <!-- RECUPERACIÓN DE CONTRASEÑA -->
-    <section id="resetPasswordSection" class="section" hidden>
+    <!-- ========================================= -->
+
+    <section
+      id="resetPasswordSection"
+      class="section"
+      hidden
+    >
+
       <div class="welcome">
         <div>
           <p class="eyebrow">SEGURIDAD DE TU CUENTA</p>
           <h1>Nueva contraseña</h1>
-          <p class="muted">Escribe y confirma tu nueva contraseña.</p>
+          <p class="muted">
+            Escribe y confirma tu nueva contraseña.
+          </p>
         </div>
       </div>
 
       <form id="resetPasswordForm" class="metric">
-        <label for="newPassword">Nueva contraseña</label>
+
+        <label for="newPassword">
+          Nueva contraseña
+        </label>
+
         <input
           id="newPassword"
           type="password"
@@ -153,7 +214,10 @@
           required
         >
 
-        <label for="confirmNewPassword">Confirmar contraseña</label>
+        <label for="confirmNewPassword">
+          Confirmar contraseña
+        </label>
+
         <input
           id="confirmNewPassword"
           type="password"
@@ -167,44 +231,94 @@
           Guardar nueva contraseña
         </button>
 
-        <p id="resetPasswordMessage" class="message" aria-live="polite"></p>
+        <p
+          id="resetPasswordMessage"
+          class="message"
+          aria-live="polite"
+        ></p>
+
       </form>
+
     </section>
 
+    <!-- ========================================= -->
     <!-- REGISTRO DE CLIENTES -->
+    <!-- ========================================= -->
+
     <section id="registerSection" class="section" hidden>
 
       <div class="welcome">
         <div>
           <p class="eyebrow">ÚNETE A NOSOTROS</p>
           <h1>Crear cuenta</h1>
-          <p class="muted">Registra tus datos para comprar en AP ACCESORIOS.</p>
+          <p class="muted">
+            Registra tus datos para comprar en AP ACCESORIOS.
+          </p>
         </div>
       </div>
 
       <form id="registerForm" class="metric">
+
         <label for="registerName">Nombre completo</label>
-        <input id="registerName" type="text" placeholder="Nombre completo"
-          autocomplete="name" required>
 
-        <label for="registerCedula">Número de cédula</label>
-        <input id="registerCedula" type="text" placeholder="Número de cédula"
-          inputmode="numeric" required>
+        <input
+          id="registerName"
+          type="text"
+          placeholder="Nombre completo"
+          autocomplete="name"
+          required
+        >
 
-        <label for="registerPhone">Número de celular</label>
-        <input id="registerPhone" type="tel" placeholder="Celular"
-          autocomplete="tel" required>
+        <label for="registerCedula">
+          Número de cédula
+        </label>
 
-        <label for="registerEmail">Correo electrónico</label>
-        <input id="registerEmail" type="email" placeholder="Correo electrónico"
-          autocomplete="email" required>
+        <input
+          id="registerCedula"
+          type="text"
+          placeholder="Número de cédula"
+          inputmode="numeric"
+          required
+        >
 
-        <label for="registerPassword">Crear contraseña</label>
+        <label for="registerPhone">
+          Número de celular
+        </label>
+
+        <input
+          id="registerPhone"
+          type="tel"
+          placeholder="Celular"
+          autocomplete="tel"
+          required
+        >
+
+        <label for="registerEmail">
+          Correo electrónico
+        </label>
+
+        <input
+          id="registerEmail"
+          type="email"
+          placeholder="Correo electrónico"
+          autocomplete="email"
+          required
+        >
+
+        <label for="registerPassword">
+          Crear contraseña
+        </label>
 
         <div class="password-wrapper">
-          <input id="registerPassword" type="password"
+
+          <input
+            id="registerPassword"
+            type="password"
             placeholder="Mínimo 6 caracteres"
-            autocomplete="new-password" minlength="6" required>
+            autocomplete="new-password"
+            minlength="6"
+            required
+          >
 
           <button
             type="button"
@@ -212,65 +326,116 @@
             data-password-target="registerPassword"
             aria-label="Mostrar contraseña"
             aria-pressed="false"
-            title="Mostrar contraseña">
+            title="Mostrar contraseña"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
               <circle cx="12" cy="12" r="3"/>
             </svg>
           </button>
+
         </div>
 
         <label for="registerAddress">Dirección</label>
-        <input id="registerAddress" type="text" placeholder="Dirección"
-          autocomplete="street-address" required>
+
+        <input
+          id="registerAddress"
+          type="text"
+          placeholder="Dirección"
+          autocomplete="street-address"
+          required
+        >
 
         <label for="registerBarrio">Barrio</label>
-        <input id="registerBarrio" type="text" placeholder="Barrio" required>
+
+        <input
+          id="registerBarrio"
+          type="text"
+          placeholder="Barrio"
+          required
+        >
 
         <label for="registerCity">Ciudad</label>
-        <input id="registerCity" type="text" value="Cartago" required>
 
-        <button type="submit" class="primary-btn" id="registerBtn">
+        <input
+          id="registerCity"
+          type="text"
+          value="Cartago"
+          required
+        >
+
+        <button
+          type="submit"
+          class="primary-btn"
+          id="registerBtn"
+        >
           Crear mi cuenta
         </button>
-        <p id="registerMessage" class="message" aria-live="polite"></p>
+
+        <p
+          id="registerMessage"
+          class="message"
+          aria-live="polite"
+        ></p>
+
       </form>
 
-      <button type="button" id="backToLoginBtn" class="auth-switch">
+      <button
+        type="button"
+        id="backToLoginBtn"
+        class="auth-switch"
+      >
         Ya tengo una cuenta · Iniciar sesión
       </button>
+
     </section>
 
+    <!-- ========================================= -->
     <!-- PANEL ADMINISTRATIVO -->
+    <!-- ========================================= -->
+
     <section id="adminSection" hidden>
 
+      <!-- INICIO ADMINISTRATIVO -->
+
       <section id="adminHomeView" class="admin-view">
+
         <div class="welcome">
+
           <div>
             <p class="eyebrow">PANEL ADMINISTRATIVO</p>
             <h1>Resumen del negocio</h1>
             <p class="muted">Cartago, Valle del Cauca</p>
           </div>
-          <button id="logoutBtn" class="secondary-btn">Salir</button>
+
+          <button id="logoutBtn" class="secondary-btn">
+            Salir
+          </button>
+
         </div>
 
         <div class="metrics">
+
           <article class="metric">
             <span>Productos registrados</span>
             <strong id="productCount">0</strong>
           </article>
+
           <article class="metric">
             <span>Estado de conexión</span>
             <strong id="connectionStatus">Conectando</strong>
           </article>
+
         </div>
 
         <div class="section">
+
           <div class="section-heading">
             <h2>Accesos rápidos</h2>
           </div>
 
           <div class="home-shortcuts">
+
             <button type="button" data-admin-go="products">
               <span class="shortcut-icon">▦</span>
               <b>Productos</b>
@@ -294,27 +459,53 @@
               <b>Más opciones</b>
               <small>Otros módulos</small>
             </button>
+
           </div>
+
         </div>
+
       </section>
 
-      <!-- VISTA PRODUCTOS -->
-      <section id="adminProductsView" class="admin-view" hidden>
+      <!-- ======================================= -->
+      <!-- INVENTARIO DE PRODUCTOS -->
+      <!-- ======================================= -->
+
+      <section
+        id="adminProductsView"
+        class="admin-view"
+        hidden
+      >
+
         <div class="page-heading">
+
           <div>
             <p class="eyebrow">INVENTARIO</p>
             <h1>Productos</h1>
-            <p class="muted">Consulta tus productos por categoría.</p>
+            <p class="muted">
+              Consulta tus productos por categoría.
+            </p>
           </div>
-          <button type="button" id="refreshProductsBtn" class="secondary-btn">
+
+          <button
+            type="button"
+            id="refreshProductsBtn"
+            class="secondary-btn"
+          >
             Actualizar
           </button>
+
         </div>
 
         <div id="adminCategoryTabs" class="category-tabs">
-          <button type="button" class="category-tab active" data-category="">
+
+          <button
+            type="button"
+            class="category-tab active"
+            data-category=""
+          >
             Todos
           </button>
+
         </div>
 
         <p id="adminProductsMessage" class="muted"></p>
@@ -322,79 +513,185 @@
         <div id="productList" class="product-grid">
           <p class="empty">Cargando inventario...</p>
         </div>
+
       </section>
 
-      <!-- VISTA REGISTRAR PRODUCTO -->
-      <section id="adminRegisterView" class="admin-view" hidden>
+      <!-- ======================================= -->
+      <!-- REGISTRAR Y EDITAR PRODUCTOS -->
+      <!-- ======================================= -->
+
+      <section
+        id="adminRegisterView"
+        class="admin-view"
+        hidden
+      >
+
         <div class="page-heading">
           <div>
             <p class="eyebrow">INVENTARIO</p>
             <h1 id="formTitle">Registrar producto</h1>
-            <p class="muted">Completa los datos del producto.</p>
+            <p class="muted">
+              Completa los datos del producto.
+            </p>
           </div>
         </div>
 
         <form id="productForm" class="metric">
+
           <input type="hidden" id="productId">
 
-          <label for="productName">Nombre del producto</label>
-          <input id="productName" type="text"
-            placeholder="Ej. Audífonos Bluetooth" required>
+          <label for="productName">
+            Nombre del producto
+          </label>
+
+          <input
+            id="productName"
+            type="text"
+            placeholder="Ej. Audífonos Bluetooth"
+            required
+          >
 
           <label for="productCategory">Categoría</label>
-          <input id="productCategory" type="text"
-            placeholder="Ej. Accesorios" required>
 
-          <label for="productDescription">Descripción</label>
-          <textarea id="productDescription"
-            placeholder="Descripción del producto"></textarea>
+          <input
+            id="productCategory"
+            type="text"
+            placeholder="Ej. Accesorios"
+            required
+          >
 
-          <label for="productImage">Fotografía del producto</label>
-          <input id="productImage" type="file" accept="image/*">
+          <label for="productDescription">
+            Descripción
+          </label>
 
-          <img id="imagePreview" alt="Vista previa del producto" hidden>
+          <textarea
+            id="productDescription"
+            placeholder="Descripción del producto"
+          ></textarea>
 
-          <label for="purchasePrice">Precio de compra</label>
-          <input id="purchasePrice" type="number"
-            min="0" step="0.01" placeholder="0" required>
+          <label for="productImage">
+            Fotografía del producto
+          </label>
 
-          <label for="salePrice">Precio de venta</label>
-          <input id="salePrice" type="number"
-            min="0" step="0.01" placeholder="0" required>
+          <input
+            id="productImage"
+            type="file"
+            accept="image/*"
+          >
 
-          <label for="productStock">Cantidad disponible</label>
-          <input id="productStock" type="number"
-            min="0" step="1" placeholder="0" required>
+          <img
+            id="imagePreview"
+            alt="Vista previa del producto"
+            hidden
+          >
+
+          <label for="purchasePrice">
+            Precio de compra
+          </label>
+
+          <input
+            id="purchasePrice"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0"
+            required
+          >
+
+          <label for="salePrice">
+            Precio de venta
+          </label>
+
+          <input
+            id="salePrice"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0"
+            required
+          >
+
+          <label for="productStock">
+            Cantidad disponible
+          </label>
+
+          <input
+            id="productStock"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="0"
+            required
+          >
 
           <div class="form-actions">
-            <button type="submit" class="primary-btn" id="saveProductBtn">
+
+            <button
+              type="submit"
+              class="primary-btn"
+              id="saveProductBtn"
+            >
               Guardar producto
             </button>
-            <button type="button" class="secondary-btn" id="cancelEditBtn">
+
+            <button
+              type="button"
+              class="secondary-btn"
+              id="cancelEditBtn"
+            >
               Limpiar formulario
             </button>
+
           </div>
 
-          <p id="productMessage" class="message" aria-live="polite"></p>
+          <p
+            id="productMessage"
+            class="message"
+            aria-live="polite"
+          ></p>
+
         </form>
+
       </section>
 
-      <!-- VISTA PEDIDOS ADMINISTRATIVOS -->
-      <section id="adminOrdersView" class="admin-view" hidden>
+      <!-- ======================================= -->
+      <!-- PEDIDOS ADMINISTRATIVOS -->
+      <!-- ======================================= -->
+
+      <section
+        id="adminOrdersView"
+        class="admin-view"
+        hidden
+      >
+
         <div class="page-heading">
+
           <div>
             <p class="eyebrow">VENTAS</p>
             <h1>Pedidos</h1>
-            <p class="muted">Pedidos recibidos de tus clientes.</p>
+            <p class="muted">
+              Pedidos recibidos de tus clientes.
+            </p>
           </div>
-          <button type="button" id="refreshOrdersBtn" class="secondary-btn">
+
+          <button
+            type="button"
+            id="refreshOrdersBtn"
+            class="secondary-btn"
+          >
             Actualizar
           </button>
+
         </div>
 
         <section id="ordersSection">
+
           <div class="orders-toolbar">
-            <select id="ordersFilter" aria-label="Filtrar pedidos">
+
+            <select
+              id="ordersFilter"
+              aria-label="Filtrar pedidos"
+            >
               <option value="">Todos los pedidos</option>
               <option value="pending">Pendientes</option>
               <option value="confirmed">Confirmados</option>
@@ -403,29 +700,53 @@
               <option value="delivered">Entregados</option>
               <option value="cancelled">Cancelados</option>
             </select>
+
           </div>
 
-          <p id="ordersCount" class="muted">0 pedidos</p>
-          <p id="ordersMessage" class="message" aria-live="polite">
+          <p id="ordersCount" class="muted">
+            0 pedidos
+          </p>
+
+          <p
+            id="ordersMessage"
+            class="message"
+            aria-live="polite"
+          >
             El módulo de consulta de pedidos está pendiente de conexión.
           </p>
+
           <div id="ordersList">
-            <p class="empty">Los pedidos aparecerán aquí cuando conectemos su consulta.</p>
+            <p class="empty">
+              Los pedidos aparecerán aquí cuando conectemos su consulta.
+            </p>
           </div>
+
         </section>
+
       </section>
 
-      <!-- VISTA MÁS OPCIONES -->
-      <section id="adminMoreView" class="admin-view" hidden>
+      <!-- ======================================= -->
+      <!-- MÁS OPCIONES ADMINISTRATIVAS -->
+      <!-- ======================================= -->
+
+      <section
+        id="adminMoreView"
+        class="admin-view"
+        hidden
+      >
+
         <div class="page-heading">
           <div>
             <p class="eyebrow">ADMINISTRACIÓN</p>
             <h1>Más opciones</h1>
-            <p class="muted">Otros módulos de tu negocio.</p>
+            <p class="muted">
+              Otros módulos de tu negocio.
+            </p>
           </div>
         </div>
 
         <div class="more-grid">
+
           <article class="more-card">
             <span>♙</span>
             <b>Clientes</b>
@@ -433,14 +754,16 @@
             <em>Próximamente</em>
           </article>
 
-         
-<button type="button" class="more-card" data-admin-go="credits">
-  <span>▤</span>
-  <b>Créditos</b>
-  <small>Solicitudes, cupos y cuotas</small>
-  <em>Ver módulo</em>
-</button>
-
+          <button
+            type="button"
+            class="more-card"
+            data-admin-go="credits"
+          >
+            <span>▤</span>
+            <b>Créditos</b>
+            <small>Solicitudes, cupos y cuotas</small>
+            <em>Ver módulo</em>
+          </button>
 
           <article class="more-card">
             <span>$</span>
@@ -455,283 +778,498 @@
             <small>Indicadores y analítica comercial</small>
             <em>Próximamente</em>
           </article>
+
         </div>
+
       </section>
-      
-      
-<!-- VISTA CRÉDITOS ADMINISTRATIVOS -->
-<section id="adminCreditsView" class="admin-view" hidden>
 
-  <div class="page-heading">
-    <div>
-      <p class="eyebrow">GESTIÓN FINANCIERA</p>
-      <h1>Créditos</h1>
-      <p class="muted">Solicitudes, aprobación de cupos y seguimiento.</p>
-    </div>
-  </div>
+      <!-- ======================================= -->
+      <!-- CRÉDITOS ADMINISTRATIVOS -->
+      <!-- ======================================= -->
 
-  <div class="customer-detail-section">
-    <h3>Solicitudes de crédito</h3>
-    <p class="muted">
-      Revisa las solicitudes recibidas y verifica los documentos de cada cliente.
-    </p>
+      <section
+        id="adminCreditsView"
+        class="admin-view"
+        hidden
+      >
 
-    <div id="adminCreditApplications">
-      <p class="muted">Cargando solicitudes...</p>
-    </div>
-  </div>
+        <div class="page-heading">
 
-</section>
+          <div>
+            <p class="eyebrow">GESTIÓN FINANCIERA</p>
+            <h1>Créditos</h1>
+            <p class="muted">
+              Solicitudes, aprobación de cupos y seguimiento.
+            </p>
+          </div>
 
+        </div>
 
+        <div class="customer-detail-section">
 
-<!-- VISTA CLIENTES ADMINISTRATIVOS -->
-<section id="adminCustomersView" class="admin-view" hidden>
-  <div class="page-heading">
-    <div>
-      <p class="eyebrow">GESTIÓN DE CLIENTES</p>
-      <h1>Clientes</h1>
-      <p class="muted">Directorio, compras, créditos y pagos.</p>
-    </div>
-  </div>
+          <h3>Solicitudes de crédito</h3>
 
-  <div class="customer-search">
-    <input
-      type="search"
-      id="adminCustomerSearch"
-      placeholder="Buscar por nombre, cédula o teléfono..."
-    >
-  </div>
+          <p class="muted">
+            Revisa las solicitudes recibidas y verifica
+            los documentos de cada cliente.
+          </p>
 
-  <div id="adminCustomersList">
-    <p class="muted">Cargando clientes...</p>
-  </div>
+          <div id="adminCreditApplications">
+            <p class="muted">
+              Cargando solicitudes...
+            </p>
+          </div>
 
-  <div id="adminCustomerDetail" hidden></div>
-</section>
+        </div>
 
-      
-<!-- MENÚ INFERIOR ADMINISTRATIVO -->
-<nav id="adminBottomNav" class="bottom-nav" aria-label="Menú administrativo">
-  <button type="button" class="active" data-admin-view="home">
-    <span>⌂</span>
-    <small>Inicio</small>
-  </button>
+      </section>
 
-  <button type="button" data-admin-view="products">
-    <span>▦</span>
-    <small>Productos</small>
-  </button>
+      <!-- ======================================= -->
+      <!-- CLIENTES ADMINISTRATIVOS -->
+      <!-- ======================================= -->
 
-  <button type="button" data-admin-view="register">
-    <span>＋</span>
-    <small>Registrar</small>
-  </button>
+      <section
+        id="adminCustomersView"
+        class="admin-view"
+        hidden
+      >
 
-  <button type="button" data-admin-view="orders">
-    <span>🛒</span>
-    <small>Pedidos</small>
-  </button>
+        <div class="page-heading">
 
-  <button type="button" data-admin-view="customers">
-    <span>♙</span>
-    <small>Clientes</small>
-  </button>
+          <div>
+            <p class="eyebrow">GESTIÓN DE CLIENTES</p>
+            <h1>Clientes</h1>
+            <p class="muted">
+              Directorio, compras, créditos y pagos.
+            </p>
+          </div>
 
-  <button type="button" data-admin-view="more">
-    <span>⋯</span>
-    <small>Más</small>
-  </button>
-</nav>
-</section>
+        </div>
 
+        <div class="customer-search">
 
+          <input
+            type="search"
+            id="adminCustomerSearch"
+            placeholder="Buscar por nombre, cédula o teléfono..."
+          >
+
+        </div>
+
+        <div id="adminCustomersList">
+          <p class="muted">Cargando clientes...</p>
+        </div>
+
+        <div id="adminCustomerDetail" hidden></div>
+
+      </section>
+
+      <!-- ======================================= -->
+      <!-- MENÚ INFERIOR ADMINISTRATIVO -->
+      <!-- ======================================= -->
+
+      <nav
+        id="adminBottomNav"
+        class="bottom-nav"
+        aria-label="Menú administrativo"
+      >
+
+        <button
+          type="button"
+          class="active"
+          data-admin-view="home"
+        >
+          <span>⌂</span>
+          <small>Inicio</small>
+        </button>
+
+        <button
+          type="button"
+          data-admin-view="products"
+        >
+          <span>▦</span>
+          <small>Productos</small>
+        </button>
+
+        <button
+          type="button"
+          data-admin-view="register"
+        >
+          <span>＋</span>
+          <small>Registrar</small>
+        </button>
+
+        <button
+          type="button"
+          data-admin-view="orders"
+        >
+          <span>🛒</span>
+          <small>Pedidos</small>
+        </button>
+
+        <button
+          type="button"
+          data-admin-view="customers"
+        >
+          <span>♙</span>
+          <small>Clientes</small>
+        </button>
+
+        <button
+          type="button"
+          data-admin-view="more"
+        >
+          <span>⋯</span>
+          <small>Más</small>
+        </button>
+
+      </nav>
+
+    </section>
+
+    <!-- ========================================= -->
     <!-- ÁREA DEL CLIENTE -->
-    <section id="customerSection" class="section" hidden>
+    <!-- ========================================= -->
+
+    <section
+      id="customerSection"
+      class="section"
+      hidden
+    >
+
       <section class="customer-welcome">
+
         <div>
           <p class="eyebrow">MI CUENTA</p>
-          <h1>¡Hola, <span id="customerName">cliente</span>!</h1>
-          <p class="muted">Bienvenido a AP ACCESORIOS.</p>
+
+          <h1>
+            ¡Hola, <span id="customerName">cliente</span>!
+          </h1>
+
+          <p class="muted">
+            Bienvenido a AP ACCESORIOS.
+          </p>
         </div>
-        <button id="customerLogoutBtn" class="secondary-btn">
+
+        <button
+          id="customerLogoutBtn"
+          class="secondary-btn"
+        >
           Cerrar sesión
         </button>
- 
+
       </section>
 
-      
-<!-- BARRA VISUAL DE CUPO -->
+      <!-- ======================================= -->
+      <!-- BARRA VISUAL DE CUPO -->
+      <!-- ======================================= -->
 
+      <div
+        id="customerCreditSummary"
+        class="customer-credit-summary"
+      >
 
+        <div class="credit-progress-labels">
 
-<div id="customerCreditSummary" class="customer-credit-summary">
+          <span>Cupo disponible</span>
 
-  <div class="credit-progress-labels">
-    <span>Cupo disponible</span>
-    <strong id="customerCreditLimitLabel">$0</strong>
-  </div>
+          <strong id="customerCreditLimitLabel">
+            $0
+          </strong>
 
-  <div class="credit-progress-track">
-    <div
-      id="customerCreditProgress"
-      class="credit-progress-fill"
-      style="width: 0%;"
-    ></div>
-  </div>
+        </div>
 
-  <div class="credit-progress-footer">
-    <span>Cupo total aprobado</span>
-    <strong id="customerCreditApprovedLabel">$0</strong>
-  </div>
+        <div class="credit-progress-track">
 
-</div>
-    
+          <div
+            id="customerCreditProgress"
+            class="credit-progress-fill"
+            style="width: 0%;"
+          ></div>
+
+        </div>
+
+        <div class="credit-progress-footer">
+
+          <span>Cupo total aprobado</span>
+
+          <strong id="customerCreditApprovedLabel">
+            $0
+          </strong>
+
+        </div>
+
+      </div>
+
+      <!-- ======================================= -->
       <!-- MENÚ DEL CLIENTE -->
-      <nav class="customer-tabs" aria-label="Menú del cliente">
+      <!-- ======================================= -->
 
-        <button type="button" class="customer-tab active"
-          data-customer-view="catalog">
+      <nav
+        class="customer-tabs"
+        aria-label="Menú del cliente"
+      >
+
+        <button
+          type="button"
+          class="customer-tab active"
+          data-customer-view="catalog"
+        >
           <span>▦</span>
           Catálogo
         </button>
 
-        <button type="button" class="customer-tab"
-          data-customer-view="orders">
+        <button
+          type="button"
+          class="customer-tab"
+          data-customer-view="orders"
+        >
           <span>🛒</span>
           Mis pedidos
         </button>
 
-        <button type="button" class="customer-tab"
-          data-customer-view="credits">
+        <button
+          type="button"
+          class="customer-tab"
+          data-customer-view="credits"
+        >
           <span>♙</span>
           Créditos
         </button>
 
       </nav>
 
+      <!-- ======================================= -->
+      <!-- CATÁLOGO DEL CLIENTE -->
+      <!-- ======================================= -->
 
+      <section
+        id="customerCatalogView"
+        class="customer-view"
+      >
 
-
-      <!-- CATÁLOGO -->
-      <section id="customerCatalogView" class="customer-view">
         <div class="section-heading">
           <h2>Nuestro catálogo</h2>
           <span>Productos para ti</span>
         </div>
 
         <div class="customer-toolbar">
-          <input type="search" id="customerSearch"
-            placeholder="Buscar un producto..." aria-label="Buscar productos">
 
-          <select id="customerCategory" aria-label="Filtrar por categoría">
-            <option value="">Todas las categorías</option>
+          <input
+            type="search"
+            id="customerSearch"
+            placeholder="Buscar un producto..."
+            aria-label="Buscar productos"
+          >
+
+          <select
+            id="customerCategory"
+            aria-label="Filtrar por categoría"
+          >
+            <option value="">
+              Todas las categorías
+            </option>
           </select>
+
         </div>
 
-        <p id="customerMessage" class="muted" aria-live="polite">
+        <p
+          id="customerMessage"
+          class="muted"
+          aria-live="polite"
+        >
           Cargando catálogo...
         </p>
 
-        <div id="customerCatalog" class="customer-grid">
-          <p class="customer-empty">Cargando productos...</p>
+        <div
+          id="customerCatalog"
+          class="customer-grid"
+        >
+          <p class="customer-empty">
+            Cargando productos...
+          </p>
         </div>
+
       </section>
 
-      <!-- MIS PEDIDOS -->
-      <section id="customerOrdersView" class="customer-view" hidden>
+      <!-- ======================================= -->
+      <!-- PEDIDOS DEL CLIENTE -->
+      <!-- ======================================= -->
+
+      <section
+        id="customerOrdersView"
+        class="customer-view"
+        hidden
+      >
+
         <div class="page-heading">
+
           <div>
             <p class="eyebrow">SEGUIMIENTO</p>
             <h2>Mis pedidos</h2>
-            <p class="muted">Consulta el estado de tus compras.</p>
+            <p class="muted">
+              Consulta el estado de tus compras.
+            </p>
           </div>
 
-          <button type="button" id="refreshCustomerOrdersBtn"
-            class="secondary-btn">
+          <button
+            type="button"
+            id="refreshCustomerOrdersBtn"
+            class="secondary-btn"
+          >
             Actualizar
           </button>
+
         </div>
 
-        <p id="customerOrdersCount" class="muted">0 pedidos</p>
+        <p
+          id="customerOrdersCount"
+          class="muted"
+        >
+          0 pedidos
+        </p>
 
-        <p id="customerOrdersMessage" class="message" aria-live="polite">
+        <p
+          id="customerOrdersMessage"
+          class="message"
+          aria-live="polite"
+        >
           Aquí podrás consultar tus pedidos.
         </p>
 
         <div id="customerOrdersList">
-          <p class="customer-empty">Tus pedidos aparecerán aquí.</p>
+
+          <p class="customer-empty">
+            Tus pedidos aparecerán aquí.
+          </p>
+
         </div>
+
       </section>
-      
-      <section id="customerCreditsView" class="customer-view" hidden>
+
+      <!-- ======================================= -->
+      <!-- CRÉDITOS DEL CLIENTE -->
+      <!-- ======================================= -->
+
+      <section
+        id="customerCreditsView"
+        class="customer-view"
+        hidden
+      >
+
         <div class="page-heading">
+
           <div>
             <p class="eyebrow">FINANCIACIÓN</p>
             <h2>Mis créditos</h2>
-            <p class="muted">Consulta tu cupo y tus solicitudes de crédito.</p>
+            <p class="muted">
+              Consulta tu cupo y tus solicitudes de crédito.
+            </p>
           </div>
+
         </div>
 
         <div id="customerCreditsContent">
+
           <p class="customer-empty">
-            Aquí podrás consultar tu cupo disponible y solicitar crédito.
+            Aquí podrás consultar tu cupo disponible
+            y solicitar crédito.
           </p>
+
         </div>
+
       </section>
+
     </section>
 
   </main>
+
 </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<!-- =========================================== -->
+<!-- NOTIFICACIONES GENERALES -->
+<!-- =========================================== -->
+
+<div
+  class="toast"
+  id="toast"
+  role="status"
+  aria-live="polite"
+></div>
+
+<!-- =========================================== -->
+<!-- CONEXIÓN CON SUPABASE -->
+<!-- =========================================== -->
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=8" onerror="alert('ERROR: no se pudo cargar app.js')"></script>
+
+<!-- =========================================== -->
+<!-- ARCHIVO PRINCIPAL DE AP ACCESORIOS -->
+<!-- =========================================== -->
+
+<script src="app.js?v=8"></script>
+
+<!-- =========================================== -->
+<!-- MOSTRAR U OCULTAR CONTRASEÑAS -->
+<!-- =========================================== -->
+
 <script>
-  alert('¿Existe supabase? ' + typeof window.supabase);
-  alert('¿Existe loginForm? ' + typeof document.getElementById('loginForm'));
-</script>
-<script>
-  alert('PRUEBA INDEX: JavaScript de la página funciona');
-</script>
-<script>
-  // Mostrar u ocultar contraseñas
-  document.querySelectorAll('.password-toggle').forEach(button => {
-    button.addEventListener('click', () => {
-      const inputId = button.dataset.passwordTarget;
-      const passwordInput = document.getElementById(inputId);
 
-      if (!passwordInput) return;
+  document.querySelectorAll('.password-toggle')
+    .forEach(button => {
 
-      const mostrar = passwordInput.type === 'password';
+      button.addEventListener('click', () => {
 
-      passwordInput.type = mostrar ? 'text' : 'password';
+        const inputId = button.dataset.passwordTarget;
 
-      button.setAttribute('aria-pressed', String(mostrar));
-      button.setAttribute(
-        'aria-label',
-        mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña'
-      );
+        const passwordInput =
+          document.getElementById(inputId);
 
-      button.setAttribute(
-        'title',
-        mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña'
-      );
+        if (!passwordInput) return;
 
-      button.innerHTML = mostrar
-        ? `<svg viewBox="0 0 24 24" aria-hidden="true">
-             <path d="M3 3l18 18"/>
-             <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
-             <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15 15 0 0 1-3.1 3.8"/>
-             <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4-.8"/>
-           </svg>`
-        : `<svg viewBox="0 0 24 24" aria-hidden="true">
-             <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
-             <circle cx="12" cy="12" r="3"/>
-           </svg>`;
+        const mostrar =
+          passwordInput.type === 'password';
+
+        passwordInput.type =
+          mostrar ? 'text' : 'password';
+
+        button.setAttribute(
+          'aria-pressed',
+          String(mostrar)
+        );
+
+        button.setAttribute(
+          'aria-label',
+          mostrar
+            ? 'Ocultar contraseña'
+            : 'Mostrar contraseña'
+        );
+
+        button.setAttribute(
+          'title',
+          mostrar
+            ? 'Ocultar contraseña'
+            : 'Mostrar contraseña'
+        );
+
+        button.innerHTML = mostrar
+
+          ? `<svg viewBox="0 0 24 24" aria-hidden="true">
+               <path d="M3 3l18 18"/>
+               <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+               <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15 15 0 0 1-3.1 3.8"/>
+               <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4-.8"/>
+             </svg>`
+
+          : `<svg viewBox="0 0 24 24" aria-hidden="true">
+               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+               <circle cx="12" cy="12" r="3"/>
+             </svg>`;
+
+      });
+
     });
-  });
+
 </script>
 
 </body>
