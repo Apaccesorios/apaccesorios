@@ -567,6 +567,110 @@ document.getElementById('adminCustomersList')
     abrirFichaCliente(customerId);
   });
   
+  
+// ==================================================
+// SOLICITUDES DE CRÉDITO - ADMINISTRADOR
+// ==================================================
+
+async function cargarSolicitudesCreditoAdmin() {
+  const contenedor = document.getElementById('adminCreditApplications');
+
+  if (!contenedor) return;
+
+  contenedor.innerHTML = `
+    <p class="muted">Consultando solicitudes de crédito...</p>
+  `;
+
+  try {
+    const { data, error } = await supabaseClient
+      .from('credit_applications')
+      .select(`
+        id,
+        customer_id,
+        requested_limit,
+        approved_limit,
+        status,
+        document_front_path,
+        document_back_path,
+        selfie_path,
+        customer_observations,
+        admin_observations,
+        created_at,
+        customers (
+          full_name,
+          cedula,
+          phone,
+          email,
+          address,
+          city,
+          barrio
+        )
+      `)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      contenedor.innerHTML = `
+        <p class="customer-empty">
+          No hay solicitudes de crédito registradas.
+        </p>
+      `;
+      return;
+    }
+
+    contenedor.innerHTML = data.map(solicitud => {
+      const cliente = solicitud.customers || {};
+
+      return `
+        <article class="customer-detail-section">
+          <h3>${cliente.full_name || 'Cliente sin nombre'}</h3>
+
+          <p><strong>Cédula:</strong> ${cliente.cedula || 'No registrada'}</p>
+          <p><strong>Teléfono:</strong> ${cliente.phone || 'No registrado'}</p>
+          <p><strong>Correo:</strong> ${cliente.email || 'No registrado'}</p>
+          <p><strong>Dirección:</strong> ${cliente.address || 'No registrada'}</p>
+          <p><strong>Ciudad:</strong> ${cliente.city || 'No registrada'}</p>
+          <p><strong>Barrio:</strong> ${cliente.barrio || 'No registrado'}</p>
+
+          <hr>
+
+          <p><strong>Cupo solicitado:</strong>
+            ${Number(solicitud.requested_limit).toLocaleString('es-CO', {
+              style: 'currency',
+              currency: 'COP',
+              maximumFractionDigits: 0
+            })}
+          </p>
+
+          <p><strong>Estado:</strong> ${solicitud.status}</p>
+
+          <p><strong>Fecha:</strong>
+            ${new Date(solicitud.created_at).toLocaleDateString('es-CO')}
+          </p>
+
+          <p><strong>Observaciones del cliente:</strong>
+            ${solicitud.customer_observations || 'Ninguna'}
+          </p>
+
+          <p><strong>Observaciones administrativas:</strong>
+            ${solicitud.admin_observations || 'Ninguna'}
+          </p>
+        </article>
+      `;
+    }).join('');
+
+  } catch (error) {
+    console.error('Error cargando solicitudes de crédito:', error);
+
+    contenedor.innerHTML = `
+      <p class="message">
+        No fue posible cargar las solicitudes: ${error.message}
+      </p>
+    `;
+  }
+}
+
   // ==================================================
 // ABRIR FICHA INDIVIDUAL DEL CLIENTE
 // ==================================================
