@@ -1708,3 +1708,70 @@ body.light .customer-order-card {
   color: #f1d58c;
   outline: none;
 }
+
+/* ========================================
+   REVISION DE SOLICITUDES DE CREDITO
+======================================== */
+
+.credit-application-card {
+  margin-bottom: 18px;
+}
+
+.credit-review-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.credit-review-controls h4 {
+  color: #f1d58c;
+  margin-bottom: 4px;
+}
+
+.credit-review-controls label {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.credit-approved-limit,
+.credit-admin-observations {
+  width: 100%;
+  box-sizing: border-box;
+  background: #090909;
+  color: #ffffff;
+  border: 1px solid rgba(214, 173, 85, 0.5);
+  border-radius: 10px;
+  padding: 12px;
+  font: inherit;
+}
+
+.credit-approved-limit:focus,
+.credit-admin-observations:focus {
+  outline: none;
+  border-color: #d6ad55;
+}
+
+.credit-review-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.credit-action-btn {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d6ad55;
+  border-radius: 10px;
+  background: #090909;
+  color: #f1d58c;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.credit-action-btn:disabled,
+.credit-review-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
