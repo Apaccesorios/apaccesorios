@@ -689,15 +689,15 @@ contenedor.innerHTML = await Promise.all(data.map(async solicitud => {
         <h4>Documentos del cliente</h4>
 
         <p><strong>Cédula - parte frontal:</strong>
-          ${fotoFrontal ? `<a href="${fotoFrontal}" target="_blank" rel="noopener">Ver fotografía</a>` : 'No disponible'}
+          ${fotoFrontal ? `<a href="${fotoFrontal}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>` : 'No disponible'}
         </p>
 
         <p><strong>Cédula - parte posterior:</strong>
-          ${fotoPosterior ? `<a href="${fotoPosterior}" target="_blank" rel="noopener">Ver fotografía</a>` : 'No disponible'}
+          ${fotoPosterior ? `<a href="${fotoPosterior}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>` : 'No disponible'}
         </p>
 
         <p><strong>Foto tipo selfie:</strong>
-          ${fotoSelfie ? `<a href="${fotoSelfie}" target="_blank" rel="noopener">Ver fotografía</a>` : 'No disponible'}
+          ${fotoSelfie ? `<a href="${fotoSelfie}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>` : 'No disponible'}
         </p>
       </div>
     </article>
