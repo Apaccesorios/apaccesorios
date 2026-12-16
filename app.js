@@ -10,6 +10,26 @@ const supabaseClient = window.supabase.createClient(
 );
 
 // ==================================================
+// OBTENER ENLACE SEGURO DE DOCUMENTOS DE CRÉDITO
+// ==================================================
+
+async function obtenerUrlDocumentoCredito(ruta) {
+  if (!ruta) return null;
+
+  const { data, error } = await supabaseClient.storage
+    .from('documentos_credito')
+    .createSignedUrl(ruta, 300);
+
+  if (error) {
+    console.error('Error abriendo documento:', error);
+    return null;
+  }
+
+  return data.signedUrl;
+}
+
+
+// ==================================================
 // ELEMENTOS PRINCIPALES
 // ==================================================
 
@@ -623,6 +643,12 @@ async function cargarSolicitudesCreditoAdmin() {
     contenedor.innerHTML = data.map(solicitud => {
       const cliente = solicitud.customers || {};
 
+const [fotoFrontal, fotoPosterior, fotoSelfie] = await Promise.all([
+  obtenerUrlDocumentoCredito(solicitud.document_front_path),
+  obtenerUrlDocumentoCredito(solicitud.document_back_path),
+  obtenerUrlDocumentoCredito(solicitud.selfie_path)
+]);
+
       return `
         <article class="customer-detail-section">
           <h3>${cliente.full_name || 'Cliente sin nombre'}</h3>
@@ -657,6 +683,32 @@ async function cargarSolicitudesCreditoAdmin() {
           <p><strong>Observaciones administrativas:</strong>
             ${solicitud.admin_observations || 'Ninguna'}
           </p>
+          
+<div class="credit-documents">
+  <h4>Documentos del cliente</h4>
+
+  <div class="credit-document">
+    <p><strong>Cédula - parte frontal</strong></p>
+    ${fotoFrontal
+      ? `<a href="${fotoFrontal}" target="_blank" rel="noopener">Ver fotografía</a>`
+      : '<p class="muted">Documento no disponible</p>'}
+  </div>
+
+  <div class="credit-document">
+    <p><strong>Cédula - parte posterior</strong></p>
+    ${fotoPosterior
+      ? `<a href="${fotoPosterior}" target="_blank" rel="noopener">Ver fotografía</a>`
+      : '<p class="muted">Documento no disponible</p>'}
+  </div>
+
+  <div class="credit-document">
+    <p><strong>Foto tipo selfie</strong></p>
+    ${fotoSelfie
+      ? `<a href="${fotoSelfie}" target="_blank" rel="noopener">Ver fotografía</a>`
+      : '<p class="muted">Documento no disponible</p>'}
+  </div>
+</div>
+
         </article>
       `;
     }).join('');
