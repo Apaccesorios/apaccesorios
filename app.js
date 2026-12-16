@@ -1466,6 +1466,7 @@ async function cargarResumenCupoCliente() {
         .maybeSingle();
 
     if (accountError) throw accountError;
+    console.log('CUENTA DE CRÉDITO DEL CLIENTE:', account);
 
     const total = Number(account?.approved_limit || 0);
 const disponible = Number(account?.available_balance || 0);
