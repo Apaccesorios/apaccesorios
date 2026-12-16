@@ -4577,10 +4577,10 @@ async function abrirCheckout() {
   checkoutAbierto = true;
 
   tipoPagoSeleccionado = 'contado';
-  medioPagoSeleccionado = '';
-  modalidadContadoSeleccionada = '';
-  comprobanteCompraSeleccionado = null;
-  frecuenciaSeleccionada = 'weekly';
+medioPagoSeleccionado = '';
+modalidadContadoSeleccionada = '';
+comprobanteCompraSeleccionado = null;
+frecuenciaSeleccionada = '';
 
   document.querySelectorAll(
     'input[name="checkoutPaymentType"]'
@@ -5054,9 +5054,9 @@ async function actualizarOpcionesCheckout() {
       });
 
     biweekly.querySelector('input')
-      .addEventListener('change', () => {
-frecuenciaSeleccionada = '';
-      });
+  .addEventListener('change', () => {
+    frecuenciaSeleccionada = 'biweekly';
+  });
 
     field.append(
       label,
