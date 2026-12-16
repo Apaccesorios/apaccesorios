@@ -1,4 +1,3 @@
-App 
 
 const SUPABASE_URL = 'https://edazffbsoslkwprogdiv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_5BYHRIsSwOUJ0mm_O6HLIw_qJPDg5r2';
@@ -299,8 +298,8 @@ function instalarEstilosPedidosCliente() {
     .customer-order-cancelled {
       padding: 12px;
       border-radius: 10px;
-      background: rgba(220, 50, 50, .12);
-      color: #e66;
+      background: rgba(214, 173, 85, .12);
+      color: var(--gold2, #f1d58c);
       font-weight: 700;
     }
 
@@ -525,8 +524,6 @@ function showResetPassword() {
 // NAVEGACIÓN ADMINISTRATIVA
 // ==================================================
 
-
-
 function mostrarVistaAdmin(nombre) {
   if (!adminViews[nombre]) return;
 
@@ -558,8 +555,6 @@ function mostrarVistaAdmin(nombre) {
     }, 50);
   }
 }
-
-
 
 function showAdmin() {
   ocultarTodasLasPantallas();
@@ -799,6 +794,9 @@ async function cargarSolicitudesCreditoAdmin() {
       const decision = boton.dataset.creditDecision;
       const applicationId = boton.dataset.applicationId;
       const ficha = boton.closest('.credit-application-card');
+const ficha = boton.closest('.credit-application-card');
+
+
       if (!ficha) return;
 
       const observaciones = ficha
@@ -1229,6 +1227,8 @@ async function cargarResumenCupoCliente() {
     if (elementoValor) {
       elementoValor.textContent = money(disponible);
     }
+elementoValor.textContent = money(disponible);
+}
 
     const elementoCupoAprobado = document.getElementById('customerCreditApprovedLabel');
     if (elementoCupoAprobado) {
@@ -1337,6 +1337,8 @@ if (nombre === 'apeople') {
 
 }
 
+}
+
 
 
 document.querySelectorAll('[data-customer-view]').forEach(button => {
@@ -1442,6 +1444,8 @@ registerForm?.addEventListener('submit', async (event) => {
     ) {
       message = 'Esta cédula ya está registrada.';
     }
+    message = 'Esta cédula ya está registrada.';
+}
 
     if (
       message.toLowerCase().includes('already registered') ||
@@ -1677,7 +1681,6 @@ async function cerrarSesion() {
   if (cartFab) cartFab.remove();
   if (cartStyles) cartStyles.remove();
 
-
   // LIMPIAR DATOS DE APEOPLE
 
 apeopleConsultaActual++;
@@ -1860,6 +1863,7 @@ async function subirImagen(file) {
 
   return data.publicUrl;
 }
+
 
 // ==================================================
 // LIMPIAR FORMULARIO
@@ -2053,6 +2057,7 @@ function crearTarjeta(product) {
 
   return card;
 }
+
 
 // ==================================================
 // CATEGORÍAS DEL INVENTARIO ADMINISTRATIVO
@@ -2353,6 +2358,7 @@ async function desactivarProducto(product) {
 document.getElementById('refreshProductsBtn')
   ?.addEventListener('click', cargarProductos);
 
+
 // ==================================================
 // ADMINISTRACIÓN DE PEDIDOS
 // ==================================================
@@ -2608,31 +2614,67 @@ function crearTarjetaPedido(order) {
     order.payment_mode === 'transferencia'
   ) {
     const proofData = order.sale_payment_proofs;
+
     const proof = Array.isArray(proofData)
       ? proofData[0] || null
       : proofData || null;
 
     const proofTitle = document.createElement('strong');
     proofTitle.textContent = 'Comprobante de pago';
+
     card.appendChild(proofTitle);
 
-    const proofStatus = document.createElement('p');
-    const proofLabels = {
-      pending: 'Pendiente de revisión',
-      approved: 'Aprobado',
-      rejected: 'Rechazado'
-    };
+    if (proof?.proof_path) {
+      const proofButton = document.createElement('button');
 
-    proofStatus.textContent = proof
-      ? 'Estado: ' + (proofLabels[proof.status] || proof.status)
-      : 'No se encontró el comprobante.';
+      proofButton.type = 'button';
+      proofButton.className = 'secondary-btn';
+      proofButton.textContent = 'Ver comprobante';
 
-    card.appendChild(proofStatus);
+      proofButton.addEventListener('click', async () => {
+        try {
+          const { data, error } = await supabaseClient.storage
+            .from('documentos_credito')
+            .createSignedUrl(proof.proof_path, 300);
+
+          if (error) throw error;
+
+          window.open(data.signedUrl, '_blank', 'noopener');
+
+        } catch (error) {
+          console.error('Error abriendo comprobante:', error);
+          notify('No se pudo abrir el comprobante.');
+        }
+      });
+
+      card.appendChild(proofButton);
+
+    } else {
+      const noProof = document.createElement('p');
+      noProof.textContent = 'No hay comprobante disponible.';
+      card.appendChild(noProof);
+    }
+
+    if (proof?.status) {
+      const proofStatus = document.createElement('p');
+      proofStatus.textContent =
+        'Estado del comprobante: ' + proof.status;
+
+      card.appendChild(proofStatus);
+    }
+  }
+
+
+// ==================================================
+// OBSERVACIONES Y REVISIÓN DEL COMPROBANTE
+// ==================================================
 
     if (proof?.admin_observations) {
       const observations = document.createElement('p');
+
       observations.textContent =
         'Observaciones: ' + proof.admin_observations;
+
       card.appendChild(observations);
     }
 
@@ -2707,6 +2749,7 @@ function crearTarjetaPedido(order) {
           } catch (error) {
             console.error('Error aprobando comprobante:', error);
             notify('No se pudo aprobar: ' + error.message);
+
             approveButton.disabled = false;
             approveButton.textContent = 'Aprobar comprobante';
           }
@@ -2747,6 +2790,7 @@ function crearTarjetaPedido(order) {
           } catch (error) {
             console.error('Error rechazando comprobante:', error);
             notify('No se pudo rechazar: ' + error.message);
+
             rejectButton.disabled = false;
             rejectButton.textContent = 'Rechazar comprobante';
           }
@@ -2758,11 +2802,19 @@ function crearTarjetaPedido(order) {
     }
   }
 
+// ==================================================
+// OBSERVACIONES DEL PEDIDO
+// ==================================================
+
   if (order.notes) {
     const notes = document.createElement('p');
     notes.textContent = 'Observaciones: ' + order.notes;
     card.appendChild(notes);
   }
+
+// ==================================================
+// ACTUALIZACIÓN DE ESTADOS
+// ==================================================
 
   const nextStates = siguientesEstadosPedido[order.status] || [];
 
@@ -2839,6 +2891,7 @@ function crearTarjetaPedido(order) {
 
   return card;
 }
+
 
 // ==================================================
 // ACTUALIZAR ESTADO DEL PEDIDO
@@ -2917,7 +2970,11 @@ async function cargarPedidosCliente() {
   if (customerOrdersMessage) {
     customerOrdersMessage.textContent = 'Consultando tus pedidos...';
   }
-  if (customerOrdersCount) customerOrdersCount.textContent = 'Consultando...';
+
+  if (customerOrdersCount) {
+    customerOrdersCount.textContent = 'Consultando...';
+  }
+
   customerOrdersList?.replaceChildren();
 
   try {
@@ -2969,6 +3026,7 @@ async function cargarPedidosCliente() {
         status,
         delivered_at,
         repayment_frequency,
+
         sale_items!sale_items_sale_id_fkey (
           id,
           product_name,
@@ -2976,6 +3034,7 @@ async function cargarPedidosCliente() {
           unit_price,
           subtotal
         ),
+
         sale_payment_proofs (
           id,
           proof_path,
@@ -3008,7 +3067,9 @@ async function cargarPedidosCliente() {
 
     customerOrders = [];
 
-    if (customerOrdersCount) customerOrdersCount.textContent = '0 pedidos';
+    if (customerOrdersCount) {
+      customerOrdersCount.textContent = '0 pedidos';
+    }
 
     if (customerOrdersMessage) {
       customerOrdersMessage.textContent =
@@ -3037,10 +3098,12 @@ async function cargarPedidosCliente() {
 
 function mostrarPedidosCliente() {
   if (!customerOrdersList) return;
+
   customerOrdersList.replaceChildren();
 
   if (customerOrdersCount) {
-    customerOrdersCount.textContent = `${customerOrders.length} pedido(s)`;
+    customerOrdersCount.textContent =
+      `${customerOrders.length} pedido(s)`;
   }
 
   if (!customerOrders.length) {
@@ -3061,11 +3124,15 @@ function mostrarPedidosCliente() {
   });
 }
 
+
 // ==================================================
 // CRÉDITOS DEL CLIENTE Y CONSULTA DESDE ADMIN
 // ==================================================
 
-async function cargarCreditosCliente(targetCustomerId = null, targetContainerId = null) {
+async function cargarCreditosCliente(
+  targetCustomerId = null,
+  targetContainerId = null
+) {
   if (cargandoCreditosCliente) return;
 
   const contenedor = targetContainerId
@@ -3075,7 +3142,9 @@ async function cargarCreditosCliente(targetCustomerId = null, targetContainerId 
   if (!contenedor) return;
 
   cargandoCreditosCliente = true;
-  contenedor.textContent = 'Consultando información de créditos...';
+
+  contenedor.textContent =
+    'Consultando información de créditos...';
 
   try {
     let customerId = targetCustomerId;
@@ -3087,8 +3156,11 @@ async function cargarCreditosCliente(targetCustomerId = null, targetContainerId 
     if (userError) throw userError;
 
     const user = userData.user;
+
     if (!user) {
-      throw new Error('Tu sesión no está activa. Inicia sesión nuevamente.');
+      throw new Error(
+        'Tu sesión no está activa. Inicia sesión nuevamente.'
+      );
     }
 
     authUserId = user.id;
@@ -3102,13 +3174,20 @@ async function cargarCreditosCliente(targetCustomerId = null, targetContainerId 
           .single();
 
       if (customerError) throw customerError;
+
       customerId = customer.id;
     }
 
     const { data: account, error: accountError } =
       await supabaseClient
         .from('credit_accounts')
-        .select('approved_limit, used_balance, available_balance, account_status, total_verified_payments')
+        .select(`
+          approved_limit,
+          used_balance,
+          available_balance,
+          account_status,
+          total_verified_payments
+        `)
         .eq('customer_id', customerId)
         .maybeSingle();
 
@@ -3142,48 +3221,106 @@ async function cargarCreditosCliente(targetCustomerId = null, targetContainerId 
 
     if (creditosError) throw creditosError;
 
-    // Si es la vista propia del cliente, actualizamos indicadores y solicitud
+    // ==================================================
+    // ACTUALIZAR INDICADORES DEL CUPO DEL CLIENTE
+    // ==================================================
+
     if (!targetCustomerId) {
-      const elementoDisponible = document.getElementById('customerCreditAvailable');
-      const elementoTotal = document.getElementById('customerCreditTotal');
-      const elementoPorcentaje = document.getElementById('customerCreditPercentage');
-      const elementoBarra = document.getElementById('customerCreditProgress');
-      const elementoEstado = document.getElementById('customerCreditStatus');
+      const elementoDisponible =
+        document.getElementById('customerCreditAvailable');
+
+      const elementoTotal =
+        document.getElementById('customerCreditTotal');
+
+      const elementoPorcentaje =
+        document.getElementById('customerCreditPercentage');
+
+      const elementoBarra =
+        document.getElementById('customerCreditProgress');
+
+      const elementoEstado =
+        document.getElementById('customerCreditStatus');
 
       const total = Number(account?.approved_limit || 0);
-      const disponible = Number(account?.available_balance || 0);
+
+      const disponible =
+        Number(account?.available_balance || 0);
+
       const porcentaje = total > 0
-        ? Math.max(0, Math.min(100, (disponible / total) * 100))
+        ? Math.max(
+            0,
+            Math.min(100, (disponible / total) * 100)
+          )
         : 0;
 
-      if (elementoDisponible && elementoTotal &&
-          elementoPorcentaje && elementoBarra && elementoEstado) {
+      if (
+        elementoDisponible &&
+        elementoTotal &&
+        elementoPorcentaje &&
+        elementoBarra &&
+        elementoEstado
+      ) {
         elementoDisponible.textContent = money(disponible);
+
         elementoTotal.textContent = money(total);
-        elementoPorcentaje.textContent = `${Math.round(porcentaje)}%`;
+
+        elementoPorcentaje.textContent =
+          `${Math.round(porcentaje)}%`;
+
         elementoBarra.style.width = `${porcentaje}%`;
 
         const intensidad = 1 - (porcentaje / 100);
-        const dorado = { r: 214, g: 173, b: 85 };
-        const rojo = { r: 220, g: 53, b: 53 };
 
-        const r = Math.round(dorado.r + (rojo.r - dorado.r) * intensidad);
-        const g = Math.round(dorado.g + (rojo.g - dorado.g) * intensidad);
-        const b = Math.round(dorado.b + (rojo.b - dorado.b) * intensidad);
+        const dorado = {
+          r: 214,
+          g: 173,
+          b: 85
+        };
 
-        elementoBarra.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+        const rojo = {
+          r: 220,
+          g: 53,
+          b: 53
+        };
+
+        const r = Math.round(
+          dorado.r + (rojo.r - dorado.r) * intensidad
+        );
+
+        const g = Math.round(
+          dorado.g + (rojo.g - dorado.g) * intensidad
+        );
+
+        const b = Math.round(
+          dorado.b + (rojo.b - dorado.b) * intensidad
+        );
+
+        elementoBarra.style.backgroundColor =
+          `rgb(${r}, ${g}, ${b})`;
+
         elementoEstado.textContent = total > 0
           ? `${Math.round(porcentaje)}% de tu cupo disponible`
           : 'Aún no tienes un cupo aprobado.';
       }
 
-      const { data: applications, error: applicationsError } =
-        await supabaseClient
-          .from('credit_applications')
-          .select('requested_limit, status, admin_observations, created_at')
-          .eq('customer_id', customerId)
-          .order('created_at', { ascending: false })
-          .limit(1);
+      // ==================================================
+      // CONSULTAR ÚLTIMA SOLICITUD DE CRÉDITO
+      // ==================================================
+
+      const {
+        data: applications,
+        error: applicationsError
+      } = await supabaseClient
+        .from('credit_applications')
+        .select(`
+          requested_limit,
+          status,
+          admin_observations,
+          created_at
+        `)
+        .eq('customer_id', customerId)
+        .order('created_at', { ascending: false })
+        .limit(1);
 
       if (applicationsError) throw applicationsError;
 
@@ -3191,324 +3328,495 @@ async function cargarCreditosCliente(targetCustomerId = null, targetContainerId 
 
       let contenido = '';
 
-      if (account) {
-        contenido += `
-          <div class="customer-detail-section">
-            <h3>Mi cupo de crédito</h3>
-            <p>Cupo aprobado: <strong>${money(account.approved_limit)}</strong></p>
-            <p>Crédito utilizado: <strong>${money(account.used_balance)}</strong></p>
-            <p>Saldo disponible: <strong>${money(account.available_balance)}</strong></p>
-            <p>Estado de la cuenta: <strong>${escapeHTML(account.account_status)}</strong></p>
-          </div>
-        `;
-      } else {
-        contenido += `
-          <div class="customer-detail-section">
-            <h3>Mi cupo de crédito</h3>
-            <p>Aún no tienes una cuenta de crédito aprobada.</p>
-          </div>
-        `;
-      }
+      // La continuación de esta función sigue en la parte 17.
 
-      if (solicitud) {
-        const estados = {
-          pending: 'Pendiente de revisión',
-          approved: 'Aprobada',
-          rejected: 'Rechazada',
-          correction_required: 'Requiere correcciones'
-        };
 
-        contenido += `
-          <div class="customer-detail-section">
-            <h3>Mi solicitud</h3>
-            <p>Cupo solicitado: <strong>${money(solicitud.requested_limit)}</strong></p>
-            <p>Estado: <strong>${escapeHTML(estados[solicitud.status] || solicitud.status)}</strong></p>
-            ${
+
+// ==================================================
+// MOSTRAR INFORMACIÓN DEL CUPO
+// ==================================================
+
+if (account) {
+  contenido += `
+    <div class="customer-detail-section">
+      <h3>Mi cupo de crédito</h3>
+
+      <p>Cupo aprobado:
+        <strong>${money(account.approved_limit)}</strong>
+      </p>
+
+      <p>Crédito utilizado:
+        <strong>${money(account.used_balance)}</strong>
+      </p>
+
+      <p>Saldo disponible:
+        <strong>${money(account.available_balance)}</strong>
+      </p>
+
+      <p>Estado de la cuenta:
+        <strong>${escapeHTML(account.account_status)}</strong>
+      </p>
+    </div>
+  `;
+} else {
+  contenido += `
+    <div class="customer-detail-section">
+      <h3>Mi cupo de crédito</h3>
+      <p>Aún no tienes una cuenta de crédito aprobada.</p>
+    </div>
+  `;
+}
+
+// ==================================================
+// MOSTRAR ESTADO DE LA SOLICITUD
+// ==================================================
+
+if (solicitud) {
+  const estados = {
+    pending: 'Pendiente de revisión',
+    approved: 'Aprobada',
+    rejected: 'Rechazada',
+    correction_required: 'Requiere correcciones'
+  };
+
+  contenido += `
+    <div class="customer-detail-section">
+      <h3>Mi solicitud</h3>
+
+      <p>Cupo solicitado:
+        <strong>${money(solicitud.requested_limit)}</strong>
+      </p>
+
+      <p>Estado:
+        <strong>${escapeHTML(
+          estados[solicitud.status] || solicitud.status
+        )}</strong>
+      </p>
+
+      ${
+        solicitud.admin_observations
+          ? `<p>Observaciones: ${escapeHTML(
               solicitud.admin_observations
-                ? `<p>Observaciones: ${escapeHTML(solicitud.admin_observations)}</p>`
-                : ''
-            }
-          </div>
-        `;
-      } else {
-        contenido += `
-          <div class="customer-detail-section">
-            <h3>Solicitar crédito</h3>
-            <p>Solicita tu cupo inicial de <strong>${money(100000)}</strong>.</p>
+            )}</p>`
+          : ''
+      }
+    </div>
+  `;
+} else {
 
-            <form id="creditApplicationForm" class="metric">
+// ==================================================
+// FORMULARIO PARA SOLICITAR CRÉDITO
+// ==================================================
 
-              <label for="creditDocumentFront">Cédula - parte frontal</label>
-              <input
-                type="file"
-                id="creditDocumentFront"
-                accept="image/jpeg,image/png,image/webp"
-                required
-              >
+  contenido += `
+    <div class="customer-detail-section">
+      <h3>Solicitar crédito</h3>
 
-              <label for="creditDocumentBack">Cédula - parte posterior</label>
-              <input
-                type="file"
-                id="creditDocumentBack"
-                accept="image/jpeg,image/png,image/webp"
-                required
-              >
+      <p>
+        Solicita tu cupo inicial de
+        <strong>${money(100000)}</strong>.
+      </p>
 
-              <label for="creditDocumentSelfie">Foto tipo selfie</label>
-              <input
-                type="file"
-                id="creditDocumentSelfie"
-                accept="image/jpeg,image/png,image/webp"
-                required
-              >
+      <form id="creditApplicationForm" class="metric">
 
-              <p class="muted">
-                Formatos permitidos: JPG, PNG y WEBP. Tamaño máximo: 5 MB por imagen.
-              </p>
+        <label for="creditDocumentFront">
+          Cédula - parte frontal
+        </label>
 
-              <button type="submit" class="primary-btn">
-                Enviar solicitud de crédito
-              </button>
+        <input
+          type="file"
+          id="creditDocumentFront"
+          accept="image/jpeg,image/png,image/webp"
+          required
+        >
 
-              <p id="creditApplicationMessage" class="message" aria-live="polite"></p>
-            </form>
-          </div>
-        `;
+        <label for="creditDocumentBack">
+          Cédula - parte posterior
+        </label>
+
+        <input
+          type="file"
+          id="creditDocumentBack"
+          accept="image/jpeg,image/png,image/webp"
+          required
+        >
+
+        <label for="creditDocumentSelfie">
+          Foto tipo selfie
+        </label>
+
+        <input
+          type="file"
+          id="creditDocumentSelfie"
+          accept="image/jpeg,image/png,image/webp"
+          required
+        >
+
+        <p class="muted">
+          Formatos permitidos: JPG, PNG y WEBP.
+          Tamaño máximo: 5 MB por imagen.
+        </p>
+
+        <button type="submit" class="primary-btn">
+          Enviar solicitud de crédito
+        </button>
+
+        <p
+          id="creditApplicationMessage"
+          class="message"
+          aria-live="polite"
+        ></p>
+
+      </form>
+    </div>
+  `;
+}
+
+// ==================================================
+// INSERTAR INFORMACIÓN EN PANTALLA
+// ==================================================
+
+contenedor.innerHTML = contenido;
+
+const creditForm = document.getElementById(
+  'creditApplicationForm'
+);
+
+
+// ==================================================
+// ENVIAR SOLICITUD DE CRÉDITO
+// ==================================================
+
+if (creditForm) {
+  creditForm.addEventListener('submit', async event => {
+    event.preventDefault();
+
+    const message = document.getElementById(
+      'creditApplicationMessage'
+    );
+
+    const button = creditForm.querySelector(
+      'button[type="submit"]'
+    );
+
+    const files = [
+      {
+        input: 'creditDocumentFront',
+        column: 'document_front_path'
+      },
+      {
+        input: 'creditDocumentBack',
+        column: 'document_back_path'
+      },
+      {
+        input: 'creditDocumentSelfie',
+        column: 'selfie_path'
+      }
+    ];
+
+    const imagenes = files.map(item => ({
+      ...item,
+      file: document.getElementById(item.input).files[0]
+    }));
+
+    const tiposPermitidos = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ];
+
+    // VALIDAR DOCUMENTOS
+
+    for (const imagen of imagenes) {
+      if (!imagen.file) {
+        message.textContent =
+          'Debes seleccionar las tres fotografías.';
+        return;
       }
 
-      contenedor.innerHTML = contenido;
-
-      const creditForm = document.getElementById('creditApplicationForm');
-
-      if (creditForm) {
-        creditForm.addEventListener('submit', async event => {
-          event.preventDefault();
-
-          const message = document.getElementById('creditApplicationMessage');
-          const button = creditForm.querySelector('button[type="submit"]');
-
-          const files = [
-            { input: 'creditDocumentFront', column: 'document_front_path' },
-            { input: 'creditDocumentBack', column: 'document_back_path' },
-            { input: 'creditDocumentSelfie', column: 'selfie_path' }
-          ];
-
-          const imagenes = files.map(item => ({
-            ...item,
-            file: document.getElementById(item.input).files[0]
-          }));
-
-          const tiposPermitidos = [
-            'image/jpeg',
-            'image/png',
-            'image/webp'
-          ];
-
-          for (const imagen of imagenes) {
-            if (!imagen.file) {
-              message.textContent = 'Debes seleccionar las tres fotografías.';
-              return;
-            }
-
-            if (!tiposPermitidos.includes(imagen.file.type)) {
-              message.textContent = 'Solo se permiten imágenes JPG, PNG o WEBP.';
-              return;
-            }
-
-            if (imagen.file.size > 5 * 1024 * 1024) {
-              message.textContent = 'Cada imagen debe pesar máximo 5 MB.';
-              return;
-            }
-          }
-
-          if (button) button.disabled = true;
-          if (message) message.textContent = 'Subiendo documentos y enviando solicitud...';
-
-          try {
-            const rutas = {};
-
-            for (const imagen of imagenes) {
-              const extension = imagen.file.type === 'image/jpeg'
-                ? 'jpg'
-                : imagen.file.type.split('/')[1];
-
-              const ruta = `${authUserId}/${crypto.randomUUID()}.${extension}`;
-
-              const { error: uploadError } =
-                await supabaseClient.storage
-                  .from('documentos_credito')
-                  .upload(ruta, imagen.file, {
-                    cacheControl: '3600',
-                    upsert: false,
-                    contentType: imagen.file.type
-                  });
-
-              if (uploadError) throw uploadError;
-
-              rutas[imagen.column] = ruta;
-            }
-
-            const { error: insertError } =
-              await supabaseClient
-                .from('credit_applications')
-                .insert({
-                  customer_id: customerId,
-                  requested_limit: 100000,
-                  status: 'pending',
-                  document_front_path: rutas.document_front_path,
-                  document_back_path: rutas.document_back_path,
-                  selfie_path: rutas.selfie_path
-                });
-
-            if (insertError) throw insertError;
-
-            contenedor.innerHTML = `
-              <div class="customer-detail-section">
-                <h3>Solicitud enviada</h3>
-                <p>Tu solicitud de crédito por ${money(100000)} fue enviada correctamente.</p>
-                <p>Estado: <strong>Pendiente de revisión</strong></p>
-                <p>Te informaremos cuando sea revisada por el administrador.</p>
-              </div>
-            `;
-
-          } catch (error) {
-            console.error('ERROR AL ENVIAR SOLICITUD DE CRÉDITO:', error);
-            if (message) {
-              message.textContent =
-                error.message || 'No fue posible enviar tu solicitud. Intenta nuevamente.';
-            }
-            if (button) button.disabled = false;
-          }
-        });
+      if (!tiposPermitidos.includes(imagen.file.type)) {
+        message.textContent =
+          'Solo se permiten imágenes JPG, PNG o WEBP.';
+        return;
       }
 
-      return;
+      if (imagen.file.size > 5 * 1024 * 1024) {
+        message.textContent =
+          'Cada imagen debe pesar máximo 5 MB.';
+        return;
+      }
     }
 
-    // Vista detallada para el administrador en la ficha del cliente
-    const listaCreditos = creditos || [];
-    let html = '';
+    if (button) button.disabled = true;
 
-    if (account) {
-      html += `
-        <div class="customer-credit-summary">
-          <div class="customer-credit-metric">
-            <span>Cupo aprobado</span>
-            <strong>${money(account.approved_limit)}</strong>
-          </div>
+    if (message) {
+      message.textContent =
+        'Subiendo documentos y enviando solicitud...';
+    }
 
-          <div class="customer-credit-metric">
-            <span>Crédito utilizado</span>
-            <strong>${money(account.used_balance)}</strong>
-          </div>
+    try {
+      const rutas = {};
 
-          <div class="customer-credit-metric">
-            <span>Saldo disponible</span>
-            <strong>${money(account.available_balance)}</strong>
-          </div>
+      // SUBIR DOCUMENTOS A SUPABASE STORAGE
 
-          <div class="customer-credit-metric">
-            <span>Pagos verificados</span>
-            <strong>${money(account.total_verified_payments)}</strong>
-          </div>
+      for (const imagen of imagenes) {
+        const extension = imagen.file.type === 'image/jpeg'
+          ? 'jpg'
+          : imagen.file.type.split('/')[1];
 
-          <p class="muted">
-            Estado de la cuenta:
-            ${escapeHTML(account.account_status || 'Sin estado')}
+        const ruta =
+          `${authUserId}/${crypto.randomUUID()}.${extension}`;
+
+        const { error: uploadError } =
+          await supabaseClient.storage
+            .from('documentos_credito')
+            .upload(ruta, imagen.file, {
+              cacheControl: '3600',
+              upsert: false,
+              contentType: imagen.file.type
+            });
+
+        if (uploadError) throw uploadError;
+
+        rutas[imagen.column] = ruta;
+      }
+
+      // REGISTRAR SOLICITUD
+
+      const { error: insertError } =
+        await supabaseClient
+          .from('credit_applications')
+          .insert({
+            customer_id: customerId,
+            requested_limit: 100000,
+            status: 'pending',
+            document_front_path: rutas.document_front_path,
+            document_back_path: rutas.document_back_path,
+            selfie_path: rutas.selfie_path
+          });
+
+      if (insertError) throw insertError;
+
+      // CONFIRMACIÓN
+
+      contenedor.innerHTML = `
+        <div class="customer-detail-section">
+          <h3>Solicitud enviada</h3>
+
+          <p>
+            Tu solicitud de crédito por
+            ${money(100000)} fue enviada correctamente.
+          </p>
+
+          <p>
+            Estado:
+            <strong>Pendiente de revisión</strong>
+          </p>
+
+          <p>
+            Te informaremos cuando sea revisada
+            por el administrador.
           </p>
         </div>
       `;
-    } else {
-      html += `
-        <p class="muted">
-          Este cliente todavía no tiene una cuenta de crédito registrada.
-        </p>
-      `;
+
+    } catch (error) {
+      console.error(
+        'ERROR AL ENVIAR SOLICITUD DE CRÉDITO:',
+        error
+      );
+
+      if (message) {
+        message.textContent =
+          error.message ||
+          'No fue posible enviar tu solicitud. Intenta nuevamente.';
+      }
+
+      if (button) button.disabled = false;
     }
-
-    if (!listaCreditos.length) {
-      html += `
-        <p class="muted">
-          No hay créditos registrados para este cliente.
-        </p>
-      `;
-    }
-
-    html += listaCreditos.map(credito => {
-      const cuotas = credito.installments || [];
-      const saldoCredito =
-        Number(credito.total_amount || 0) -
-        Number(credito.paid_amount || 0);
-
-      return `
-        <article class="customer-credit-card">
-          <div class="customer-credit-card-header">
-            <strong>Crédito</strong>
-            <span>${escapeHTML(credito.status || 'Sin estado')}</span>
-          </div>
-
-          <div class="customer-credit-data">
-            <p>Fecha: ${escapeHTML(new Date(credito.created_at).toLocaleDateString('es-CO'))}</p>
-            <p>Capital: ${money(credito.principal)}</p>
-            <p>Intereses: ${money(credito.interest_amount)}</p>
-            <p>Total: ${money(credito.total_amount)}</p>
-            <p>Pagado: ${money(credito.paid_amount)}</p>
-            <p>Saldo pendiente: ${money(saldoCredito)}</p>
-            <p>Frecuencia: ${escapeHTML(
-              (credito.repayment_frequency || 'No definida').replace(/_/g, ' ')
-            )}</p>
-            <p>Número de cuotas: ${Number(credito.installment_count) || cuotas.length}</p>
-          </div>
-
-          <h4>Cuotas</h4>
-
-          ${
-            cuotas.length
-              ? `
-                <div class="customer-installments">
-                  ${cuotas
-                    .sort((a, b) =>
-                      Number(a.installment_number) - Number(b.installment_number)
-                    )
-                    .map(cuota => `
-                      <div class="customer-installment">
-                        <strong>Cuota ${Number(cuota.installment_number) || '-'}</strong>
-                        <span>Vence: ${escapeHTML(new Date(cuota.due_date).toLocaleDateString('es-CO'))}</span>
-                        <span>Valor: ${money(cuota.amount)}</span>
-                        <span>Pagado: ${money(cuota.paid_amount)}</span>
-                        <span>Saldo: ${money(
-                          Number(cuota.amount || 0) -
-                          Number(cuota.paid_amount || 0)
-                        )}</span>
-                        <span>Estado: ${escapeHTML(cuota.status || 'Sin estado')}</span>
-                      </div>
-                    `).join('')}
-                </div>
-              `
-              : '<p class="muted">Este crédito no tiene cuotas registradas.</p>'
-          }
-        </article>
-      `;
-    }).join('');
-
-    contenedor.innerHTML = html;
-
-  } catch (error) {
-    console.error('ERROR AL CARGAR CRÉDITOS:', error);
-    contenedor.textContent =
-      error.message || 'No fue posible consultar los créditos.';
-  } finally {
-    cargandoCreditosCliente = false;
-  }
+  });
 }
+
+// ==================================================
+// FINALIZAR VISTA DEL CLIENTE
+// ==================================================
+
+return;
+}
+
+// ==================================================
+// VISTA DETALLADA PARA EL ADMINISTRADOR
+// ==================================================
+
+const listaCreditos = creditos || [];
+let html = '';
+
+if (account) {
+  html += `
+    <div class="customer-credit-summary">
+
+      <div class="customer-credit-metric">
+        <span>Cupo aprobado</span>
+        <strong>${money(account.approved_limit)}</strong>
+      </div>
+
+      <div class="customer-credit-metric">
+        <span>Crédito utilizado</span>
+        <strong>${money(account.used_balance)}</strong>
+      </div>
+
+      <div class="customer-credit-metric">
+        <span>Saldo disponible</span>
+        <strong>${money(account.available_balance)}</strong>
+      </div>
+
+      <div class="customer-credit-metric">
+        <span>Pagos verificados</span>
+        <strong>${money(account.total_verified_payments)}</strong>
+      </div>
+
+      <p class="muted">
+        Estado de la cuenta:
+        ${escapeHTML(account.account_status || 'Sin estado')}
+      </p>
+
+    </div>
+  `;
+} else {
+  html += `
+    <p class="muted">
+      Este cliente todavía no tiene una cuenta de crédito registrada.
+    </p>
+  `;
+}
+
+if (!listaCreditos.length) {
+  html += `
+    <p class="muted">
+      No hay créditos registrados para este cliente.
+    </p>
+  `;
+}
+
+html += listaCreditos.map(credito => {
+  const cuotas = credito.installments || [];
+
+  const saldoCredito =
+    Number(credito.total_amount || 0) -
+    Number(credito.paid_amount || 0);
+
+  return `
+    <article class="customer-credit-card">
+
+      <div class="customer-credit-card-header">
+        <strong>Crédito</strong>
+        <span>${escapeHTML(credito.status || 'Sin estado')}</span>
+      </div>
+
+      <div class="customer-credit-data">
+
+        <p>
+          Fecha:
+          ${escapeHTML(
+            new Date(credito.created_at).toLocaleDateString('es-CO')
+          )}
+        </p>
+
+        <p>Capital: ${money(credito.principal)}</p>
+        <p>Intereses: ${money(credito.interest_amount)}</p>
+        <p>Total: ${money(credito.total_amount)}</p>
+        <p>Pagado: ${money(credito.paid_amount)}</p>
+        <p>Saldo pendiente: ${money(saldoCredito)}</p>
+
+        <p>
+          Frecuencia:
+          ${escapeHTML(
+            (credito.repayment_frequency || 'No definida')
+              .replace(/_/g, ' ')
+          )}
+        </p>
+
+        <p>
+          Número de cuotas:
+          ${Number(credito.installment_count) || cuotas.length}
+        </p>
+
+      </div>
+
+      <h4>Cuotas</h4>
+
+      ${
+        cuotas.length
+          ? `
+            <div class="customer-installments">
+
+              ${cuotas
+                .sort((a, b) =>
+                  Number(a.installment_number) -
+                  Number(b.installment_number)
+                )
+                .map(cuota => `
+                  <div class="customer-installment">
+
+                    <strong>
+                      Cuota ${Number(cuota.installment_number) || '-'}
+                    </strong>
+
+                    <span>
+                      Vence:
+                      ${escapeHTML(
+                        new Date(cuota.due_date)
+                          .toLocaleDateString('es-CO')
+                      )}
+                    </span>
+
+                    <span>Valor: ${money(cuota.amount)}</span>
+                    <span>Pagado: ${money(cuota.paid_amount)}</span>
+
+                    <span>
+                      Saldo:
+                      ${money(
+                        Number(cuota.amount || 0) -
+                        Number(cuota.paid_amount || 0)
+                      )}
+                    </span>
+
+                    <span>
+                      Estado:
+                      ${escapeHTML(cuota.status || 'Sin estado')}
+                    </span>
+
+                  </div>
+                `).join('')}
+
+            </div>
+          `
+          : '<p class="muted">Este crédito no tiene cuotas registradas.</p>'
+      }
+
+    </article>
+  `;
+}).join('');
+
+contenedor.innerHTML = html;
+
+} catch (error) {
+  console.error('ERROR AL CARGAR CRÉDITOS:', error);
+
+  contenedor.textContent =
+    error.message || 'No fue posible consultar los créditos.';
+
+} finally {
+  cargandoCreditosCliente = false;
+}
+}
+
 
 // ==================================================
 // CONFIRMAR RECEPCIÓN DEL PEDIDO
 // ==================================================
 
-
 async function confirmarRecepcionPedido(saleId, button) {
-
   if (!confirm(
     '¿Confirmas que ya recibiste este pedido?\n\n' +
     'Al confirmar, el pedido quedará registrado como entregado.'
@@ -3520,7 +3828,6 @@ async function confirmarRecepcionPedido(saleId, button) {
   button.textContent = 'Confirmando recepción...';
 
   try {
-
     const { data, error } = await supabaseClient.rpc(
       'confirmar_entrega_pedido_cliente',
       {
@@ -3536,80 +3843,19 @@ async function confirmarRecepcionPedido(saleId, button) {
       );
     }
 
-  } catch (error) {
-
-    console.error('Error confirmando entrega:', error);
-
-    notify(
-      'No se pudo confirmar la entrega: ' +
-      error.message
-    );
-
-    button.disabled = false;
-
-    button.textContent =
-      'Confirmar que recibí mi pedido';
-
-    return;
-  }
-
-  button.textContent = 'Pedido recibido';
-
-  notify(
-    '¡Recepción confirmada! Gracias por tu compra.'
-  );
-
-  try {
+    notify('¡Recepción confirmada! Gracias por tu compra.');
 
     await cargarPedidosCliente();
 
   } catch (error) {
+    console.error('Error confirmando entrega:', error);
 
-    console.error(
-      'Error actualizando pedidos:',
-      error
-    );
-  }
+    notify('No se pudo confirmar la entrega: ' + error.message);
 
-  try {
-
-    const accesoAPeople = document.getElementById(
-      'customerAPeopleTab'
-    );
-
-    if (!accesoAPeople || accesoAPeople.hidden) {
-      return;
-    }
-
-    const deseaCalificar = confirm(
-      '¡Gracias por comprar en AP ACCESORIOS!\n\n' +
-      '¿Deseas calificar tu experiencia de compra ' +
-      'en APeople?'
-    );
-
-    if (!deseaCalificar) return;
-
-    
-mostrarVistaCliente('apeople', {
-  pedidoId: saleId,
-  vista: 'experiences'
-});
-
-
-  } catch (error) {
-
-    console.error(
-      'Error abriendo APeople:',
-      error
-    );
-
-    notify(
-      'Tu entrega fue confirmada. ' +
-      'Puedes calificar tu compra más adelante.'
-    );
+    button.disabled = false;
+    button.textContent = 'Confirmar que recibí mi pedido';
   }
 }
-
 
 // ==================================================
 // CREAR TARJETA DE SEGUIMIENTO DEL CLIENTE
@@ -3712,6 +3958,7 @@ function crearTarjetaPedidoCliente(order) {
 
     const quantity = Number(item.quantity) || 0;
     const price = Number(item.unit_price) || 0;
+
     const subtotal =
       Number(item.subtotal) || quantity * price;
 
@@ -3722,61 +3969,80 @@ function crearTarjetaPedidoCliente(order) {
     itemsContainer.appendChild(row);
   });
 
-  const payment = document.createElement('p');
-  payment.textContent =
-    'Forma de pago: ' +
-    (order.payment_type || 'Pendiente de definir');
 
-  if (order.payment_type === 'contado' && order.payment_mode) {
-    payment.textContent +=
-      ' · Modalidad: ' +
-      (order.payment_mode === 'transferencia'
-        ? 'Transferencia o consignación'
-        : 'Pago contra entrega');
-  }
+// ==================================================
+// FORMA DE PAGO Y TOTAL DEL PEDIDO
+// ==================================================
 
-  if (order.repayment_frequency) {
-    payment.textContent +=
-      ' · Frecuencia: ' +
-      (order.repayment_frequency === 'weekly'
-        ? 'Semanal'
-        : 'Quincenal');
-  }
+const payment = document.createElement('p');
 
-  const total = document.createElement('strong');
-  total.className = 'customer-order-total';
-  total.textContent = 'Total: ' + money(order.total);
+payment.textContent =
+  'Forma de pago: ' +
+  (order.payment_type || 'Pendiente de definir');
 
-  card.append(
-    title,
-    date,
-    status,
-    progress,
-    productsTitle,
-    itemsContainer,
-    payment,
-    total
-  );
+if (order.payment_type === 'contado' && order.payment_mode) {
+  payment.textContent +=
+    ' · Modalidad: ' +
+    (order.payment_mode === 'transferencia'
+      ? 'Transferencia o consignación'
+      : 'Pago contra entrega');
+}
 
-  // Solo aparece cuando el pedido está enviado.
-  // El administrador no puede confirmar la entrega.
+if (order.repayment_frequency) {
+  payment.textContent +=
+    ' · Frecuencia: ' +
+    (order.repayment_frequency === 'weekly'
+      ? 'Semanal'
+      : 'Quincenal');
+}
 
-  if (order.status === 'shipped') {
-    const deliveryButton = document.createElement('button');
-    deliveryButton.type = 'button';
-    deliveryButton.className = 'customer-delivery-confirm';
-    deliveryButton.textContent = 'Confirmar que recibí mi pedido';
+const total = document.createElement('strong');
+total.className = 'customer-order-total';
+total.textContent = 'Total: ' + money(order.total);
 
-    deliveryButton.addEventListener('click', () => {
-      confirmarRecepcionPedido(order.id, deliveryButton);
-    });
+// ==================================================
+// AGREGAR INFORMACIÓN A LA TARJETA
+// ==================================================
 
-    card.appendChild(deliveryButton);
-  }
+card.append(
+  title,
+  date,
+  status,
+  progress,
+  productsTitle,
+  itemsContainer,
+  payment,
+  total
+);
 
-  
+// ==================================================
+// CONFIRMAR RECEPCIÓN DEL PEDIDO
+// ==================================================
+
+// Solo aparece cuando el pedido está enviado.
+// El administrador no puede confirmar la entrega.
+
+if (order.status === 'shipped') {
+  const deliveryButton = document.createElement('button');
+
+  deliveryButton.type = 'button';
+  deliveryButton.className = 'customer-delivery-confirm';
+
+  deliveryButton.textContent =
+    'Confirmar que recibí mi pedido';
+
+  deliveryButton.addEventListener('click', () => {
+    confirmarRecepcionPedido(order.id, deliveryButton);
+  });
+
+  card.appendChild(deliveryButton);
+}
+
+// ==================================================
+// RECEPCIÓN CONFIRMADA Y ACCESO A APEOPLE
+// ==================================================
+
 if (order.status === 'delivered' && order.delivered_at) {
-
   const delivered = document.createElement('p');
 
   delivered.textContent =
@@ -3790,7 +4056,6 @@ if (order.status === 'delivered' && order.delivered_at) {
   );
 
   if (accesoAPeople && !accesoAPeople.hidden) {
-
     const calificar = document.createElement('button');
 
     calificar.type = 'button';
@@ -3798,27 +4063,27 @@ if (order.status === 'delivered' && order.delivered_at) {
     calificar.className =
       'primary-btn apeople-order-review-btn';
 
-    calificar.textContent =
-      '★ Calificar mi compra';
+    calificar.textContent = '★ Calificar mi compra';
 
-    
-calificar.addEventListener('click', () => {
-
-  mostrarVistaCliente('apeople', {
-  pedidoId: order.id,
-  vista: 'experiences'
-});
-
-});
-
+    calificar.addEventListener('click', () => {
+      mostrarVistaCliente('apeople', {
+        pedidoId: order.id,
+        vista: 'experiences'
+      });
+    });
 
     card.appendChild(calificar);
   }
 }
 
+// ==================================================
+// DEVOLVER TARJETA DEL PEDIDO
+// ==================================================
 
-  return card;
+return card;
+
 }
+
 
 // ==================================================
 // CARRITO FLOTANTE DEL CLIENTE
@@ -3827,7 +4092,9 @@ calificar.addEventListener('click', () => {
 function prepararInterfazCarrito() {
   if (document.getElementById('customerCartModal')) {
     const fabExisting = document.getElementById('customerCartFab');
+
     if (fabExisting) fabExisting.hidden = false;
+
     return;
   }
 
@@ -3871,7 +4138,12 @@ function prepararInterfazCarrito() {
 
   document.body.appendChild(fab);
 
+  // ==================================================
+  // VENTANA DEL CARRITO
+  // ==================================================
+
   const modal = document.createElement('div');
+
   modal.id = 'customerCartModal';
   modal.hidden = true;
   modal.setAttribute('role', 'dialog');
@@ -3880,13 +4152,23 @@ function prepararInterfazCarrito() {
 
   modal.innerHTML = `
     <section id="customerCartPanel">
+
       <header id="customerCartHeader">
         <h2>Mi carrito de compras</h2>
-        <button type="button" id="closeCustomerCart" aria-label="Cerrar carrito">×</button>
+
+        <button
+          type="button"
+          id="closeCustomerCart"
+          aria-label="Cerrar carrito"
+        >
+          ×
+        </button>
       </header>
 
       <div id="cartItems">
-        <p class="cart-empty">Todavía no has agregado productos.</p>
+        <p class="cart-empty">
+          Todavía no has agregado productos.
+        </p>
       </div>
 
       <div class="cart-total">
@@ -3894,58 +4176,100 @@ function prepararInterfazCarrito() {
         <span id="cartTotal">$0</span>
       </div>
 
-      <button type="button" id="confirmOrderBtn" disabled>
+      <button
+        type="button"
+        id="confirmOrderBtn"
+        disabled
+      >
         Continuar al pago
       </button>
 
       <div id="checkoutArea" hidden>
+
         <h3>Finalizar compra</h3>
+
         <p>Selecciona cómo deseas pagar tu pedido.</p>
 
         <div id="checkoutPaymentOptions">
+
           <label class="checkout-option">
-            <input type="radio" name="checkoutPaymentType" value="contado" checked>
+            <input
+              type="radio"
+              name="checkoutPaymentType"
+              value="contado"
+              checked
+            >
+
             <span>
               <strong>Pago de contado</strong>
-              <small>Selecciona uno de los medios de pago disponibles.</small>
+              <small>
+                Selecciona uno de los medios de pago disponibles.
+              </small>
             </span>
           </label>
 
           <label class="checkout-option">
-            <input type="radio" name="checkoutPaymentType" value="credito">
+            <input
+              type="radio"
+              name="checkoutPaymentType"
+              value="credito"
+            >
+
             <span>
               <strong>Comprar a crédito</strong>
-              <small>Disponible para clientes con crédito aprobado y activo.</small>
+              <small>
+                Disponible para clientes con crédito aprobado y activo.
+              </small>
             </span>
           </label>
+
         </div>
 
         <div id="checkoutMethodArea"></div>
 
         <div class="checkout-summary">
           <span>Resumen de tu compra</span>
+
           <div id="checkoutSummaryItems"></div>
+
           <strong id="checkoutSummaryTotal">$0</strong>
         </div>
 
         <div class="checkout-actions">
-          <button type="button" id="checkoutSubmitBtn">
+
+          <button
+            type="button"
+            id="checkoutSubmitBtn"
+          >
             Confirmar pedido
           </button>
 
-          <button type="button" id="checkoutBackBtn">
+          <button
+            type="button"
+            id="checkoutBackBtn"
+          >
             Volver al carrito
           </button>
+
         </div>
 
-        <p id="checkoutMessage" class="checkout-message"></p>
+        <p
+          id="checkoutMessage"
+          class="checkout-message"
+        ></p>
+
       </div>
 
       <p id="cartMessage"></p>
+
     </section>
   `;
 
   document.body.appendChild(modal);
+
+  // ==================================================
+  // EVENTOS DEL CARRITO
+  // ==================================================
 
   fab.addEventListener('click', abrirCarrito);
 
@@ -3958,15 +4282,26 @@ function prepararInterfazCarrito() {
 
   document.getElementById('cartItems')
     ?.addEventListener('click', event => {
-      const button = event.target.closest('button[data-action]');
+      const button = event.target.closest(
+        'button[data-action]'
+      );
+
       if (!button) return;
 
       const action = button.dataset.action;
       const productId = button.dataset.id;
 
-      if (action === 'increase') cambiarCantidad(productId, 1);
-      if (action === 'decrease') cambiarCantidad(productId, -1);
-      if (action === 'remove') quitarDelCarrito(productId);
+      if (action === 'increase') {
+        cambiarCantidad(productId, 1);
+      }
+
+      if (action === 'decrease') {
+        cambiarCantidad(productId, -1);
+      }
+
+      if (action === 'remove') {
+        quitarDelCarrito(productId);
+      }
     });
 
   document.getElementById('confirmOrderBtn')
@@ -3987,8 +4322,12 @@ function prepararInterfazCarrito() {
     });
   });
 
-  document.addEventListener('keydown', manejarEscapeCarrito);
+  document.addEventListener(
+    'keydown',
+    manejarEscapeCarrito
+  );
 }
+
 
 // ==================================================
 // ABRIR Y CERRAR CARRITO
@@ -4004,6 +4343,7 @@ function abrirCarrito() {
 
 function cerrarCarrito() {
   const modal = document.getElementById('customerCartModal');
+
   if (modal) modal.hidden = true;
 }
 
@@ -4030,11 +4370,17 @@ function agregarAlCarrito(product) {
   checkoutAbierto = false;
 
   const checkoutArea = document.getElementById('checkoutArea');
+
   if (checkoutArea) checkoutArea.hidden = true;
 
   renderizarCarrito();
+
   notify('Producto agregado al carrito');
 }
+
+// ==================================================
+// CAMBIAR CANTIDAD
+// ==================================================
 
 function cambiarCantidad(productId, cambio) {
   const item = carrito.get(productId);
@@ -4049,29 +4395,46 @@ function cambiarCantidad(productId, cambio) {
   renderizarCarrito();
 }
 
+// ==================================================
+// ELIMINAR PRODUCTO DEL CARRITO
+// ==================================================
+
 function quitarDelCarrito(productId) {
   carrito.delete(productId);
+
   renderizarCarrito();
+
   notify('Producto eliminado del carrito');
+}
+
+// ==================================================
+// CALCULAR TOTAL
+// ==================================================
+
+function calcularTotalCarrito() {
+  return Array.from(carrito.values()).reduce(
+    (sum, item) =>
+      sum +
+      Number(item.product.sale_price) * item.quantity,
+    0
+  );
 }
 
 // ==================================================
 // MOSTRAR CARRITO
 // ==================================================
 
-function calcularTotalCarrito() {
-  return Array.from(carrito.values()).reduce(
-    (sum, item) =>
-      sum + Number(item.product.sale_price) * item.quantity,
-    0
-  );
-}
-
 function renderizarCarrito() {
   const cartItems = document.getElementById('cartItems');
   const cartTotal = document.getElementById('cartTotal');
-  const confirmButton = document.getElementById('confirmOrderBtn');
-  const floatingCount = document.getElementById('cartFloatingCount');
+
+  const confirmButton = document.getElementById(
+    'confirmOrderBtn'
+  );
+
+  const floatingCount = document.getElementById(
+    'cartFloatingCount'
+  );
 
   let cantidadTotal = 0;
 
@@ -4089,8 +4452,11 @@ function renderizarCarrito() {
 
   if (carrito.size === 0) {
     const empty = document.createElement('p');
+
     empty.className = 'cart-empty';
-    empty.textContent = 'Todavía no has agregado productos.';
+
+    empty.textContent =
+      'Todavía no has agregado productos.';
 
     cartItems.appendChild(empty);
   }
@@ -4098,15 +4464,19 @@ function renderizarCarrito() {
   carrito.forEach((item, productId) => {
     const product = item.product;
     const quantity = item.quantity;
-    const subtotal = Number(product.sale_price) * quantity;
+
+    const subtotal =
+      Number(product.sale_price) * quantity;
 
     const row = document.createElement('div');
     row.className = 'cart-item';
 
     if (product.image_url) {
       const image = document.createElement('img');
+
       image.src = product.image_url;
       image.alt = product.name;
+
       image.onerror = () => {
         image.hidden = true;
       };
@@ -4121,6 +4491,7 @@ function renderizarCarrito() {
     name.textContent = product.name;
 
     const price = document.createElement('small');
+
     price.textContent =
       `${money(product.sale_price)} c/u · Subtotal: ${money(subtotal)}`;
 
@@ -4128,6 +4499,7 @@ function renderizarCarrito() {
     controls.className = 'cart-controls';
 
     const decrease = document.createElement('button');
+
     decrease.type = 'button';
     decrease.textContent = '−';
     decrease.dataset.action = 'decrease';
@@ -4137,15 +4509,26 @@ function renderizarCarrito() {
     quantityText.textContent = quantity;
 
     const increase = document.createElement('button');
+
     increase.type = 'button';
     increase.textContent = '+';
     increase.dataset.action = 'increase';
     increase.dataset.id = productId;
 
-    controls.append(decrease, quantityText, increase);
-    info.append(name, price, controls);
+    controls.append(
+      decrease,
+      quantityText,
+      increase
+    );
+
+    info.append(
+      name,
+      price,
+      controls
+    );
 
     const remove = document.createElement('button');
+
     remove.type = 'button';
     remove.className = 'cart-remove';
     remove.textContent = 'Quitar';
@@ -4153,15 +4536,20 @@ function renderizarCarrito() {
     remove.dataset.id = productId;
 
     row.append(info, remove);
+
     cartItems.appendChild(row);
   });
 
-  cartTotal.textContent = money(calcularTotalCarrito());
+  cartTotal.textContent = money(
+    calcularTotalCarrito()
+  );
 
   confirmButton.disabled =
     carrito.size === 0 || enviandoPedido;
 
-  if (checkoutAbierto) actualizarResumenCheckout();
+  if (checkoutAbierto) {
+    actualizarResumenCheckout();
+  }
 }
 
 // ==================================================
@@ -4170,6 +4558,7 @@ function renderizarCarrito() {
 
 async function abrirCheckout() {
   if (carrito.size === 0 || enviandoPedido) return;
+
   checkoutAbierto = true;
 
   tipoPagoSeleccionado = 'contado';
@@ -4257,6 +4646,7 @@ async function cargarMediosPagoClientes() {
 
   if (error) {
     console.error('Error cargando medios de pago:', error);
+
     throw new Error(
       'No fue posible consultar los medios de pago. Intenta nuevamente.'
     );
@@ -4273,6 +4663,7 @@ async function cargarMediosPagoClientes() {
 
 function mostrarDetalleMedioPago(metodo) {
   const detail = document.getElementById('checkoutPaymentDetail');
+
   if (!detail || !metodo) return;
 
   detail.replaceChildren();
@@ -4295,6 +4686,7 @@ function mostrarDetalleMedioPago(metodo) {
     strong.textContent = label + ': ';
 
     row.append(strong, document.createTextNode(value));
+
     detail.appendChild(row);
   });
 }
@@ -4310,106 +4702,189 @@ async function actualizarOpcionesCheckout() {
   if (!area) return;
 
   area.replaceChildren();
+
   if (message) message.textContent = '';
 
   if (tipoPagoSeleccionado === 'contado') {
+
     const title = document.createElement('p');
     title.textContent = '¿Cómo deseas pagar?';
+
     area.appendChild(title);
 
+    // TRANSFERENCIA O CONSIGNACIÓN
+
     const transferencia = document.createElement('label');
+
     transferencia.className = 'checkout-option';
+
     transferencia.innerHTML = `
-      <input type="radio" name="checkoutCashMode" value="transferencia">
+      <input
+        type="radio"
+        name="checkoutCashMode"
+        value="transferencia"
+      >
+
       <span>
         <strong>Transferencia o consignación</strong>
-        <small>Realiza el pago y adjunta el comprobante.</small>
+        <small>
+          Realiza el pago y adjunta el comprobante.
+        </small>
       </span>
     `;
 
+    // PAGO CONTRA ENTREGA
+
     const contraEntrega = document.createElement('label');
+
     contraEntrega.className = 'checkout-option';
+
     contraEntrega.innerHTML = `
-      <input type="radio" name="checkoutCashMode" value="contra_entrega">
+      <input
+        type="radio"
+        name="checkoutCashMode"
+        value="contra_entrega"
+      >
+
       <span>
         <strong>Pago contra entrega</strong>
-        <small>Paga cuando recibas tu pedido.</small>
+        <small>
+          Paga cuando recibas tu pedido.
+        </small>
       </span>
     `;
 
     area.append(transferencia, contraEntrega);
 
-    area.querySelectorAll('input[name="checkoutCashMode"]')
-      .forEach(input => {
-        input.checked = input.value === modalidadContadoSeleccionada;
+    area.querySelectorAll(
+      'input[name="checkoutCashMode"]'
+    ).forEach(input => {
 
-        input.addEventListener('change', async () => {
-          modalidadContadoSeleccionada = input.value;
-          medioPagoSeleccionado = '';
-          comprobanteCompraSeleccionado = null;
-          await actualizarOpcionesCheckout();
-        });
+      input.checked =
+        input.value === modalidadContadoSeleccionada;
+
+      input.addEventListener('change', async () => {
+
+        modalidadContadoSeleccionada = input.value;
+
+        medioPagoSeleccionado = '';
+
+        comprobanteCompraSeleccionado = null;
+
+        await actualizarOpcionesCheckout();
+
       });
 
+    });
+
     if (!modalidadContadoSeleccionada) {
+
       medioPagoSeleccionado = '';
+
       comprobanteCompraSeleccionado = null;
+
       return;
     }
 
-    if (modalidadContadoSeleccionada === 'contra_entrega') {
+    // ==================================================
+    // MODALIDAD CONTRA ENTREGA
+    // ==================================================
+
+    if (
+      modalidadContadoSeleccionada === 'contra_entrega'
+    ) {
+
       medioPagoSeleccionado = '';
+
       comprobanteCompraSeleccionado = null;
 
       const note = document.createElement('p');
+
       note.textContent =
         'Tu pedido será enviado para aprobación. Pagarás al recibirlo.';
+
       area.appendChild(note);
+
       return;
     }
 
+    // ==================================================
+    // CONSULTAR MEDIOS DE PAGO
+    // ==================================================
+
     const loading = document.createElement('p');
-    loading.textContent = 'Consultando medios de pago disponibles...';
+
+    loading.textContent =
+      'Consultando medios de pago disponibles...';
+
     area.appendChild(loading);
 
     try {
+
       await cargarMediosPagoClientes();
+
       area.querySelectorAll('p').forEach(p => {
+
         if (p === loading) p.remove();
+
       });
 
       if (!mediosPagoDisponibles.length) {
+
         const empty = document.createElement('p');
+
         empty.textContent =
           'No hay medios de pago activos. Contacta al administrador.';
+
         area.appendChild(empty);
+
         medioPagoSeleccionado = '';
+
         return;
       }
 
+      // ==================================================
+      // SELECCIONAR MEDIO DE PAGO
+      // ==================================================
+
       const field = document.createElement('div');
+
       field.className = 'checkout-field';
 
       const label = document.createElement('label');
-      label.textContent = 'Selecciona tu medio de pago';
+
+      label.textContent =
+        'Selecciona tu medio de pago';
 
       const select = document.createElement('select');
+
       select.id = 'checkoutPaymentMethod';
 
       const placeholder = document.createElement('option');
+
       placeholder.value = '';
-      placeholder.textContent = 'Elige un medio de pago';
+
+      placeholder.textContent =
+        'Elige un medio de pago';
+
       select.appendChild(placeholder);
 
       mediosPagoDisponibles.forEach(method => {
+
         const option = document.createElement('option');
+
         option.value = method.id;
-        option.textContent = method.name +
+
+        option.textContent =
+          method.name +
           (method.entity ? ' · ' + method.entity : '');
+
         select.appendChild(option);
+
       });
 
       select.addEventListener('change', () => {
+
         medioPagoSeleccionado = select.value;
 
         const method = mediosPagoDisponibles.find(
@@ -4417,93 +4892,165 @@ async function actualizarOpcionesCheckout() {
         );
 
         mostrarDetalleMedioPago(method);
+
       });
 
       field.append(label, select);
 
+      // ==================================================
+      // DETALLE BANCARIO
+      // ==================================================
+
       const detail = document.createElement('div');
+
       detail.id = 'checkoutPaymentDetail';
+
       detail.className = 'checkout-payment-detail';
 
+      // ==================================================
+      // ADJUNTAR COMPROBANTE
+      // ==================================================
+
       const fileField = document.createElement('div');
+
       fileField.className = 'checkout-field';
 
       const fileLabel = document.createElement('label');
-      fileLabel.textContent = 'Adjunta el comprobante de pago';
+
+      fileLabel.textContent =
+        'Adjunta el comprobante de pago';
 
       const fileInput = document.createElement('input');
+
       fileInput.type = 'file';
+
       fileInput.id = 'checkoutPurchaseProof';
-      fileInput.accept = 'image/jpeg,image/png,image/webp';
+
+      fileInput.accept =
+        'image/jpeg,image/png,image/webp';
 
       fileInput.addEventListener('change', () => {
+
         comprobanteCompraSeleccionado =
           fileInput.files && fileInput.files[0]
             ? fileInput.files[0]
             : null;
+
       });
 
       const fileNote = document.createElement('small');
+
       fileNote.textContent =
         'Formatos JPG, PNG o WEBP. Tamaño máximo: 5 MB.';
 
-      fileField.append(fileLabel, fileInput, fileNote);
-      area.append(field, detail, fileField);
+      fileField.append(
+        fileLabel,
+        fileInput,
+        fileNote
+      );
+
+      area.append(
+        field,
+        detail,
+        fileField
+      );
 
       medioPagoSeleccionado = '';
 
     } catch (error) {
+
       area.replaceChildren();
 
       const errorElement = document.createElement('p');
+
       errorElement.textContent = error.message;
+
       area.appendChild(errorElement);
+
     }
 
-  } else {
+  }
+
+// ==================================================
+// OPCIONES DE COMPRA A CRÉDITO
+// ==================================================
+
+  else {
     medioPagoSeleccionado = '';
     modalidadContadoSeleccionada = '';
     comprobanteCompraSeleccionado = null;
 
     const field = document.createElement('div');
+
     field.className = 'checkout-field';
 
     const label = document.createElement('label');
-    label.textContent = 'Selecciona la frecuencia de pago';
+
+    label.textContent =
+      'Selecciona la frecuencia de pago';
+
+    // PAGO SEMANAL
 
     const weekly = document.createElement('label');
+
     weekly.className = 'checkout-option';
+
     weekly.innerHTML = `
-      <input type="radio" name="checkoutFrequency" value="weekly"
-      ${frecuenciaSeleccionada === 'weekly' ? 'checked' : ''}>
+      <input
+        type="radio"
+        name="checkoutFrequency"
+        value="weekly"
+        ${frecuenciaSeleccionada === 'weekly' ? 'checked' : ''}
+      >
+
       <span>
         <strong>Semanal</strong>
-        <small>4 cuotas, con vencimientos cada 7 días.</small>
+        <small>
+          4 cuotas, con vencimientos cada 7 días.
+        </small>
       </span>
     `;
+
+    // PAGO QUINCENAL
 
     const biweekly = document.createElement('label');
+
     biweekly.className = 'checkout-option';
+
     biweekly.innerHTML = `
-      <input type="radio" name="checkoutFrequency" value="biweekly"
-      ${frecuenciaSeleccionada === 'biweekly' ? 'checked' : ''}>
+      <input
+        type="radio"
+        name="checkoutFrequency"
+        value="biweekly"
+        ${frecuenciaSeleccionada === 'biweekly' ? 'checked' : ''}
+      >
+
       <span>
         <strong>Quincenal</strong>
-        <small>2 cuotas, con vencimientos cada 15 días.</small>
+        <small>
+          2 cuotas, con vencimientos cada 15 días.
+        </small>
       </span>
     `;
 
-    weekly.querySelector('input').addEventListener('change', () => {
-      frecuenciaSeleccionada = 'weekly';
-    });
+    weekly.querySelector('input')
+      .addEventListener('change', () => {
+        frecuenciaSeleccionada = 'weekly';
+      });
 
-    biweekly.querySelector('input').addEventListener('change', () => {
-      frecuenciaSeleccionada = 'biweekly';
-    });
+    biweekly.querySelector('input')
+      .addEventListener('change', () => {
+        frecuenciaSeleccionada = 'biweekly';
+      });
 
-    field.append(label, weekly, biweekly);
+    field.append(
+      label,
+      weekly,
+      biweekly
+    );
 
     const note = document.createElement('p');
+
     note.textContent =
       'La compra a crédito requiere una cuenta aprobada y activa. ' +
       'El sistema verificará tu cupo al confirmar.';
@@ -4517,23 +5064,41 @@ async function actualizarOpcionesCheckout() {
 // ==================================================
 
 function validarCheckout() {
+
   if (carrito.size === 0) {
     throw new Error('Tu carrito está vacío.');
   }
 
+  // ==================================================
+  // VALIDAR PAGO DE CONTADO
+  // ==================================================
+
   if (tipoPagoSeleccionado === 'contado') {
-    if (!['transferencia', 'contra_entrega'].includes(
-      modalidadContadoSeleccionada
-    )) {
-      throw new Error('Selecciona cómo deseas pagar.');
+
+    if (![
+      'transferencia',
+      'contra_entrega'
+    ].includes(modalidadContadoSeleccionada)) {
+
+      throw new Error(
+        'Selecciona cómo deseas pagar.'
+      );
     }
 
-    if (modalidadContadoSeleccionada === 'contra_entrega') {
+    // PAGO CONTRA ENTREGA
+
+    if (
+      modalidadContadoSeleccionada === 'contra_entrega'
+    ) {
       return;
     }
 
+    // TRANSFERENCIA O CONSIGNACIÓN
+
     if (!medioPagoSeleccionado) {
-      throw new Error('Selecciona un medio de pago.');
+      throw new Error(
+        'Selecciona un medio de pago.'
+      );
     }
 
     const existe = mediosPagoDisponibles.some(
@@ -4547,7 +5112,9 @@ function validarCheckout() {
     }
 
     if (!comprobanteCompraSeleccionado) {
-      throw new Error('Adjunta el comprobante de tu transferencia.');
+      throw new Error(
+        'Adjunta el comprobante de tu transferencia.'
+      );
     }
 
     const tiposPermitidos = [
@@ -4556,26 +5123,50 @@ function validarCheckout() {
       'image/webp'
     ];
 
-    if (!tiposPermitidos.includes(comprobanteCompraSeleccionado.type)) {
-      throw new Error('El comprobante debe ser JPG, PNG o WEBP.');
+    if (
+      !tiposPermitidos.includes(
+        comprobanteCompraSeleccionado.type
+      )
+    ) {
+      throw new Error(
+        'El comprobante debe ser JPG, PNG o WEBP.'
+      );
     }
 
-    if (comprobanteCompraSeleccionado.size > 5 * 1024 * 1024) {
-      throw new Error('El comprobante no puede superar los 5 MB.');
+    if (
+      comprobanteCompraSeleccionado.size >
+      5 * 1024 * 1024
+    ) {
+      throw new Error(
+        'El comprobante no puede superar los 5 MB.'
+      );
     }
 
     return;
   }
+
+  // ==================================================
+  // VALIDAR COMPRA A CRÉDITO
+  // ==================================================
 
   if (tipoPagoSeleccionado === 'credito') {
-    if (!['weekly', 'biweekly'].includes(frecuenciaSeleccionada)) {
-      throw new Error('Selecciona una frecuencia de pago válida.');
+
+    if (
+      !['weekly', 'biweekly'].includes(
+        frecuenciaSeleccionada
+      )
+    ) {
+      throw new Error(
+        'Selecciona una frecuencia de pago válida.'
+      );
     }
 
     return;
   }
 
-  throw new Error('Selecciona una modalidad de pago válida.');
+  throw new Error(
+    'Selecciona una modalidad de pago válida.'
+  );
 }
 
 // ==================================================
@@ -4594,6 +5185,8 @@ async function confirmarPedido() {
   if (!confirmButton || !message) return;
 
   try {
+    // VERIFICAR SESIÓN
+
     const { data: sessionData, error: sessionError } =
       await supabaseClient.auth.getSession();
 
@@ -4605,7 +5198,11 @@ async function confirmarPedido() {
       );
     }
 
+    // VALIDAR CHECKOUT
+
     validarCheckout();
+
+    // PREPARAR PRODUCTOS
 
     const productosParaEnviar = Array.from(
       carrito.entries()
@@ -4613,6 +5210,8 @@ async function confirmarPedido() {
       product_id: productId,
       quantity: item.quantity
     }));
+
+    // VALIDAR IDENTIFICADORES Y CANTIDADES
 
     const productosValidos = productosParaEnviar.every(item => {
       const idValido =
@@ -4631,7 +5230,11 @@ async function confirmarPedido() {
       );
     }
 
+    // CALCULAR TOTAL
+
     const totalEstimado = calcularTotalCarrito();
+
+    // IDENTIFICAR MEDIO DE PAGO
 
     const metodoSeleccionado =
       tipoPagoSeleccionado === 'contado' &&
@@ -4640,6 +5243,8 @@ async function confirmarPedido() {
             method => method.id === medioPagoSeleccionado
           )
         : null;
+
+    // PREPARAR DESCRIPCIÓN DEL PAGO
 
     let detallePago = '';
 
@@ -4660,6 +5265,8 @@ async function confirmarPedido() {
           : 'Quincenal');
     }
 
+    // CONFIRMAR CON EL CLIENTE
+
     const mensajeConfirmacion =
       `¿Deseas confirmar tu pedido?\n\n` +
       `Productos diferentes: ${productosParaEnviar.length}\n` +
@@ -4669,12 +5276,18 @@ async function confirmarPedido() {
 
     if (!confirm(mensajeConfirmacion)) return;
 
+    // BLOQUEAR ENVÍO DUPLICADO
+
     enviandoPedido = true;
+
     confirmButton.disabled = true;
+
     confirmButton.textContent = 'Enviando pedido...';
 
     message.textContent =
       'Verificando disponibilidad, pago y registrando tu pedido...';
+
+    // PREPARAR RUTA DEL COMPROBANTE
 
     let proofPath = null;
 
@@ -4689,6 +5302,10 @@ async function confirmarPedido() {
         'image/png': 'png',
         'image/webp': 'webp'
       };
+
+// ==================================================
+// SUBIR COMPROBANTE DE PAGO
+// ==================================================
 
       const extension = extensiones[archivo.type];
 
@@ -4719,26 +5336,35 @@ async function confirmarPedido() {
       }
     }
 
+    // ==================================================
+    // REGISTRAR PEDIDO EN SUPABASE
+    // ==================================================
+
     message.textContent = 'Registrando tu pedido...';
 
     const { data, error } = await supabaseClient.rpc(
       'confirmar_pedido_cliente_v3',
       {
         p_productos: productosParaEnviar,
+
         p_payment_type: tipoPagoSeleccionado,
+
         p_payment_method_id:
           tipoPagoSeleccionado === 'contado' &&
           modalidadContadoSeleccionada === 'transferencia'
             ? medioPagoSeleccionado
             : null,
+
         p_repayment_frequency:
           tipoPagoSeleccionado === 'credito'
             ? frecuenciaSeleccionada
             : null,
+
         p_payment_mode:
           tipoPagoSeleccionado === 'contado'
             ? modalidadContadoSeleccionada
             : null,
+
         p_proof_path: proofPath
       }
     );
@@ -4751,6 +5377,10 @@ async function confirmarPedido() {
       );
     }
 
+    // ==================================================
+    // LIMPIAR CARRITO Y REINICIAR CHECKOUT
+    // ==================================================
+
     carrito.clear();
 
     checkoutAbierto = false;
@@ -4762,11 +5392,20 @@ async function confirmarPedido() {
 
     renderizarCarrito();
 
-    const checkoutAreaEl = document.getElementById('checkoutArea');
-    const cartItemsEl = document.getElementById('cartItems');
-    const cartTotalEl = document.querySelector('.cart-total');
-    const confirmOrderBtnEl = document.getElementById('confirmOrderBtn');
-    const cartMessageEl = document.getElementById('cartMessage');
+    const checkoutAreaEl =
+      document.getElementById('checkoutArea');
+
+    const cartItemsEl =
+      document.getElementById('cartItems');
+
+    const cartTotalEl =
+      document.querySelector('.cart-total');
+
+    const confirmOrderBtnEl =
+      document.getElementById('confirmOrderBtn');
+
+    const cartMessageEl =
+      document.getElementById('cartMessage');
 
     if (checkoutAreaEl) checkoutAreaEl.hidden = true;
     if (cartItemsEl) cartItemsEl.hidden = false;
@@ -4774,7 +5413,8 @@ async function confirmarPedido() {
     if (confirmOrderBtnEl) confirmOrderBtnEl.hidden = false;
 
     if (cartMessageEl) {
-      cartMessageEl.textContent = '¡Tu pedido fue registrado correctamente!';
+      cartMessageEl.textContent =
+        '¡Tu pedido fue registrado correctamente!';
     }
 
     message.textContent = '';
@@ -4788,6 +5428,11 @@ async function confirmarPedido() {
       '¡Tu pedido fue registrado correctamente! Ya puedes consultar su estado en Mis pedidos.';
 
   } catch (error) {
+
+    // ==================================================
+    // MANEJO DE ERRORES
+    // ==================================================
+
     console.error('Error confirmando pedido:', error);
 
     let mensajeError =
@@ -4847,6 +5492,11 @@ async function confirmarPedido() {
     notify('No se pudo confirmar el pedido');
 
   } finally {
+
+    // ==================================================
+    // RESTABLECER BOTÓN DE CONFIRMACIÓN
+    // ==================================================
+
     enviandoPedido = false;
 
     if (confirmButton) {
@@ -4863,23 +5513,29 @@ async function confirmarPedido() {
 // ==================================================
 
 async function cargarCatalogoClientes() {
-  if (!customerCatalog) return;
+  if (!customerMessage || !customerCatalog) return;
 
-  if (customerMessage) customerMessage.textContent = 'Cargando catálogo...';
+  customerMessage.textContent = 'Cargando catálogo...';
+
   customerCatalog.replaceChildren();
 
   const { data, error } = await supabaseClient
     .from('catalogo_clientes')
-    .select('id, name, description, category, sale_price, image_url')
+    .select(`
+      id,
+      name,
+      description,
+      category,
+      sale_price,
+      image_url
+    `)
     .order('name', { ascending: true });
 
   if (error) {
     console.error('Error cargando catálogo:', error);
 
-    if (customerMessage) {
-      customerMessage.textContent =
-        'No se pudo cargar el catálogo. Intenta nuevamente.';
-    }
+    customerMessage.textContent =
+      'No se pudo cargar el catálogo. Intenta nuevamente.';
 
     customerCatalog.textContent =
       'No fue posible consultar los productos.';
@@ -4888,6 +5544,8 @@ async function cargarCatalogoClientes() {
   }
 
   customerProducts = data || [];
+
+  // VERIFICAR PRODUCTOS DISPONIBLES
 
   const disponibles = new Set(
     customerProducts.map(product => product.id)
@@ -4900,17 +5558,17 @@ async function cargarCatalogoClientes() {
   }
 
   cargarCategoriasClientes();
+
   mostrarProductosClientes();
+
   renderizarCarrito();
 
-  if (customerMessage) {
-    customerMessage.textContent =
-      `${customerProducts.length} producto(s) en nuestro catálogo.`;
-  }
+  customerMessage.textContent =
+    `${customerProducts.length} producto(s) en nuestro catálogo.`;
 }
 
 // ==================================================
-// CATEGORÍAS DEL CATÁLOGO DEL CLIENTE
+// CATEGORÍAS DEL CATÁLOGO DE CLIENTES
 // ==================================================
 
 function cargarCategoriasClientes() {
@@ -4921,7 +5579,9 @@ function cargarCategoriasClientes() {
   customerCategory.replaceChildren();
 
   const todas = document.createElement('option');
+
   todas.value = '';
+
   todas.textContent = 'Todas las categorías';
 
   customerCategory.appendChild(todas);
@@ -4936,7 +5596,9 @@ function cargarCategoriasClientes() {
 
   categorias.forEach(category => {
     const option = document.createElement('option');
+
     option.value = category;
+
     option.textContent = category;
 
     customerCategory.appendChild(option);
@@ -4953,14 +5615,21 @@ function cargarCategoriasClientes() {
 
 function crearTarjetaCliente(product) {
   const card = document.createElement('article');
+
   card.className = 'customer-product';
+
+  // FOTOGRAFÍA DEL PRODUCTO
 
   if (product.image_url) {
     const image = document.createElement('img');
 
     image.src = product.image_url;
-    image.alt = product.name || 'Producto AP ACCESORIOS';
+
+    image.alt =
+      product.name || 'Producto AP ACCESORIOS';
+
     image.loading = 'lazy';
+
     image.decoding = 'async';
 
     image.onerror = () => {
@@ -4970,38 +5639,65 @@ function crearTarjetaCliente(product) {
     card.appendChild(image);
   }
 
+  // INFORMACIÓN DEL PRODUCTO
+
   const info = document.createElement('div');
+
   info.className = 'customer-product-info';
 
   const name = document.createElement('h3');
-  name.textContent = product.name || 'Producto';
+
+  name.textContent =
+    product.name || 'Producto';
 
   const category = document.createElement('p');
+
   category.className = 'customer-product-category';
-  category.textContent = product.category || 'Accesorios';
+
+  category.textContent =
+    product.category || 'Accesorios';
 
   const description = document.createElement('p');
-  description.className = 'customer-product-description';
+
+  description.className =
+    'customer-product-description';
 
   description.textContent =
     product.description ||
     'Consulta más información sobre este producto.';
 
+  // PRECIO
+
   const price = document.createElement('p');
+
   price.className = 'customer-product-price';
+
   price.textContent = money(product.sale_price);
 
+  // AGREGAR AL CARRITO
+
   const addButton = document.createElement('button');
+
   addButton.type = 'button';
+
   addButton.className = 'add-cart-btn';
+
   addButton.textContent = 'Agregar al carrito';
 
   addButton.addEventListener('click', () => {
     agregarAlCarrito(product);
   });
 
-  
-  info.append(name, category, description, price);
+  info.append(
+    name,
+    category,
+    description,
+    price
+  );
+
+  // ==================================================
+  // CONSULTAR OPINIONES EN APEOPLE
+  // ==================================================
 
   const accesoAPeople = document.getElementById(
     'customerAPeopleTab'
@@ -5022,9 +5718,9 @@ function crearTarjetaCliente(product) {
     opiniones.addEventListener('click', () => {
 
       mostrarVistaCliente('apeople', {
-  productoId: product.id,
-  vista: 'community'
-});
+        productoId: product.id,
+        vista: 'community'
+      });
 
     });
 
@@ -5036,7 +5732,6 @@ function crearTarjetaCliente(product) {
   return card;
 }
 
-
 // ==================================================
 // MOSTRAR PRODUCTOS DEL CLIENTE
 // ==================================================
@@ -5044,22 +5739,32 @@ function crearTarjetaCliente(product) {
 function mostrarProductosClientes() {
   if (!customerCatalog) return;
 
-  const search = (customerSearch?.value || '').trim().toLowerCase();
-  const category = customerCategory?.value || '';
+  const search =
+    (customerSearch?.value || '')
+      .trim()
+      .toLowerCase();
+
+  const category =
+    customerCategory?.value || '';
 
   const filtrados = customerProducts.filter(product => {
-    const name = (product.name || '').toLowerCase();
+
+    const name =
+      (product.name || '').toLowerCase();
+
     const description =
       (product.description || '').toLowerCase();
 
-    const productCategory = product.category || '';
+    const productCategory =
+      product.category || '';
 
     const coincideTexto =
       name.includes(search) ||
       description.includes(search);
 
     const coincideCategoria =
-      !category || productCategory === category;
+      !category ||
+      productCategory === category;
 
     return coincideTexto && coincideCategoria;
   });
@@ -5067,22 +5772,31 @@ function mostrarProductosClientes() {
   customerCatalog.replaceChildren();
 
   if (!filtrados.length) {
+
     const empty = document.createElement('p');
+
     empty.className = 'customer-empty';
 
     empty.textContent =
       'No encontramos productos con esa búsqueda.';
 
     customerCatalog.appendChild(empty);
+
     return;
   }
 
   filtrados.forEach(product => {
+
     customerCatalog.appendChild(
       crearTarjetaCliente(product)
     );
+
   });
 }
+
+// ==================================================
+// EVENTOS DEL BUSCADOR Y CATEGORÍAS
+// ==================================================
 
 customerSearch?.addEventListener(
   'input',
@@ -5100,7 +5814,9 @@ customerCategory?.addEventListener(
 
 document.getElementById('themeBtn')
   ?.addEventListener('click', () => {
+
     document.body.classList.toggle('light');
+
   });
 
 // ==================================================
@@ -5127,7 +5843,10 @@ async function iniciarAplicacion() {
   }
 
   const hash = window.location.hash;
-  const params = new URLSearchParams(hash.replace(/^#/, ''));
+
+  const params = new URLSearchParams(
+    hash.replace(/^#/, '')
+  );
 
   if (params.get('type') === 'recovery') {
     showResetPassword();
@@ -5137,9 +5856,8 @@ async function iniciarAplicacion() {
   await dirigirSegunRol(data.session.user);
 }
 
-
 // ==================================================
-// APEOPLE - NAVEGACIÓN INTERNA
+// APEOPLE - VARIABLES GENERALES
 // ==================================================
 
 let apeopleVistaActual = 'community';
@@ -5154,6 +5872,9 @@ let apeopleCargando = false;
 let apeopleConsultaActual = 0;
 let apeopleSesionActual = 0;
 
+// ==================================================
+// APEOPLE - NAVEGACIÓN INTERNA DEL CLIENTE
+// ==================================================
 
 function mostrarVistaAPeople(nombre) {
 
@@ -5176,9 +5897,11 @@ function mostrarVistaAPeople(nombre) {
   apeopleVistaActual = nombre;
 
   Object.entries(vistas).forEach(([key, section]) => {
+
     if (section) {
       section.hidden = key !== nombre;
     }
+
   });
 
   document.querySelectorAll(
@@ -5194,6 +5917,7 @@ function mostrarVistaAPeople(nombre) {
       'aria-pressed',
       String(activa)
     );
+
   });
 
   if (nombre === 'community') {
@@ -5209,22 +5933,28 @@ function mostrarVistaAPeople(nombre) {
   }
 }
 
+document.querySelectorAll(
+  '[data-apeople-view]'
+).forEach(button => {
 
-document.querySelectorAll('[data-apeople-view]')
-  .forEach(button => {
-    button.addEventListener('click', () => {
-      mostrarVistaAPeople(button.dataset.apeopleView);
-    });
+  button.addEventListener('click', () => {
+
+    mostrarVistaAPeople(
+      button.dataset.apeopleView
+    );
+
   });
+
+});
 
 // ==================================================
 // APEOPLE - NAVEGACIÓN INTERNA DEL ADMINISTRADOR
 // ==================================================
 
-
 function mostrarVistaAPeopleAdmin(nombre) {
 
   const vistas = {
+
     reviews: document.getElementById(
       'adminAPeopleReviewsView'
     ),
@@ -5232,6 +5962,7 @@ function mostrarVistaAPeopleAdmin(nombre) {
     comments: document.getElementById(
       'adminAPeopleCommentsView'
     )
+
   };
 
   if (!vistas[nombre]) return;
@@ -5269,23 +6000,29 @@ function mostrarVistaAPeopleAdmin(nombre) {
   }
 }
 
+document.querySelectorAll(
+  '[data-admin-apeople-view]'
+).forEach(button => {
 
-document.querySelectorAll('[data-admin-apeople-view]')
-  .forEach(button => {
-    button.addEventListener('click', () => {
-      mostrarVistaAPeopleAdmin(button.dataset.adminApeopleView);
-    });
+  button.addEventListener('click', () => {
+
+    mostrarVistaAPeopleAdmin(
+      button.dataset.adminApeopleView
+    );
+
   });
 
+});
 
 // ==================================================
 // APEOPLE - CARGAR PUBLICACIONES DE LA COMUNIDAD
 // ==================================================
 
-
 async function cargarComunidadAPeople(reiniciar = true) {
 
-  const feed = document.getElementById('apeopleFeed');
+  const feed = document.getElementById(
+    'apeopleFeed'
+  );
 
   const mensaje = document.getElementById(
     'apeopleCommunityMessage'
@@ -5310,18 +6047,23 @@ async function cargarComunidadAPeople(reiniciar = true) {
   if (reiniciar) {
 
     apeopleOffset = 0;
+
     apeoplePublicaciones = [];
 
     feed.replaceChildren();
+
   }
 
   mensaje.replaceChildren();
 
   const aviso = document.createElement('p');
 
-  aviso.textContent = 'Consultando publicaciones...';
+  aviso.textContent =
+    'Consultando publicaciones...';
 
   mensaje.appendChild(aviso);
+
+  // MOSTRAR TODA LA COMUNIDAD
 
   if (productoFiltro) {
 
@@ -5389,9 +6131,7 @@ async function cargarComunidadAPeople(reiniciar = true) {
     }
 
     if (cargarMas) {
-
       cargarMas.hidden = publicaciones.length < 20;
-
     }
 
   } catch (error) {
@@ -5413,55 +6153,75 @@ async function cargarComunidadAPeople(reiniciar = true) {
   } finally {
 
     if (consulta === apeopleConsultaActual) {
-
       apeopleCargando = false;
-
     }
+
   }
 }
-
 
 // ==================================================
 // APEOPLE - MOSTRAR PUBLICACIONES
 // ==================================================
 
 function renderizarComunidadAPeople() {
-  const feed = document.getElementById('apeopleFeed');
+
+  const feed = document.getElementById(
+    'apeopleFeed'
+  );
 
   if (!feed) return;
 
   feed.replaceChildren();
 
   apeoplePublicaciones.forEach(publicacion => {
-    feed.appendChild(crearTarjetaAPeople(publicacion));
+
+    feed.appendChild(
+      crearTarjetaAPeople(publicacion)
+    );
+
   });
 }
 
+// ==================================================
+// APEOPLE - TARJETA DE PUBLICACIÓN
+// ==================================================
+
 function crearTarjetaAPeople(publicacion) {
+
   const tarjeta = document.createElement('article');
+
   tarjeta.className = 'apeople-post';
+
   tarjeta.dataset.reviewId = publicacion.id;
 
   const estrellas = Math.max(
     0,
-    Math.min(5, Math.trunc(Number(publicacion.rating) || 0))
+    Math.min(
+      5,
+      Math.trunc(Number(publicacion.rating) || 0)
+    )
   );
 
   tarjeta.innerHTML = `
+
     <div class="apeople-post-header">
 
       <div class="apeople-avatar">
+
         ${escapeHTML(
           (publicacion.nombre_publico || 'C')
             .charAt(0)
             .toUpperCase()
         )}
+
       </div>
 
       <div class="apeople-author">
+
         <strong>
           ${escapeHTML(
-            publicacion.nombre_publico || 'Comprador verificado'
+            publicacion.nombre_publico ||
+            'Comprador verificado'
           )}
         </strong>
 
@@ -5470,23 +6230,37 @@ function crearTarjetaAPeople(publicacion) {
         </small>
 
         <small class="muted">
-          ${escapeHTML(formatoFecha(publicacion.published_at))}
+          ${escapeHTML(
+            formatoFecha(publicacion.published_at)
+          )}
         </small>
+
       </div>
 
     </div>
 
     <div class="apeople-product-name">
-      ${escapeHTML(publicacion.product_name || 'Producto')}
+
+      ${escapeHTML(
+        publicacion.product_name || 'Producto'
+      )}
+
     </div>
 
-    <div class="apeople-stars"
-         aria-label="${estrellas} de 5 estrellas">
-      ${'★'.repeat(estrellas)}${'☆'.repeat(5 - estrellas)}
+    <div
+      class="apeople-stars"
+      aria-label="${estrellas} de 5 estrellas"
+    >
+
+      ${'★'.repeat(estrellas)}
+      ${'☆'.repeat(5 - estrellas)}
+
     </div>
 
     <div class="apeople-review-text">
+
       ${escapeHTML(publicacion.review_text || '')}
+
     </div>
 
     <div class="apeople-experience-details">
@@ -5494,14 +6268,18 @@ function crearTarjetaAPeople(publicacion) {
       <p>
         Entrega:
         <strong>
-          ${escapeHTML(publicacion.delivery_speed || '')}
+          ${escapeHTML(
+            publicacion.delivery_speed || ''
+          )}
         </strong>
       </p>
 
       <p>
         Estado del producto:
         <strong>
-          ${escapeHTML(publicacion.product_condition || '')}
+          ${escapeHTML(
+            publicacion.product_condition || ''
+          )}
         </strong>
       </p>
 
@@ -5514,55 +6292,76 @@ function crearTarjetaAPeople(publicacion) {
 
     </div>
 
-<div class="apeople-post-photos" hidden></div>
+    <div class="apeople-post-photos" hidden></div>
 
     <div class="apeople-post-actions">
 
       <button
         type="button"
-        
-class="apeople-like-btn"
-aria-label="Me gusta"
-aria-pressed="${Boolean(publicacion.liked_by_me)}"
-
+        class="apeople-like-btn ${publicacion.liked_by_me ? 'liked' : ''}"
+        aria-label="Me gusta"
+        aria-pressed="${Boolean(publicacion.liked_by_me)}"
       >
+
         ${publicacion.liked_by_me ? '♥' : '♡'}
         ${Number(publicacion.total_likes) || 0}
+
       </button>
 
       <button
         type="button"
         class="apeople-comment-btn"
-aria-expanded="false"
+        aria-expanded="false"
       >
+
         Comentarios
         ${Number(publicacion.total_comments) || 0}
+
       </button>
 
     </div>
+
   `;
 
-  
-  
-  const botonLike = tarjeta.querySelector('.apeople-like-btn');
+  // ==================================================
+  // EVENTO ME GUSTA
+  // ==================================================
+
+  const botonLike = tarjeta.querySelector(
+    '.apeople-like-btn'
+  );
 
   botonLike?.addEventListener('click', () => {
-    cambiarMeGustaAPeople(publicacion, botonLike);
+
+    cambiarMeGustaAPeople(
+      publicacion,
+      botonLike
+    );
+
   });
+
+  // ==================================================
+  // EVENTO COMENTARIOS
+  // ==================================================
 
   const botonComentarios = tarjeta.querySelector(
     '.apeople-comment-btn'
   );
 
   botonComentarios?.addEventListener('click', () => {
+
     abrirComentariosAPeople(
       publicacion,
       tarjeta,
       botonComentarios
     );
+
   });
 
-  
+  // ==================================================
+  // FOTOGRAFÍAS DE LA PUBLICACIÓN
+  // ==================================================
+
   const contenedorFotos = tarjeta.querySelector(
     '.apeople-post-photos'
   );
@@ -5582,37 +6381,45 @@ aria-expanded="false"
   return tarjeta;
 }
 
-
-
-
 // ==================================================
-// APEOPLE - ACTUALIZAR Y CARGAR MÁS PUBLICACIONES
+// APEOPLE - ACTUALIZAR PUBLICACIONES
 // ==================================================
 
 document.getElementById('apeopleRefreshBtn')
   ?.addEventListener('click', () => {
+
     cargarComunidadAPeople(true);
+
   });
+
+// ==================================================
+// APEOPLE - CARGAR MÁS PUBLICACIONES
+// ==================================================
 
 document.getElementById('apeopleLoadMoreBtn')
   ?.addEventListener('click', () => {
-    cargarComunidadAPeople(false);
-  });
 
+    cargarComunidadAPeople(false);
+
+  });
 
 // ==================================================
 // APEOPLE - ME GUSTA
 // ==================================================
 
 async function cambiarMeGustaAPeople(publicacion, boton) {
+
   if (!boton || boton.disabled) return;
 
-  const estadoAnterior = Boolean(publicacion.liked_by_me);
+  const estadoAnterior =
+    Boolean(publicacion.liked_by_me);
+
   const nuevoEstado = !estadoAnterior;
 
   boton.disabled = true;
 
   try {
+
     const { data, error } = await supabaseClient.rpc(
       'apeople_me_gusta',
       {
@@ -5624,7 +6431,11 @@ async function cambiarMeGustaAPeople(publicacion, boton) {
     if (error) throw error;
 
     if (data !== nuevoEstado) {
-      throw new Error('No se pudo confirmar la reacción.');
+
+      throw new Error(
+        'No se pudo confirmar la reacción.'
+      );
+
     }
 
     publicacion.liked_by_me = nuevoEstado;
@@ -5638,7 +6449,10 @@ async function cambiarMeGustaAPeople(publicacion, boton) {
     boton.textContent =
       `${nuevoEstado ? '♥' : '♡'} ${publicacion.total_likes}`;
 
-    boton.classList.toggle('liked', nuevoEstado);
+    boton.classList.toggle(
+      'liked',
+      nuevoEstado
+    );
 
     boton.setAttribute(
       'aria-pressed',
@@ -5646,24 +6460,35 @@ async function cambiarMeGustaAPeople(publicacion, boton) {
     );
 
   } catch (error) {
-    console.error('Error registrando Me gusta:', error);
 
-    notify('No se pudo registrar tu reacción. Intenta nuevamente.');
+    console.error(
+      'Error registrando Me gusta:',
+      error
+    );
+
+    notify(
+      'No se pudo registrar tu reacción. Intenta nuevamente.'
+    );
 
   } finally {
+
     boton.disabled = false;
+
   }
 }
-
 
 // ==================================================
 // APEOPLE - COMENTARIOS DE PUBLICACIONES
 // ==================================================
 
 function abrirComentariosAPeople(publicacion, tarjeta, boton) {
-  let panel = tarjeta.querySelector('.apeople-comments-panel');
+
+  let panel = tarjeta.querySelector(
+    '.apeople-comments-panel'
+  );
 
   if (panel) {
+
     panel.hidden = !panel.hidden;
 
     boton.setAttribute(
@@ -5672,22 +6497,31 @@ function abrirComentariosAPeople(publicacion, tarjeta, boton) {
     );
 
     if (!panel.hidden) {
-      cargarComentariosAPeople(publicacion.id, panel);
+
+      cargarComentariosAPeople(
+        publicacion.id,
+        panel
+      );
+
     }
 
     return;
   }
 
   panel = document.createElement('section');
+
   panel.className = 'apeople-comments-panel';
 
   panel.innerHTML = `
+
     <div class="apeople-comments-heading">
       <strong>Comentarios</strong>
     </div>
 
-    <p class="apeople-comments-message muted"
-       aria-live="polite"></p>
+    <p
+      class="apeople-comments-message muted"
+      aria-live="polite"
+    ></p>
 
     <div class="apeople-comments-list"></div>
 
@@ -5710,17 +6544,22 @@ function abrirComentariosAPeople(publicacion, tarjeta, boton) {
       </button>
 
     </form>
+
   `;
 
   tarjeta.appendChild(panel);
 
-  boton.setAttribute('aria-expanded', 'true');
+  boton.setAttribute(
+    'aria-expanded',
+    'true'
+  );
 
   const formulario = panel.querySelector(
     '.apeople-comment-form'
   );
 
   formulario.addEventListener('submit', event => {
+
     event.preventDefault();
 
     enviarComentarioAPeople(
@@ -5728,9 +6567,13 @@ function abrirComentariosAPeople(publicacion, tarjeta, boton) {
       panel,
       boton
     );
+
   });
 
-  cargarComentariosAPeople(publicacion.id, panel);
+  cargarComentariosAPeople(
+    publicacion.id,
+    panel
+  );
 }
 
 // ==================================================
@@ -5738,20 +6581,34 @@ function abrirComentariosAPeople(publicacion, tarjeta, boton) {
 // ==================================================
 
 async function cargarComentariosAPeople(reviewId, panel) {
-  const lista = panel.querySelector('.apeople-comments-list');
+
+  const lista = panel.querySelector(
+    '.apeople-comments-list'
+  );
 
   const mensaje = panel.querySelector(
     '.apeople-comments-message'
   );
 
-  mensaje.textContent = 'Consultando comentarios...';
+  mensaje.textContent =
+    'Consultando comentarios...';
 
   try {
+
     const { data, error } = await supabaseClient
+
       .from('comunidad_comentarios')
-      .select('id, nombre_publico, comment_text, created_at')
+
+      .select(
+        'id, nombre_publico, comment_text, created_at'
+      )
+
       .eq('review_id', reviewId)
-      .order('created_at', { ascending: false })
+
+      .order('created_at', {
+        ascending: false
+      })
+
       .limit(50);
 
     if (error) throw error;
@@ -5761,45 +6618,65 @@ async function cargarComentariosAPeople(reviewId, panel) {
     const comentarios = data || [];
 
     comentarios.forEach(comentario => {
-      const elemento = document.createElement('article');
+
+      const elemento =
+        document.createElement('article');
 
       elemento.className = 'apeople-comment';
 
       elemento.innerHTML = `
+
         <div class="apeople-comment-header">
 
           <strong>
+
             ${escapeHTML(
               comentario.nombre_publico ||
               'Comprador verificado'
             )}
+
           </strong>
 
           <small class="muted">
+
             ${escapeHTML(
               formatoFecha(comentario.created_at)
             )}
+
           </small>
 
         </div>
 
         <p>
-          ${escapeHTML(comentario.comment_text || '')}
+
+          ${escapeHTML(
+            comentario.comment_text || ''
+          )}
+
         </p>
+
       `;
 
       lista.appendChild(elemento);
+
     });
 
     mensaje.textContent = comentarios.length
+
       ? ''
+
       : 'Sé el primero en comentar.';
 
   } catch (error) {
-    console.error('Error cargando comentarios:', error);
+
+    console.error(
+      'Error cargando comentarios:',
+      error
+    );
 
     mensaje.textContent =
       'No se pudieron consultar los comentarios.';
+
   }
 }
 
@@ -5812,26 +6689,36 @@ async function enviarComentarioAPeople(
   panel,
   botonComentarios
 ) {
-  const campo = panel.querySelector('.apeople-comment-input');
+
+  const campo = panel.querySelector(
+    '.apeople-comment-input'
+  );
 
   const botonEnviar = panel.querySelector(
     'button[type="submit"]'
   );
+
+  if (!campo || !botonEnviar) return;
 
   if (botonEnviar.disabled) return;
 
   const comentario = campo.value.trim();
 
   if (!comentario || comentario.length > 1000) {
+
     notify('Escribe un comentario válido.');
+
     return;
   }
 
   botonEnviar.disabled = true;
+
   campo.disabled = true;
+
   botonEnviar.textContent = 'Publicando...';
 
   try {
+
     const { data, error } = await supabaseClient.rpc(
       'apeople_comentar',
       {
@@ -5843,7 +6730,11 @@ async function enviarComentarioAPeople(
     if (error) throw error;
 
     if (!data) {
-      throw new Error('No se confirmó el comentario.');
+
+      throw new Error(
+        'No se confirmó el comentario.'
+      );
+
     }
 
     campo.value = '';
@@ -5854,7 +6745,9 @@ async function enviarComentarioAPeople(
     botonComentarios.textContent =
       `Comentarios ${publicacion.total_comments}`;
 
-    notify('Comentario publicado correctamente.');
+    notify(
+      'Comentario publicado correctamente.'
+    );
 
     await cargarComentariosAPeople(
       publicacion.id,
@@ -5862,22 +6755,31 @@ async function enviarComentarioAPeople(
     );
 
   } catch (error) {
-    console.error('Error publicando comentario:', error);
 
-    notify('No se pudo publicar el comentario.');
+    console.error(
+      'Error publicando comentario:',
+      error
+    );
+
+    notify(
+      'No se pudo publicar el comentario.'
+    );
 
   } finally {
+
     botonEnviar.disabled = false;
+
     campo.disabled = false;
-    botonEnviar.textContent = 'Publicar comentario';
+
+    botonEnviar.textContent =
+      'Publicar comentario';
+
   }
 }
-
 
 // ==================================================
 // APEOPLE - EXPERIENCIAS PENDIENTES
 // ==================================================
-
 
 async function cargarExperienciasAPeople() {
 
@@ -5895,6 +6797,8 @@ async function cargarExperienciasAPeople() {
 
   if (!lista || !mensaje) return;
 
+  const sesionConsulta = apeopleSesionActual;
+
   mensaje.textContent =
     'Consultando tus experiencias...';
 
@@ -5905,6 +6809,8 @@ async function cargarExperienciasAPeople() {
     const { data, error } = await supabaseClient.rpc(
       'cliente_productos_pendientes_resena'
     );
+
+    if (sesionConsulta !== apeopleSesionActual) return;
 
     if (error) throw error;
 
@@ -5917,7 +6823,10 @@ async function cargarExperienciasAPeople() {
 
       contador.hidden =
         apeopleExperiencias.length === 0;
+
     }
+
+    // FILTRAR EXPERIENCIAS POR PEDIDO
 
     const experienciasVisibles =
       apeopleExperiencias.filter(experiencia =>
@@ -5954,6 +6863,8 @@ async function cargarExperienciasAPeople() {
       lista.appendChild(botonTodas);
     }
 
+    // COMPROBAR EXPERIENCIAS DISPONIBLES
+
     if (!experienciasVisibles.length) {
 
       mensaje.textContent = apeoplePedidoFiltro
@@ -5981,6 +6892,8 @@ async function cargarExperienciasAPeople() {
 
   } catch (error) {
 
+    if (sesionConsulta !== apeopleSesionActual) return;
+
     console.error(
       'Error consultando experiencias:',
       error
@@ -5992,75 +6905,110 @@ async function cargarExperienciasAPeople() {
 
     mensaje.textContent =
       'No se pudieron consultar tus experiencias.';
+
   }
 }
-
 
 // ==================================================
 // APEOPLE - TARJETA DE EXPERIENCIA
 // ==================================================
 
 function crearTarjetaExperienciaAPeople(experiencia) {
+
   const tarjeta = document.createElement('article');
 
-  tarjeta.className = 'apeople-experience-card';
+  tarjeta.className =
+    'apeople-experience-card';
+
+  // FOTOGRAFÍA DEL PRODUCTO
 
   const imagen = document.createElement('img');
 
-  imagen.className = 'apeople-experience-image';
-  imagen.alt = experiencia.product_name || 'Producto';
+  imagen.className =
+    'apeople-experience-image';
+
+  imagen.alt =
+    experiencia.product_name || 'Producto';
+
   imagen.loading = 'lazy';
 
+  imagen.decoding = 'async';
+
   if (experiencia.image_url) {
+
     imagen.src = experiencia.image_url;
+
   } else {
+
     imagen.hidden = true;
+
   }
 
   imagen.addEventListener('error', () => {
+
     imagen.hidden = true;
+
   });
+
+  // INFORMACIÓN DEL PRODUCTO
 
   const informacion = document.createElement('div');
 
-  informacion.className = 'apeople-experience-info';
+  informacion.className =
+    'apeople-experience-info';
 
   const nombre = document.createElement('strong');
 
   nombre.textContent =
     experiencia.product_name || 'Producto';
 
+  // FECHA DE RECEPCIÓN
+
   const fecha = document.createElement('small');
 
   fecha.className = 'muted';
 
   fecha.textContent =
-    'Recibido: ' + formatoFecha(experiencia.delivered_at);
+    'Recibido: ' +
+    formatoFecha(experiencia.delivered_at);
+
+  // ESTADO DE LA EXPERIENCIA
 
   const estado = document.createElement('span');
 
-  estado.className = 'apeople-experience-status';
+  estado.className =
+    'apeople-experience-status';
 
   estado.textContent =
+
     experiencia.review_status === 'draft'
+
       ? 'Encuesta guardada'
+
       : 'Pendiente de calificar';
+
+  // BOTÓN PARA CALIFICAR
 
   const boton = document.createElement('button');
 
   boton.type = 'button';
-  boton.className = 'primary-btn apeople-rate-btn';
+
+  boton.className =
+    'primary-btn apeople-rate-btn';
 
   boton.textContent =
+
     experiencia.review_status === 'draft'
+
       ? 'Continuar experiencia'
+
       : 'Calificar producto';
 
-  
   boton.addEventListener('click', () => {
-    abrirEncuestaAPeople(experiencia);
-  });
 
+    abrirEncuestaAPeople(experiencia);
+
+  });
 
   informacion.append(
     nombre,
@@ -6069,28 +7017,38 @@ function crearTarjetaExperienciaAPeople(experiencia) {
     boton
   );
 
-  tarjeta.append(imagen, informacion);
+  tarjeta.append(
+    imagen,
+    informacion
+  );
 
   return tarjeta;
 }
-
 
 // ==================================================
 // APEOPLE - ENCUESTA DE SATISFACCIÓN
 // ==================================================
 
 async function abrirEncuestaAPeople(experiencia) {
-  document.getElementById('apeopleSurveyModal')?.remove();
+
+  document.getElementById(
+    'apeopleSurveyModal'
+  )?.remove();
+
+  const sesionConsulta = apeopleSesionActual;
 
   const modal = document.createElement('dialog');
 
   modal.id = 'apeopleSurveyModal';
+
   modal.className = 'apeople-survey-modal';
 
   modal.innerHTML = `
+
     <div class="apeople-survey-content">
 
       <div class="apeople-survey-header">
+
         <div>
           <p class="eyebrow">APEOPLE</p>
           <h2>Cuéntanos tu experiencia</h2>
@@ -6102,6 +7060,7 @@ async function abrirEncuestaAPeople(experiencia) {
           id="apeopleCloseSurvey"
           aria-label="Cerrar encuesta"
         >✕</button>
+
       </div>
 
       <p class="muted">
@@ -6109,19 +7068,25 @@ async function abrirEncuestaAPeople(experiencia) {
       </p>
 
       <h3>
-        ${escapeHTML(experiencia.product_name || 'Producto')}
+        ${escapeHTML(
+          experiencia.product_name || 'Producto'
+        )}
       </h3>
 
       <form id="apeopleSurveyForm">
 
-        <label>¿Cómo calificas tu compra?</label>
+        <label>
+          ¿Cómo calificas tu compra?
+        </label>
 
         <div
           class="apeople-rating-selector"
           role="group"
           aria-label="Calificación del producto"
         >
+
           ${[1, 2, 3, 4, 5].map(numero => `
+
             <button
               type="button"
               class="apeople-rating-star"
@@ -6129,10 +7094,15 @@ async function abrirEncuestaAPeople(experiencia) {
               aria-label="${numero} de 5 estrellas"
               aria-pressed="false"
             >☆</button>
+
           `).join('')}
+
         </div>
 
-        <p id="apeopleRatingLabel" class="muted">
+        <p
+          id="apeopleRatingLabel"
+          class="muted"
+        >
           Selecciona una calificación
         </p>
 
@@ -6140,7 +7110,10 @@ async function abrirEncuestaAPeople(experiencia) {
           ¿Cómo fue la rapidez de entrega?
         </label>
 
-        <select id="apeopleDeliverySpeed" required>
+        <select
+          id="apeopleDeliverySpeed"
+          required
+        >
           <option value="">Selecciona una opción</option>
           <option value="Muy rápida">Muy rápida</option>
           <option value="Normal">Normal</option>
@@ -6151,7 +7124,10 @@ async function abrirEncuestaAPeople(experiencia) {
           ¿En qué estado recibiste el producto?
         </label>
 
-        <select id="apeopleProductCondition" required>
+        <select
+          id="apeopleProductCondition"
+          required
+        >
           <option value="">Selecciona una opción</option>
           <option value="Excelente">Excelente</option>
           <option value="Bueno">Bueno</option>
@@ -6163,7 +7139,10 @@ async function abrirEncuestaAPeople(experiencia) {
           ¿Cumplió tus expectativas?
         </label>
 
-        <select id="apeopleExpectations" required>
+        <select
+          id="apeopleExpectations"
+          required
+        >
           <option value="">Selecciona una opción</option>
           <option value="true">Sí</option>
           <option value="false">No</option>
@@ -6181,12 +7160,15 @@ async function abrirEncuestaAPeople(experiencia) {
         ></textarea>
 
         <label class="apeople-anonymous-option">
+
           <input
             type="checkbox"
             id="apeopleAnonymous"
             checked
           >
+
           Mantener mi nombre en privado
+
         </label>
 
         <p class="muted">
@@ -6211,6 +7193,7 @@ async function abrirEncuestaAPeople(experiencia) {
       </form>
 
     </div>
+
   `;
 
   document.body.appendChild(modal);
@@ -6225,6 +7208,10 @@ async function abrirEncuestaAPeople(experiencia) {
 
   const botonGuardar = modal.querySelector(
     '#apeopleSaveSurvey'
+  );
+
+  const botonCerrar = modal.querySelector(
+    '#apeopleCloseSurvey'
   );
 
   const estrellas = modal.querySelectorAll(
@@ -6242,10 +7229,18 @@ async function abrirEncuestaAPeople(experiencia) {
 
   let calificacion = 0;
 
+  let guardando = false;
+
+  // ==================================================
+  // CALIFICACIÓN POR ESTRELLAS
+  // ==================================================
+
   function actualizarEstrellas(valor) {
+
     calificacion = Number(valor) || 0;
 
     estrellas.forEach(estrella => {
+
       const seleccionada =
         Number(estrella.dataset.rating) <= calificacion;
 
@@ -6261,59 +7256,99 @@ async function abrirEncuestaAPeople(experiencia) {
         'aria-pressed',
         String(seleccionada)
       );
+
     });
 
     modal.querySelector(
       '#apeopleRatingLabel'
     ).textContent =
+
       etiquetas[calificacion] ||
       'Selecciona una calificación';
+
   }
 
   estrellas.forEach(estrella => {
+
     estrella.addEventListener('click', () => {
-      actualizarEstrellas(estrella.dataset.rating);
+
+      actualizarEstrellas(
+        estrella.dataset.rating
+      );
+
     });
+
   });
 
-  modal.querySelector('#apeopleCloseSurvey')
-    .addEventListener('click', () => {
-      modal.close();
-    });
+  // ==================================================
+  // CERRAR ENCUESTA
+  // ==================================================
+
+  botonCerrar.addEventListener('click', () => {
+
+    if (!guardando) modal.close();
+
+  });
+
+  modal.addEventListener('cancel', event => {
+
+    if (guardando) event.preventDefault();
+
+  });
 
   modal.addEventListener('close', () => {
+
     modal.remove();
+
   });
 
   modal.showModal();
 
-  // Recuperar una encuesta guardada anteriormente.
+  // ==================================================
+  // RECUPERAR ENCUESTA GUARDADA
+  // ==================================================
 
   if (experiencia.review_status === 'draft') {
+
     const controles = formulario.querySelectorAll(
       'button, input, select, textarea'
     );
 
     controles.forEach(control => {
+
       control.disabled = true;
+
     });
 
     mensaje.textContent =
       'Recuperando tu experiencia guardada...';
 
     try {
+
       const { data, error } = await supabaseClient.rpc(
         'cliente_mis_borradores_resenas'
       );
 
+      if (
+        sesionConsulta !== apeopleSesionActual ||
+        !modal.isConnected
+      ) return;
+
       if (error) throw error;
 
       const borrador = (data || []).find(
-        item => item.sale_item_id === experiencia.sale_item_id
+
+        item =>
+          item.sale_item_id === experiencia.sale_item_id
+
       );
 
       if (!borrador) {
-        throw new Error('No se encontró el borrador.');
+
+        throw new Error(
+          'No se encontró el borrador.'
+        );
+
       }
 
       actualizarEstrellas(borrador.rating);
@@ -6328,7 +7363,9 @@ async function abrirEncuestaAPeople(experiencia) {
 
       modal.querySelector(
         '#apeopleExpectations'
-      ).value = String(borrador.met_expectations);
+      ).value = String(
+        borrador.met_expectations
+      );
 
       modal.querySelector(
         '#apeopleReviewText'
@@ -6336,16 +7373,29 @@ async function abrirEncuestaAPeople(experiencia) {
 
       modal.querySelector(
         '#apeopleAnonymous'
-      ).checked = Boolean(borrador.is_anonymous);
+      ).checked = Boolean(
+        borrador.is_anonymous
+      );
 
       controles.forEach(control => {
+
         control.disabled = false;
+
       });
 
       mensaje.textContent = '';
 
     } catch (error) {
-      console.error('Error recuperando encuesta:', error);
+
+      if (
+        sesionConsulta !== apeopleSesionActual ||
+        !modal.isConnected
+      ) return;
+
+      console.error(
+        'Error recuperando encuesta:',
+        error
+      );
 
       mensaje.textContent =
         'No se pudo recuperar tu experiencia. Cierra e intenta nuevamente.';
@@ -6354,98 +7404,157 @@ async function abrirEncuestaAPeople(experiencia) {
     }
   }
 
-  // Guardar la encuesta en Supabase.
+  // ==================================================
+  // GUARDAR ENCUESTA EN SUPABASE
+  // ==================================================
 
-  formulario.addEventListener('submit', async event => {
-    event.preventDefault();
+  formulario.addEventListener(
+    'submit',
+    async event => {
 
-    if (botonGuardar.disabled) return;
+      event.preventDefault();
 
-    if (calificacion < 1 || calificacion > 5) {
-      mensaje.textContent =
-        'Selecciona una calificación de 1 a 5 estrellas.';
+      if (guardando || botonGuardar.disabled) return;
 
-      return;
-    }
+      if (calificacion < 1 || calificacion > 5) {
 
-    botonGuardar.disabled = true;
-    botonGuardar.textContent = 'Guardando...';
+        mensaje.textContent =
+          'Selecciona una calificación de 1 a 5 estrellas.';
 
-    mensaje.textContent = '';
-
-    try {
-      const { data, error } = await supabaseClient.rpc(
-        'cliente_guardar_encuesta',
-        {
-          p_sale_item_id: experiencia.sale_item_id,
-
-          p_rating: calificacion,
-
-          p_delivery_speed: modal.querySelector(
-            '#apeopleDeliverySpeed'
-          ).value,
-
-          p_product_condition: modal.querySelector(
-            '#apeopleProductCondition'
-          ).value,
-
-          p_met_expectations: modal.querySelector(
-            '#apeopleExpectations'
-          ).value === 'true',
-
-          p_review_text: modal.querySelector(
-            '#apeopleReviewText'
-          ).value.trim() || null,
-
-          p_is_anonymous: modal.querySelector(
-            '#apeopleAnonymous'
-          ).checked
-        }
-      );
-
-      if (error) throw error;
-
-      if (!data) {
-        throw new Error('No se confirmó la encuesta.');
+        return;
       }
 
-      experiencia.review_id = data;
-      experiencia.review_status = 'draft';
+      guardando = true;
 
-      notify('Experiencia guardada correctamente.');
+      botonGuardar.disabled = true;
 
-      modal.close();
+      botonCerrar.disabled = true;
 
+      botonGuardar.textContent = 'Guardando...';
 
-await cargarExperienciasAPeople();
+      mensaje.textContent = '';
 
-if (experiencia.review_id) {
-  await abrirGaleriaAPeople(
-    experiencia.review_id
+      try {
+
+        const { data, error } =
+          await supabaseClient.rpc(
+
+            'cliente_guardar_encuesta',
+
+            {
+              p_sale_item_id:
+                experiencia.sale_item_id,
+
+              p_rating:
+                calificacion,
+
+              p_delivery_speed:
+                modal.querySelector(
+                  '#apeopleDeliverySpeed'
+                ).value,
+
+              p_product_condition:
+                modal.querySelector(
+                  '#apeopleProductCondition'
+                ).value,
+
+              p_met_expectations:
+                modal.querySelector(
+                  '#apeopleExpectations'
+                ).value === 'true',
+
+              p_review_text:
+                modal.querySelector(
+                  '#apeopleReviewText'
+                ).value.trim() || null,
+
+              p_is_anonymous:
+                modal.querySelector(
+                  '#apeopleAnonymous'
+                ).checked
+            }
+
+          );
+
+        if (
+          sesionConsulta !== apeopleSesionActual ||
+          !modal.isConnected
+        ) return;
+
+        if (error) throw error;
+
+        if (!data) {
+
+          throw new Error(
+            'No se confirmó la encuesta.'
+          );
+
+        }
+
+        experiencia.review_id = data;
+
+        experiencia.review_status = 'draft';
+
+        notify(
+          'Experiencia guardada correctamente.'
+        );
+
+        modal.close();
+
+        await cargarExperienciasAPeople();
+
+        if (
+          sesionConsulta !== apeopleSesionActual
+        ) return;
+
+        if (experiencia.review_id) {
+
+          await abrirGaleriaAPeople(
+            experiencia.review_id
+          );
+
+        }
+
+      } catch (error) {
+
+        if (
+          sesionConsulta !== apeopleSesionActual
+        ) return;
+
+        console.error(
+          'Error guardando encuesta:',
+          error
+        );
+
+        mensaje.textContent =
+          error.message ||
+          'No se pudo guardar tu experiencia.';
+
+      } finally {
+
+        guardando = false;
+
+        botonGuardar.disabled = false;
+
+        botonCerrar.disabled = false;
+
+        botonGuardar.textContent =
+          'Guardar experiencia';
+
+      }
+
+    }
   );
 }
-
-
-    } catch (error) {
-      console.error('Error guardando encuesta:', error);
-
-      mensaje.textContent =
-        'No se pudo guardar tu experiencia. Intenta nuevamente.';
-
-    } finally {
-      botonGuardar.disabled = false;
-      botonGuardar.textContent = 'Guardar experiencia';
-    }
-  });
-}
-
 
 // ==================================================
 // APEOPLE - ALMACENAMIENTO DE FOTOGRAFÍAS
 // ==================================================
 
 const APEOPLE_BUCKET = 'apeople_fotos';
+
 const APEOPLE_MAX_PHOTOS = 5;
+
 const APEOPLE_MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 
 const APEOPLE_IMAGE_TYPES = [
@@ -6459,23 +7568,34 @@ const APEOPLE_IMAGE_TYPES = [
 // ==================================================
 
 function validarFotoAPeople(archivo) {
+
   if (!archivo) {
-    throw new Error('Selecciona una fotografía.');
+
+    throw new Error(
+      'Selecciona una fotografía.'
+    );
+
   }
 
-  if (!APEOPLE_IMAGE_TYPES.includes(archivo.type)) {
+  if (
+    !APEOPLE_IMAGE_TYPES.includes(archivo.type)
+  ) {
+
     throw new Error(
       'Solo se permiten fotografías JPG, PNG y WEBP.'
     );
+
   }
 
   if (
     archivo.size === 0 ||
     archivo.size > APEOPLE_MAX_PHOTO_SIZE
   ) {
+
     throw new Error(
       'La fotografía debe tener un tamaño máximo de 5 MB.'
     );
+
   }
 }
 
@@ -6488,10 +7608,15 @@ async function subirFotoAPeople(
   archivo,
   posicion
 ) {
+
   validarFotoAPeople(archivo);
 
   if (!reviewId) {
-    throw new Error('Primero debes guardar tu experiencia.');
+
+    throw new Error(
+      'Primero debes guardar tu experiencia.'
+    );
+
   }
 
   if (
@@ -6499,76 +7624,111 @@ async function subirFotoAPeople(
     posicion < 1 ||
     posicion > APEOPLE_MAX_PHOTOS
   ) {
-    throw new Error('Posición de fotografía inválida.');
+
+    throw new Error(
+      'Posición de fotografía inválida.'
+    );
+
   }
 
   const ruta = `${reviewId}/${posicion}`;
 
   const { error: uploadError } =
     await supabaseClient.storage
+
       .from(APEOPLE_BUCKET)
+
       .upload(ruta, archivo, {
+
         cacheControl: '60',
+
         upsert: false,
+
         contentType: archivo.type
+
       });
 
   if (uploadError) throw uploadError;
 
   try {
-    const { data, error } = await supabaseClient.rpc(
-      'cliente_registrar_foto_resena',
-      {
-        p_review_id: reviewId,
-        p_storage_path: ruta,
-        p_position: posicion
-      }
-    );
+
+    const { data, error } =
+      await supabaseClient.rpc(
+
+        'cliente_registrar_foto_resena',
+
+        {
+          p_review_id: reviewId,
+
+          p_storage_path: ruta,
+
+          p_position: posicion
+        }
+
+      );
 
     if (error) throw error;
 
     if (!data) {
+
       throw new Error(
         'No se pudo registrar la fotografía.'
       );
+
     }
 
     return {
       id: data,
+
       review_id: reviewId,
+
       storage_path: ruta,
+
       position: posicion
     };
 
   } catch (error) {
-    // Comprobar si el registro existe antes de limpiar
-    // un archivo cuya confirmación pudo haber fallado.
 
-    const { data: fotos, error: consultaError } =
-      await supabaseClient.rpc(
-        'apeople_obtener_fotos',
-        {
-          p_review_id: reviewId
-        }
-      );
+    // COMPROBAR SI LA FOTOGRAFÍA FUE REGISTRADA
+    // ANTES DE ELIMINAR EL ARCHIVO
+
+    const {
+      data: fotos,
+      error: consultaError
+    } = await supabaseClient.rpc(
+
+      'apeople_obtener_fotos',
+
+      {
+        p_review_id: reviewId
+      }
+
+    );
 
     if (!consultaError) {
+
       const registrada = (fotos || []).find(
+
         foto => foto.storage_path === ruta
+
       );
 
       if (registrada) return registrada;
 
       const { error: limpiezaError } =
         await supabaseClient.storage
+
           .from(APEOPLE_BUCKET)
+
           .remove([ruta]);
 
       if (limpiezaError) {
+
         console.error(
           'Error limpiando fotografía:',
           limpiezaError
         );
+
       }
     }
 
@@ -6581,14 +7741,18 @@ async function subirFotoAPeople(
 // ==================================================
 
 async function obtenerUrlFotoAPeople(ruta) {
+
   if (!ruta) return null;
 
   const { data, error } =
     await supabaseClient.storage
+
       .from(APEOPLE_BUCKET)
+
       .createSignedUrl(ruta, 300);
 
   if (error) {
+
     console.error(
       'Error consultando fotografía APeople:',
       error
@@ -6605,61 +7769,81 @@ async function obtenerUrlFotoAPeople(ruta) {
 // ==================================================
 
 async function obtenerFotosAPeople(reviewId) {
-  const { data, error } = await supabaseClient.rpc(
-    'apeople_obtener_fotos',
-    {
-      p_review_id: reviewId
-    }
-  );
+
+  const { data, error } =
+    await supabaseClient.rpc(
+
+      'apeople_obtener_fotos',
+
+      {
+        p_review_id: reviewId
+      }
+
+    );
 
   if (error) throw error;
 
   const fotos = data || [];
 
   return Promise.all(
+
     fotos.map(async foto => ({
+
       ...foto,
+
       url: await obtenerUrlFotoAPeople(
         foto.storage_path
       )
+
     }))
+
   );
 }
-
 
 // ==================================================
 // APEOPLE - ELIMINAR FOTOGRAFÍA
 // ==================================================
 
 async function eliminarFotoAPeople(foto) {
+
   if (!foto?.id || !foto?.storage_path) {
+
     throw new Error(
       'No se encontró la fotografía seleccionada.'
     );
+
   }
 
   const { data: ruta, error } =
     await supabaseClient.rpc(
+
       'apeople_eliminar_foto',
+
       {
         p_photo_id: foto.id
       }
+
     );
 
   if (error) throw error;
 
   if (!ruta) {
+
     throw new Error(
       'No se pudo eliminar el registro de la fotografía.'
     );
+
   }
 
   const { error: storageError } =
     await supabaseClient.storage
+
       .from(APEOPLE_BUCKET)
+
       .remove([ruta]);
 
   if (storageError) {
+
     console.error(
       'Error eliminando archivo APeople:',
       storageError
@@ -6668,17 +7852,18 @@ async function eliminarFotoAPeople(foto) {
     throw new Error(
       'Se eliminó el registro, pero no se pudo eliminar el archivo almacenado.'
     );
+
   }
 
   return true;
 }
-
 
 // ==================================================
 // APEOPLE - GALERÍA DE FOTOGRAFÍAS DEL BORRADOR
 // ==================================================
 
 async function abrirGaleriaAPeople(reviewId) {
+
   if (!reviewId) {
     notify('Primero debes guardar tu experiencia.');
     return;
@@ -6688,15 +7873,20 @@ async function abrirGaleriaAPeople(reviewId) {
     return;
   }
 
+  const sesionConsulta = apeopleSesionActual;
+
   const modal = document.createElement('dialog');
 
   modal.id = 'apeopleGalleryModal';
+
   modal.className = 'apeople-gallery-modal';
 
   modal.innerHTML = `
+
     <div class="apeople-gallery-content">
 
       <header class="apeople-gallery-header">
+
         <div>
           <p class="eyebrow">APEOPLE</p>
           <h2>Comparte tu experiencia</h2>
@@ -6706,9 +7896,11 @@ async function abrirGaleriaAPeople(reviewId) {
           type="button"
           id="apeopleCloseGallery"
           class="apeople-close-btn"
-          aria-label="Cerrar">
+          aria-label="Cerrar"
+        >
           ×
         </button>
+
       </header>
 
       <p class="muted">
@@ -6722,8 +7914,8 @@ async function abrirGaleriaAPeople(reviewId) {
 
       <div
         id="apeopleGalleryGrid"
-        class="apeople-gallery-grid">
-      </div>
+        class="apeople-gallery-grid"
+      ></div>
 
       <input
         type="file"
@@ -6736,7 +7928,8 @@ async function abrirGaleriaAPeople(reviewId) {
         type="button"
         id="apeopleAddPhoto"
         class="primary-btn"
-        disabled>
+        disabled
+      >
         + Agregar fotografía
       </button>
 
@@ -6747,32 +7940,33 @@ async function abrirGaleriaAPeople(reviewId) {
       <p
         id="apeopleGalleryMessage"
         class="message"
-        aria-live="polite">
+        aria-live="polite"
+      ></p>
+
+      <button
+        type="button"
+        id="apeoplePublishExperience"
+        class="primary-btn"
+        disabled
+      >
+        Publicar en APeople
+      </button>
+
+      <button
+        type="button"
+        id="apeopleFinishGallery"
+        class="secondary-btn"
+      >
+        Guardar como borrador
+      </button>
+
+      <p class="muted">
+        Al publicar, tu experiencia será visible
+        para la comunidad de APeople.
       </p>
 
-      
-<button
-  type="button"
-  id="apeoplePublishExperience"
-  class="primary-btn"
-  disabled>
-  Publicar en APeople
-</button>
-
-<button
-  type="button"
-  id="apeopleFinishGallery"
-  class="secondary-btn">
-  Guardar como borrador
-</button>
-
-<p class="muted">
-  Al publicar, tu experiencia será visible
-  para la comunidad de APeople.
-</p>
-
-
     </div>
+
   `;
 
   document.body.appendChild(modal);
@@ -6805,41 +7999,70 @@ async function abrirGaleriaAPeople(reviewId) {
     '#apeopleFinishGallery'
   );
 
-  
-const publicar = modal.querySelector(
-  '#apeoplePublishExperience'
-);
+  const publicar = modal.querySelector(
+    '#apeoplePublishExperience'
+  );
 
-let fotos = [];
-let ocupado = false;
-let galeriaCargada = false;
+  let fotos = [];
 
+  let ocupado = false;
 
-  
-function actualizarControles() {
-  agregar.disabled =
-    ocupado ||
-    !galeriaCargada ||
-    fotos.length >= APEOPLE_MAX_PHOTOS;
+  let galeriaCargada = false;
 
-  publicar.disabled =
-    ocupado ||
-    !galeriaCargada;
+  function galeriaActiva() {
+    return (
+      sesionConsulta === apeopleSesionActual &&
+      modal.isConnected &&
+      modal.open
+    );
+  }
 
-  cerrar.disabled = ocupado;
-  finalizar.disabled = ocupado;
+  // ==================================================
+  // ACTUALIZAR CONTROLES DE GALERÍA
+  // ==================================================
 
-  grid.querySelectorAll('button').forEach(boton => {
-    boton.disabled = ocupado;
-  });
-}
+  function actualizarControles() {
 
+    agregar.disabled =
+      ocupado ||
+      !galeriaCargada ||
+      fotos.length >= APEOPLE_MAX_PHOTOS;
+
+    publicar.disabled =
+      ocupado ||
+      !galeriaCargada;
+
+    cerrar.disabled = ocupado;
+
+    finalizar.disabled = ocupado;
+
+    grid.querySelectorAll('button')
+      .forEach(boton => {
+
+        boton.disabled =
+          ocupado || !galeriaCargada;
+
+      });
+  }
+
+  // ==================================================
+  // CARGAR FOTOGRAFÍAS
+  // ==================================================
 
   async function cargarGaleria() {
+
+    if (!galeriaActiva()) return;
+
     galeriaCargada = false;
+
     actualizarControles();
 
-    fotos = await obtenerFotosAPeople(reviewId);
+    const resultado =
+      await obtenerFotosAPeople(reviewId);
+
+    if (!galeriaActiva()) return;
+
+    fotos = resultado;
 
     grid.replaceChildren();
 
@@ -6851,111 +8074,189 @@ function actualizarControles() {
       posicion <= APEOPLE_MAX_PHOTOS;
       posicion++
     ) {
+
       const foto = fotos.find(
+
         item => Number(item.position) === posicion
+
       );
 
-      const espacio = document.createElement('div');
+      const espacio =
+        document.createElement('div');
 
-      espacio.className = 'apeople-photo-slot';
+      espacio.className =
+        'apeople-photo-slot';
 
       if (foto) {
+
         if (foto.url) {
-          const imagen = document.createElement('img');
+
+          const imagen =
+            document.createElement('img');
 
           imagen.src = foto.url;
-          imagen.alt = `Fotografía ${posicion}`;
-          imagen.className = 'apeople-gallery-image';
+
+          imagen.alt =
+            `Fotografía ${posicion}`;
+
+          imagen.className =
+            'apeople-gallery-image';
+
           imagen.loading = 'lazy';
+
+          imagen.decoding = 'async';
 
           espacio.appendChild(imagen);
 
         } else {
-          const aviso = document.createElement('p');
+
+          const aviso =
+            document.createElement('p');
 
           aviso.textContent =
             'Vista previa no disponible';
 
           espacio.appendChild(aviso);
+
         }
 
-        const eliminar = document.createElement('button');
+        // ELIMINAR FOTOGRAFÍA
+
+        const eliminar =
+          document.createElement('button');
 
         eliminar.type = 'button';
-        eliminar.className = 'apeople-photo-remove';
+
+        eliminar.className =
+          'apeople-photo-remove';
+
         eliminar.textContent = 'Eliminar';
 
-        eliminar.addEventListener('click', async () => {
-          if (ocupado) return;
+        eliminar.addEventListener(
+          'click',
+          async () => {
 
-          ocupado = true;
-          actualizarControles();
+            if (
+              ocupado ||
+              !galeriaCargada ||
+              !galeriaActiva()
+            ) return;
 
-          mensaje.textContent =
-            'Eliminando fotografía...';
+            ocupado = true;
 
-          try {
-            await eliminarFotoAPeople(foto);
-
-            await cargarGaleria();
+            actualizarControles();
 
             mensaje.textContent =
-              'Fotografía eliminada.';
+              'Eliminando fotografía...';
 
-          } catch (error) {
             try {
+
+              await eliminarFotoAPeople(foto);
+
+              if (!galeriaActiva()) return;
+
               await cargarGaleria();
-            } catch (consultaError) {
-              console.error(consultaError);
+
+              if (!galeriaActiva()) return;
+
+              mensaje.textContent =
+                'Fotografía eliminada.';
+
+            } catch (error) {
+
+              if (!galeriaActiva()) return;
+
+              try {
+
+                await cargarGaleria();
+
+              } catch (consultaError) {
+
+                console.error(consultaError);
+
+              }
+
+              if (!galeriaActiva()) return;
+
+              mensaje.textContent =
+                error.message ||
+                'No se pudo eliminar la fotografía.';
+
+            } finally {
+
+              ocupado = false;
+
+              actualizarControles();
+
             }
 
-            mensaje.textContent =
-              error.message ||
-              'No se pudo eliminar la fotografía.';
-
-          } finally {
-            ocupado = false;
-            actualizarControles();
           }
-        });
+        );
 
         espacio.appendChild(eliminar);
 
       } else {
+
         espacio.classList.add('empty');
 
-        const simbolo = document.createElement('span');
+        const simbolo =
+          document.createElement('span');
 
         simbolo.textContent = '+';
 
-        const texto = document.createElement('small');
+        const texto =
+          document.createElement('small');
 
-        texto.textContent = `Foto ${posicion}`;
+        texto.textContent =
+          `Foto ${posicion}`;
 
         espacio.append(simbolo, texto);
+
       }
 
       grid.appendChild(espacio);
+
     }
 
     galeriaCargada = true;
+
     actualizarControles();
   }
 
+  // ==================================================
+  // SELECCIONAR NUEVA FOTOGRAFÍA
+  // ==================================================
+
   agregar.addEventListener('click', () => {
-    if (!ocupado && galeriaCargada) {
+
+    if (
+      !ocupado &&
+      galeriaCargada &&
+      galeriaActiva()
+    ) {
+
       input.click();
+
     }
+
   });
 
+  // ==================================================
+  // SUBIR FOTOGRAFÍA SELECCIONADA
+  // ==================================================
+
   input.addEventListener('change', async () => {
+
     const archivo = input.files?.[0];
 
     input.value = '';
 
-    if (!archivo || ocupado || !galeriaCargada) {
-      return;
-    }
+    if (
+      !archivo ||
+      ocupado ||
+      !galeriaCargada ||
+      !galeriaActiva()
+    ) return;
 
     let posicionDisponible = null;
 
@@ -6964,17 +8265,25 @@ function actualizarControles() {
       posicion <= APEOPLE_MAX_PHOTOS;
       posicion++
     ) {
+
       const existe = fotos.some(
+
         foto => Number(foto.position) === posicion
+
       );
 
       if (!existe) {
+
         posicionDisponible = posicion;
+
         break;
+
       }
+
     }
 
     if (posicionDisponible === null) {
+
       mensaje.textContent =
         'Ya alcanzaste el máximo de fotografías.';
 
@@ -6982,165 +8291,233 @@ function actualizarControles() {
     }
 
     ocupado = true;
+
     actualizarControles();
 
-    mensaje.textContent = 'Subiendo fotografía...';
+    mensaje.textContent =
+      'Subiendo fotografía...';
 
     try {
+
       await subirFotoAPeople(
         reviewId,
         archivo,
         posicionDisponible
       );
 
+      if (!galeriaActiva()) return;
+
       await cargarGaleria();
+
+      if (!galeriaActiva()) return;
 
       mensaje.textContent =
         'Fotografía agregada correctamente.';
 
     } catch (error) {
+
+      if (!galeriaActiva()) return;
+
       mensaje.textContent =
         error.message ||
         'No se pudo subir la fotografía.';
 
     } finally {
+
       ocupado = false;
+
       actualizarControles();
+
     }
+
   });
+
+  // ==================================================
+  // CERRAR GALERÍA
+  // ==================================================
 
   cerrar.addEventListener('click', () => {
+
     if (!ocupado) modal.close();
+
   });
-  
-  
-// ==================================================
-// APEOPLE - CONFIRMAR PUBLICACIÓN
-// ==================================================
 
-publicar.addEventListener('click', async () => {
-  if (ocupado || !galeriaCargada) return;
+  // ==================================================
+  // CONFIRMAR PUBLICACIÓN
+  // ==================================================
 
-  const confirmado = confirm(
-    '¿Deseas publicar tu experiencia en APeople? ' +
-    'Una vez publicada, será visible para la comunidad.'
-  );
+  publicar.addEventListener('click', async () => {
 
-  if (!confirmado) return;
+    if (
+      ocupado ||
+      !galeriaCargada ||
+      !galeriaActiva()
+    ) return;
 
-  ocupado = true;
-  actualizarControles();
+    const confirmado = confirm(
 
-  publicar.textContent = 'Publicando...';
+      '¿Deseas publicar tu experiencia en APeople? ' +
 
-  mensaje.textContent =
-    'Estamos publicando tu experiencia...';
+      'Una vez publicada, será visible para la comunidad.'
 
-  try {
-    await publicarExperienciaAPeople(reviewId);
+    );
 
-  } catch (error) {
-    mensaje.textContent =
-      error.message ||
-      'No se pudo publicar la experiencia.';
+    if (!confirmado) return;
 
-    ocupado = false;
-
-    publicar.textContent = 'Publicar en APeople';
+    ocupado = true;
 
     actualizarControles();
 
-    return;
-  }
+    publicar.textContent =
+      'Publicando...';
 
-  modal.close();
+    mensaje.textContent =
+      'Estamos publicando tu experiencia...';
 
-  notify('¡Tu experiencia ha sido publicada!');
+    try {
 
-  apeopleProductoFiltro = null;
+      await publicarExperienciaAPeople(reviewId);
 
-  mostrarVistaAPeople('community');
+      if (!galeriaActiva()) return;
 
-  try {
-    await cargarExperienciasAPeople();
+    } catch (error) {
 
-  } catch (error) {
-    console.error(
-      'Error actualizando experiencias:',
-      error
+      if (!galeriaActiva()) return;
+
+      mensaje.textContent =
+        error.message ||
+        'No se pudo publicar la experiencia.';
+
+      ocupado = false;
+
+      publicar.textContent =
+        'Publicar en APeople';
+
+      actualizarControles();
+
+      return;
+    }
+
+    modal.close();
+
+    notify(
+      '¡Tu experiencia ha sido publicada!'
     );
-  }
-});
 
+    apeopleProductoFiltro = null;
+
+    apeoplePedidoFiltro = null;
+
+    mostrarVistaAPeople('community');
+
+    try {
+
+      await cargarExperienciasAPeople();
+
+    } catch (error) {
+
+      console.error(
+        'Error actualizando experiencias:',
+        error
+      );
+
+    }
+
+  });
+
+  // ==================================================
+  // GUARDAR COMO BORRADOR
+  // ==================================================
 
   finalizar.addEventListener('click', () => {
+
     if (ocupado) return;
 
     modal.close();
 
-    notify('Tu experiencia sigue guardada como borrador.');
+    notify(
+      'Tu experiencia sigue guardada como borrador.'
+    );
+
   });
 
   modal.addEventListener('cancel', event => {
+
     if (ocupado) event.preventDefault();
+
   });
 
   modal.addEventListener('close', () => {
+
     modal.remove();
+
   });
 
   modal.showModal();
 
   try {
+
     await cargarGaleria();
 
   } catch (error) {
+
+    if (!galeriaActiva()) return;
+
     mensaje.textContent =
       error.message ||
       'No se pudieron consultar las fotografías.';
 
   } finally {
+
     actualizarControles();
+
   }
 }
 
-
 // ==================================================
-// APEOPLE - PUBLICAR EXPERIENCIA
+// APEOPLE - PUBLICAR EXPERIENCIA EN SUPABASE
 // ==================================================
 
 async function publicarExperienciaAPeople(reviewId) {
+
   if (!reviewId) {
+
     throw new Error(
       'No se encontró la experiencia.'
     );
+
   }
 
   const { data, error } =
     await supabaseClient.rpc(
+
       'cliente_publicar_resena',
+
       {
         p_review_id: reviewId
       }
+
     );
 
   if (error) throw error;
 
   if (data !== true) {
+
     throw new Error(
       'No se pudo publicar la experiencia.'
     );
+
   }
 
   return true;
 }
-
 
 // ==================================================
 // APEOPLE - MIS PUBLICACIONES
 // ==================================================
 
 async function cargarMisPublicacionesAPeople() {
+
   const contenedor = document.getElementById(
     'apeoplePublicationsList'
   );
@@ -7151,16 +8528,25 @@ async function cargarMisPublicacionesAPeople() {
 
   if (!contenedor || !mensaje) return;
 
+  const sesionConsulta = apeopleSesionActual;
+
   contenedor.replaceChildren();
+
+  apeopleMisPublicaciones = [];
 
   mensaje.textContent =
     'Consultando tus publicaciones...';
 
   try {
+
     const { data, error } =
       await supabaseClient.rpc(
         'apeople_mis_publicaciones'
       );
+
+    if (
+      sesionConsulta !== apeopleSesionActual
+    ) return;
 
     if (error) throw error;
 
@@ -7171,6 +8557,11 @@ async function cargarMisPublicacionesAPeople() {
     renderizarMisPublicacionesAPeople();
 
   } catch (error) {
+
+    if (
+      sesionConsulta !== apeopleSesionActual
+    ) return;
+
     console.error(
       'Error consultando publicaciones:',
       error
@@ -7179,6 +8570,7 @@ async function cargarMisPublicacionesAPeople() {
     mensaje.textContent =
       'No se pudieron consultar tus publicaciones. ' +
       (error.message || '');
+
   }
 }
 
@@ -7187,6 +8579,7 @@ async function cargarMisPublicacionesAPeople() {
 // ==================================================
 
 function renderizarMisPublicacionesAPeople() {
+
   const contenedor = document.getElementById(
     'apeoplePublicationsList'
   );
@@ -7195,15 +8588,22 @@ function renderizarMisPublicacionesAPeople() {
 
   contenedor.replaceChildren();
 
-  const publicaciones = apeopleMisPublicaciones.filter(
-    publicacion =>
-      !apeopleFiltroEstado ||
-      publicacion.publication_status ===
+  const publicaciones =
+    apeopleMisPublicaciones.filter(
+
+      publicacion =>
+
+        !apeopleFiltroEstado ||
+
+        publicacion.publication_status ===
         apeopleFiltroEstado
-  );
+
+    );
 
   if (!publicaciones.length) {
-    const mensaje = document.createElement('p');
+
+    const mensaje =
+      document.createElement('p');
 
     mensaje.className = 'muted';
 
@@ -7216,19 +8616,26 @@ function renderizarMisPublicacionesAPeople() {
   }
 
   publicaciones.forEach(publicacion => {
+
     contenedor.appendChild(
-      crearTarjetaMiPublicacionAPeople(publicacion)
+
+      crearTarjetaMiPublicacionAPeople(
+        publicacion
+      )
+
     );
+
   });
 }
 
 // ==================================================
-// APEOPLE - FILTROS DE PUBLICACIONES
+// APEOPLE - EVENTOS DE FILTROS
 // ==================================================
 
 document.querySelectorAll(
   '[data-apeople-status]'
 ).forEach(boton => {
+
   boton.addEventListener('click', () => {
 
     apeopleFiltroEstado =
@@ -7240,18 +8647,23 @@ document.querySelectorAll(
 
       const activo = item === boton;
 
-      item.classList.toggle('active', activo);
+      item.classList.toggle(
+        'active',
+        activo
+      );
 
       item.setAttribute(
         'aria-pressed',
         String(activo)
       );
+
     });
 
     renderizarMisPublicacionesAPeople();
-  });
-});
 
+  });
+
+});
 
 // ==================================================
 // APEOPLE - TARJETAS DE MIS PUBLICACIONES
@@ -7259,15 +8671,21 @@ document.querySelectorAll(
 
 function crearTarjetaMiPublicacionAPeople(publicacion) {
 
-  const tarjeta = document.createElement('article');
+  const tarjeta =
+    document.createElement('article');
 
   tarjeta.className = 'apeople-own-post';
 
   const estados = {
+
     draft: 'Borrador',
+
     published: 'Publicada',
+
     hidden: 'Oculta',
+
     rejected: 'Rechazada'
+
   };
 
   const estado =
@@ -7275,18 +8693,26 @@ function crearTarjetaMiPublicacionAPeople(publicacion) {
     'Sin estado';
 
   const calificacion = Math.max(
+
     0,
+
     Math.min(
       5,
-      Math.trunc(Number(publicacion.rating) || 0)
+      Math.trunc(
+        Number(publicacion.rating) || 0
+      )
     )
+
   );
 
   const estrellas =
+
     '★'.repeat(calificacion) +
+
     '☆'.repeat(5 - calificacion);
 
   tarjeta.innerHTML = `
+
     <div class="apeople-own-header">
 
       <div class="apeople-own-product-image"></div>
@@ -7294,26 +8720,35 @@ function crearTarjetaMiPublicacionAPeople(publicacion) {
       <div class="apeople-own-product-info">
 
         <h3>
+
           ${escapeHTML(
-            publicacion.product_name || 'Producto'
+            publicacion.product_name ||
+            'Producto'
           )}
+
         </h3>
 
         <span class="apeople-own-status">
+
           ${escapeHTML(estado)}
+
         </span>
 
         <p class="apeople-stars">
+
           ${estrellas}
+
         </p>
 
         <small class="muted">
+
           ${escapeHTML(
             formatoFecha(
               publicacion.published_at ||
               publicacion.created_at
             )
           )}
+
         </small>
 
       </div>
@@ -7323,10 +8758,12 @@ function crearTarjetaMiPublicacionAPeople(publicacion) {
     <div class="apeople-own-description">
 
       <p>
+
         ${escapeHTML(
           publicacion.review_text ||
           'Sin comentario adicional.'
         )}
+
       </p>
 
     </div>
@@ -7334,74 +8771,127 @@ function crearTarjetaMiPublicacionAPeople(publicacion) {
     <div class="apeople-own-statistics">
 
       <span>
+
         ♡ ${Number(publicacion.total_likes) || 0}
+
         Me gusta
+
       </span>
 
       <span>
+
         ${Number(publicacion.total_comments) || 0}
+
         Comentarios
+
       </span>
 
       <span>
+
         ${Number(publicacion.total_photos) || 0}
+
         Fotografías
+
       </span>
 
     </div>
 
     <div class="apeople-own-actions"></div>
+
   `;
+
+  // ==================================================
+  // FOTOGRAFÍA DEL PRODUCTO
+  // ==================================================
 
   const contenedorImagen = tarjeta.querySelector(
     '.apeople-own-product-image'
   );
 
-  if (publicacion.product_image_url) {
+  if (
+    contenedorImagen &&
+    publicacion.product_image_url
+  ) {
 
-    const imagen = document.createElement('img');
+    const imagen =
+      document.createElement('img');
 
-    imagen.src = publicacion.product_image_url;
+    imagen.src =
+      publicacion.product_image_url;
 
     imagen.alt =
       publicacion.product_name || 'Producto';
 
     imagen.loading = 'lazy';
 
+    imagen.decoding = 'async';
+
     imagen.className = 'apeople-own-image';
 
+    imagen.addEventListener('error', () => {
+
+      imagen.hidden = true;
+
+    });
+
     contenedorImagen.appendChild(imagen);
+
   }
 
   const acciones = tarjeta.querySelector(
     '.apeople-own-actions'
   );
 
+  // ==================================================
+  // ACCIONES DE PUBLICACIONES EN BORRADOR
+  // ==================================================
+
   if (publicacion.publication_status === 'draft') {
 
-    const editar = document.createElement('button');
+    const editar =
+      document.createElement('button');
 
     editar.type = 'button';
+
     editar.className = 'secondary-btn';
-    editar.textContent = 'Editar experiencia';
+
+    editar.textContent =
+      'Editar experiencia';
 
     editar.addEventListener('click', () => {
 
       abrirEncuestaAPeople({
-        sale_id: publicacion.sale_id,
-        sale_item_id: publicacion.sale_item_id,
-        product_id: publicacion.product_id,
-        product_name: publicacion.product_name,
-        image_url: publicacion.product_image_url,
-        review_id: publicacion.id,
-        review_status: 'draft'
+
+        sale_id:
+          publicacion.sale_id,
+
+        sale_item_id:
+          publicacion.sale_item_id,
+
+        product_id:
+          publicacion.product_id,
+
+        product_name:
+          publicacion.product_name,
+
+        image_url:
+          publicacion.product_image_url,
+
+        review_id:
+          publicacion.id,
+
+        review_status:
+          'draft'
+
       });
 
     });
 
-    const continuar = document.createElement('button');
+    const continuar =
+      document.createElement('button');
 
     continuar.type = 'button';
+
     continuar.className = 'primary-btn';
 
     continuar.textContent =
@@ -7409,17 +8899,27 @@ function crearTarjetaMiPublicacionAPeople(publicacion) {
 
     continuar.addEventListener('click', () => {
 
-      abrirGaleriaAPeople(publicacion.id);
+      abrirGaleriaAPeople(
+        publicacion.id
+      );
 
     });
 
-    acciones.append(editar, continuar);
+    acciones.append(
+      editar,
+      continuar
+    );
+
+  // ==================================================
+  // EXPERIENCIAS PUBLICADAS
+  // ==================================================
 
   } else if (
     publicacion.publication_status === 'published'
   ) {
 
-    const aviso = document.createElement('p');
+    const aviso =
+      document.createElement('p');
 
     aviso.className = 'muted';
 
@@ -7428,9 +8928,14 @@ function crearTarjetaMiPublicacionAPeople(publicacion) {
 
     acciones.appendChild(aviso);
 
+  // ==================================================
+  // EXPERIENCIAS OCULTAS O RECHAZADAS
+  // ==================================================
+
   } else {
 
-    const aviso = document.createElement('p');
+    const aviso =
+      document.createElement('p');
 
     aviso.className = 'muted';
 
@@ -7438,11 +8943,11 @@ function crearTarjetaMiPublicacionAPeople(publicacion) {
       'Esta experiencia no está visible en la comunidad.';
 
     acciones.appendChild(aviso);
+
   }
 
   return tarjeta;
 }
-
 
 // ==================================================
 // APEOPLE - FOTOGRAFÍAS DE PUBLICACIONES
@@ -7455,13 +8960,19 @@ async function cargarFotosPublicacionAPeople(
 
   if (!reviewId || !contenedor) return;
 
+  const sesionConsulta = apeopleSesionActual;
+
   contenedor.replaceChildren();
 
   try {
 
-    const fotos = await obtenerFotosAPeople(reviewId);
+    const fotos =
+      await obtenerFotosAPeople(reviewId);
 
-    if (!contenedor.isConnected) return;
+    if (
+      !contenedor.isConnected ||
+      sesionConsulta !== apeopleSesionActual
+    ) return;
 
     const fotosDisponibles = fotos.filter(
       foto => foto.url
@@ -7477,24 +8988,32 @@ async function cargarFotosPublicacionAPeople(
     contenedor.hidden = false;
 
     contenedor.classList.toggle(
+
       'apeople-single-photo',
+
       fotosDisponibles.length === 1
+
     );
 
     fotosDisponibles.forEach((foto, indice) => {
 
-      const boton = document.createElement('button');
+      const boton =
+        document.createElement('button');
 
       boton.type = 'button';
 
       boton.className = 'apeople-feed-photo';
 
       boton.setAttribute(
+
         'aria-label',
+
         `Abrir fotografía ${indice + 1}`
+
       );
 
-      const imagen = document.createElement('img');
+      const imagen =
+        document.createElement('img');
 
       imagen.src = foto.url;
 
@@ -7510,8 +9029,11 @@ async function cargarFotosPublicacionAPeople(
       boton.addEventListener('click', () => {
 
         abrirVisorFotosAPeople(
+
           fotosDisponibles,
+
           indice
+
         );
 
       });
@@ -7523,30 +9045,47 @@ async function cargarFotosPublicacionAPeople(
   } catch (error) {
 
     console.error(
+
       'Error cargando fotografías APeople:',
+
       error
+
     );
 
     contenedor.hidden = true;
+
   }
 }
-
 
 // ==================================================
 // APEOPLE - VISOR DE FOTOGRAFÍAS
 // ==================================================
 
-function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
+function abrirVisorFotosAPeople(
+  fotos,
+  indiceInicial = 0
+) {
 
-  if (!Array.isArray(fotos) || !fotos.length) return;
+  if (
+    !Array.isArray(fotos) ||
+    !fotos.length
+  ) return;
 
-  if (document.getElementById('apeoplePhotoViewer')) {
-    return;
-  }
+  if (
+    document.getElementById('apeoplePhotoViewer')
+  ) return;
+
+  const sesionConsulta = apeopleSesionActual;
 
   let indice = Math.max(
+
     0,
-    Math.min(fotos.length - 1, indiceInicial)
+
+    Math.min(
+      fotos.length - 1,
+      indiceInicial
+    )
+
   );
 
   let zoom = 1;
@@ -7558,6 +9097,7 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
   modal.className = 'apeople-photo-viewer';
 
   modal.innerHTML = `
+
     <div class="apeople-viewer-header">
 
       <strong>APeople</strong>
@@ -7567,7 +9107,8 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
       <button
         type="button"
         id="apeopleViewerClose"
-        aria-label="Cerrar visor">
+        aria-label="Cerrar visor"
+      >
         ×
       </button>
 
@@ -7577,7 +9118,8 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
 
       <img
         id="apeopleViewerImage"
-        alt="Fotografía de la experiencia">
+        alt="Fotografía de la experiencia"
+      >
 
     </div>
 
@@ -7586,14 +9128,16 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
       <button
         type="button"
         id="apeopleViewerPrevious"
-        aria-label="Fotografía anterior">
+        aria-label="Fotografía anterior"
+      >
         ‹
       </button>
 
       <button
         type="button"
         id="apeopleViewerZoomOut"
-        aria-label="Reducir imagen">
+        aria-label="Reducir imagen"
+      >
         −
       </button>
 
@@ -7604,14 +9148,16 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
       <button
         type="button"
         id="apeopleViewerZoomIn"
-        aria-label="Ampliar imagen">
+        aria-label="Ampliar imagen"
+      >
         +
       </button>
 
       <button
         type="button"
         id="apeopleViewerNext"
-        aria-label="Fotografía siguiente">
+        aria-label="Fotografía siguiente"
+      >
         ›
       </button>
 
@@ -7620,8 +9166,9 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
     <p
       id="apeopleViewerMessage"
       class="message"
-      aria-live="polite">
-    </p>
+      aria-live="polite"
+    ></p>
+
   `;
 
   document.body.appendChild(modal);
@@ -7664,9 +9211,14 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
 
   let solicitudImagen = 0;
 
+  // ==================================================
+  // CONTROL DE ZOOM
+  // ==================================================
+
   function actualizarZoom() {
 
-    imagen.style.transform = `scale(${zoom})`;
+    imagen.style.transform =
+      `scale(${zoom})`;
 
     nivelZoom.textContent =
       `${Math.round(zoom * 100)}%`;
@@ -7674,7 +9226,12 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
     ampliar.disabled = zoom >= 3;
 
     reducir.disabled = zoom <= 1;
+
   }
+
+  // ==================================================
+  // MOSTRAR FOTOGRAFÍA SELECCIONADA
+  // ==================================================
 
   async function mostrarFoto() {
 
@@ -7689,7 +9246,8 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
     contador.textContent =
       `${indice + 1} / ${fotos.length}`;
 
-    anterior.disabled = indice === 0;
+    anterior.disabled =
+      indice === 0;
 
     siguiente.disabled =
       indice === fotos.length - 1;
@@ -7699,19 +9257,31 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
 
     try {
 
-      const url = await obtenerUrlFotoAPeople(
-        fotos[indice].storage_path
-      );
+      const url =
+        await obtenerUrlFotoAPeople(
+
+          fotos[indice].storage_path
+
+        );
 
       if (
+
         solicitud !== solicitudImagen ||
-        !modal.isConnected
+
+        sesionConsulta !== apeopleSesionActual ||
+
+        !modal.isConnected ||
+
+        !modal.open
+
       ) return;
 
       if (!url) {
+
         throw new Error(
           'No se pudo abrir la fotografía.'
         );
+
       }
 
       imagen.src = url;
@@ -7721,12 +9291,20 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
     } catch (error) {
 
       if (
+
         solicitud !== solicitudImagen ||
-        !modal.isConnected
+
+        sesionConsulta !== apeopleSesionActual ||
+
+        !modal.isConnected ||
+
+        !modal.open
+
       ) return;
 
       mensaje.textContent =
         'Fotografía no disponible.';
+
     }
   }
 
@@ -7737,6 +9315,10 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
 
   });
 
+  // ==================================================
+  // FOTOGRAFÍA ANTERIOR
+  // ==================================================
+
   anterior.addEventListener('click', () => {
 
     if (indice > 0) {
@@ -7744,8 +9326,14 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
       indice--;
 
       mostrarFoto();
+
     }
+
   });
+
+  // ==================================================
+  // FOTOGRAFÍA SIGUIENTE
+  // ==================================================
 
   siguiente.addEventListener('click', () => {
 
@@ -7754,27 +9342,54 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
       indice++;
 
       mostrarFoto();
+
     }
+
   });
+
+  // ==================================================
+  // AMPLIAR FOTOGRAFÍA
+  // ==================================================
 
   ampliar.addEventListener('click', () => {
 
-    zoom = Math.min(3, zoom + 0.5);
+    zoom = Math.min(
+      3,
+      zoom + 0.5
+    );
 
     actualizarZoom();
+
   });
+
+  // ==================================================
+  // REDUCIR FOTOGRAFÍA
+  // ==================================================
 
   reducir.addEventListener('click', () => {
 
-    zoom = Math.max(1, zoom - 0.5);
+    zoom = Math.max(
+      1,
+      zoom - 0.5
+    );
 
     actualizarZoom();
+
   });
+
+  // ==================================================
+  // CERRAR VISOR
+  // ==================================================
 
   cerrar.addEventListener('click', () => {
 
     modal.close();
+
   });
+
+  // ==================================================
+  // NAVEGACIÓN MEDIANTE TECLADO
+  // ==================================================
 
   modal.addEventListener('keydown', event => {
 
@@ -7783,6 +9398,7 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
       event.preventDefault();
 
       anterior.click();
+
     }
 
     if (event.key === 'ArrowRight') {
@@ -7790,14 +9406,23 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
       event.preventDefault();
 
       siguiente.click();
+
     }
+
   });
+
+  // ==================================================
+  // LIMPIAR VISOR AL CERRAR
+  // ==================================================
 
   modal.addEventListener('close', () => {
 
     solicitudImagen++;
 
+    imagen.removeAttribute('src');
+
     modal.remove();
+
   });
 
   modal.showModal();
@@ -7805,12 +9430,12 @@ function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
   mostrarFoto();
 }
 
-
 // ==================================================
 // APEOPLE - ADMINISTRACIÓN DE PUBLICACIONES
 // ==================================================
 
 let adminAPeopleResenas = [];
+
 let adminAPeopleComentarios = [];
 
 // ==================================================
@@ -7829,7 +9454,11 @@ async function cargarResenasAPeopleAdmin() {
 
   if (!contenedor || !mensaje) return;
 
+  const sesionConsulta = apeopleSesionActual;
+
   contenedor.replaceChildren();
+
+  adminAPeopleResenas = [];
 
   mensaje.textContent =
     'Consultando publicaciones de APeople...';
@@ -7838,8 +9467,14 @@ async function cargarResenasAPeopleAdmin() {
 
     const { data, error } =
       await supabaseClient.rpc(
+
         'admin_obtener_resenas'
+
       );
+
+    if (
+      sesionConsulta !== apeopleSesionActual
+    ) return;
 
     if (error) throw error;
 
@@ -7853,6 +9488,10 @@ async function cargarResenasAPeopleAdmin() {
 
   } catch (error) {
 
+    if (
+      sesionConsulta !== apeopleSesionActual
+    ) return;
+
     console.error(
       'Error consultando reseñas:',
       error
@@ -7861,6 +9500,7 @@ async function cargarResenasAPeopleAdmin() {
     mensaje.textContent =
       'No se pudieron consultar las publicaciones. ' +
       (error.message || '');
+
   }
 }
 
@@ -7871,41 +9511,64 @@ async function cargarResenasAPeopleAdmin() {
 function actualizarMetricasAPeopleAdmin() {
 
   const publicadas = adminAPeopleResenas.filter(
+
     item => item.publication_status === 'published'
+
   ).length;
 
   const ocultas = adminAPeopleResenas.filter(
+
     item => item.publication_status === 'hidden'
+
   ).length;
 
   const rechazadas = adminAPeopleResenas.filter(
+
     item => item.publication_status === 'rejected'
+
   ).length;
 
   const comentarios = adminAPeopleResenas.reduce(
+
     (total, item) =>
+
       total + (Number(item.total_comments) || 0),
+
     0
+
   );
 
   const metricas = {
-    adminAPeoplePublishedCount: publicadas,
-    adminAPeopleHiddenCount: ocultas,
-    adminAPeopleRejectedCount: rechazadas,
-    adminAPeopleCommentsCount: comentarios
+
+    adminAPeoplePublishedCount:
+      publicadas,
+
+    adminAPeopleHiddenCount:
+      ocultas,
+
+    adminAPeopleRejectedCount:
+      rechazadas,
+
+    adminAPeopleCommentsCount:
+      comentarios
+
   };
 
-  Object.entries(metricas).forEach(([id, valor]) => {
+  Object.entries(metricas).forEach(
+    ([id, valor]) => {
 
-    const elemento = document.getElementById(id);
+      const elemento =
+        document.getElementById(id);
 
-    if (elemento) {
-      elemento.textContent = String(valor);
+      if (elemento) {
+
+        elemento.textContent = String(valor);
+
+      }
+
     }
-
-  });
+  );
 }
-
 
 // ==================================================
 // APEOPLE - MOSTRAR RESEÑAS ADMINISTRADOR
@@ -7928,14 +9591,19 @@ function renderizarResenasAPeopleAdmin() {
   const estado = filtro?.value || '';
 
   const resenas = adminAPeopleResenas.filter(
+
     item =>
+
       !estado ||
+
       item.publication_status === estado
+
   );
 
   if (!resenas.length) {
 
-    const aviso = document.createElement('p');
+    const aviso =
+      document.createElement('p');
 
     aviso.className = 'muted';
 
@@ -7950,7 +9618,9 @@ function renderizarResenasAPeopleAdmin() {
   resenas.forEach(resena => {
 
     contenedor.appendChild(
+
       crearTarjetaResenaAPeopleAdmin(resena)
+
     );
 
   });
@@ -7962,45 +9632,65 @@ function renderizarResenasAPeopleAdmin() {
 
 function crearTarjetaResenaAPeopleAdmin(resena) {
 
-  const tarjeta = document.createElement('article');
+  const tarjeta =
+    document.createElement('article');
 
-  tarjeta.className = 'apeople-admin-post';
+  tarjeta.className =
+    'apeople-admin-post';
 
   const estados = {
+
     published: 'Publicada',
+
     hidden: 'Oculta',
+
     rejected: 'Rechazada'
+
   };
 
   const estrellas = Math.max(
+
     0,
+
     Math.min(
       5,
-      Math.trunc(Number(resena.rating) || 0)
+      Math.trunc(
+        Number(resena.rating) || 0
+      )
     )
+
   );
 
   tarjeta.innerHTML = `
+
     <div class="apeople-admin-post-header">
 
       <div>
+
         <h3>
+
           ${escapeHTML(
             resena.product_name || 'Producto'
           )}
+
         </h3>
 
         <span class="apeople-own-status">
+
           ${escapeHTML(
             estados[resena.publication_status] ||
             'Sin estado'
           )}
+
         </span>
+
       </div>
 
       <div class="apeople-stars">
+
         ${'★'.repeat(estrellas)}
         ${'☆'.repeat(5 - estrellas)}
+
       </div>
 
     </div>
@@ -8008,27 +9698,36 @@ function crearTarjetaResenaAPeopleAdmin(resena) {
     <div class="apeople-admin-customer">
 
       <small class="muted">
+
         INFORMACIÓN DEL CLIENTE
+
       </small>
 
       <strong>
+
         ${escapeHTML(
           resena.customer_name || 'Cliente'
         )}
+
       </strong>
 
       <p>
+
         Publicación anónima:
+
         ${resena.is_anonymous ? 'Sí' : 'No'}
+
       </p>
 
       <small class="muted">
+
         ${escapeHTML(
           formatoFecha(
             resena.published_at ||
             resena.created_at
           )
         )}
+
       </small>
 
     </div>
@@ -8036,33 +9735,54 @@ function crearTarjetaResenaAPeopleAdmin(resena) {
     <div class="apeople-experience-details">
 
       <p>
+
         Entrega:
+
         <strong>
-          ${escapeHTML(resena.delivery_speed || '')}
+
+          ${escapeHTML(
+            resena.delivery_speed || ''
+          )}
+
         </strong>
+
       </p>
 
       <p>
+
         Estado del producto:
+
         <strong>
-          ${escapeHTML(resena.product_condition || '')}
+
+          ${escapeHTML(
+            resena.product_condition || ''
+          )}
+
         </strong>
+
       </p>
 
       <p>
+
         Cumplió las expectativas:
+
         <strong>
+
           ${resena.met_expectations ? 'Sí' : 'No'}
+
         </strong>
+
       </p>
 
     </div>
 
     <div class="apeople-review-text">
+
       ${escapeHTML(
         resena.review_text ||
         'Sin comentario adicional.'
       )}
+
     </div>
 
     <div class="apeople-post-photos" hidden></div>
@@ -8070,18 +9790,27 @@ function crearTarjetaResenaAPeopleAdmin(resena) {
     <div class="apeople-own-statistics">
 
       <span>
+
         ${Number(resena.total_likes) || 0}
+
         Me gusta
+
       </span>
 
       <span>
+
         ${Number(resena.total_comments) || 0}
+
         Comentarios
+
       </span>
 
       <span>
+
         ${Number(resena.total_photos) || 0}
+
         Fotografías
+
       </span>
 
     </div>
@@ -8090,21 +9819,103 @@ function crearTarjetaResenaAPeopleAdmin(resena) {
 
   `;
 
+  // ==================================================
+  // FOTOGRAFÍAS DE LA PUBLICACIÓN
+  // ==================================================
+
   const contenedorFotos = tarjeta.querySelector(
     '.apeople-post-photos'
   );
 
-  if (Number(resena.total_photos) > 0) {
+  if (
+
+    contenedorFotos &&
+
+    Number(resena.total_photos) > 0
+
+  ) {
 
     cargarFotosPublicacionAPeople(
+
       resena.id,
+
       contenedorFotos
+
     );
+
   }
+
+  // ==================================================
+  // BOTONES DE MODERACIÓN
+  // ==================================================
+
+  const acciones = tarjeta.querySelector(
+    '.apeople-admin-actions'
+  );
+
+  const opciones = [
+
+    {
+      estado: 'published',
+
+      texto: 'Restaurar publicación',
+
+      clase: 'primary-btn'
+    },
+
+    {
+      estado: 'hidden',
+
+      texto: 'Ocultar publicación',
+
+      clase: 'secondary-btn'
+    },
+
+    {
+      estado: 'rejected',
+
+      texto: 'Rechazar publicación',
+
+      clase: 'secondary-btn'
+    }
+
+  ];
+
+  opciones.forEach(opcion => {
+
+    if (
+      opcion.estado === resena.publication_status
+    ) return;
+
+    const boton =
+      document.createElement('button');
+
+    boton.type = 'button';
+
+    boton.className = opcion.clase;
+
+    boton.textContent = opcion.texto;
+
+    boton.addEventListener('click', () => {
+
+      moderarResenaAPeopleAdmin(
+
+        resena.id,
+
+        opcion.estado,
+
+        tarjeta
+
+      );
+
+    });
+
+    acciones.appendChild(boton);
+
+  });
 
   return tarjeta;
 }
-
 
 // ==================================================
 // APEOPLE - MODERAR PUBLICACIONES
@@ -8117,71 +9928,121 @@ async function moderarResenaAPeopleAdmin(
 ) {
 
   const acciones = {
+
     published: 'restaurar',
+
     hidden: 'ocultar',
+
     rejected: 'rechazar'
+
   };
 
   if (!reviewId || !acciones[estado]) return;
 
-  const confirmado = confirm(
-    `¿Deseas ${acciones[estado]} esta publicación?`
-  );
-
-  if (!confirmado) return;
+  const sesionConsulta = apeopleSesionActual;
 
   const botones = tarjeta.querySelectorAll(
     '.apeople-admin-actions button'
   );
 
+  if (
+    Array.from(botones).some(
+      boton => boton.disabled
+    )
+  ) return;
+
+  const confirmado = confirm(
+
+    `¿Deseas ${acciones[estado]} esta publicación?`
+
+  );
+
+  if (!confirmado) return;
+
   botones.forEach(boton => {
+
     boton.disabled = true;
+
   });
 
   try {
 
     const { data, error } =
       await supabaseClient.rpc(
+
         'admin_moderar_resena',
+
         {
+
           p_review_id: reviewId,
+
           p_status: estado
+
         }
+
       );
+
+    if (
+      sesionConsulta !== apeopleSesionActual
+    ) return;
 
     if (error) throw error;
 
     if (data !== true) {
+
       throw new Error(
+
         'No se pudo actualizar la publicación.'
+
       );
+
     }
 
   } catch (error) {
 
+    if (
+      sesionConsulta !== apeopleSesionActual
+    ) return;
+
+    console.error(
+      'Error moderando publicación:',
+      error
+    );
+
     notify(
+
       error.message ||
+
       'No se pudo moderar la publicación.'
+
     );
 
     botones.forEach(boton => {
+
       boton.disabled = false;
+
     });
 
     return;
   }
 
   const mensajes = {
-    published: 'Publicación restaurada.',
-    hidden: 'Publicación ocultada.',
-    rejected: 'Publicación rechazada.'
+
+    published:
+      'Publicación restaurada.',
+
+    hidden:
+      'Publicación ocultada.',
+
+    rejected:
+      'Publicación rechazada.'
+
   };
 
   notify(mensajes[estado]);
 
   await cargarResenasAPeopleAdmin();
 }
-
 
 // ==================================================
 // APEOPLE - CONSULTAR COMENTARIOS ADMINISTRADOR
@@ -8199,7 +10060,11 @@ async function cargarComentariosAPeopleAdmin() {
 
   if (!contenedor || !mensaje) return;
 
+  const sesionConsulta = apeopleSesionActual;
+
   contenedor.replaceChildren();
+
+  adminAPeopleComentarios = [];
 
   mensaje.textContent =
     'Consultando comentarios de APeople...';
@@ -8208,11 +10073,18 @@ async function cargarComentariosAPeopleAdmin() {
 
     const { data, error } =
       await supabaseClient.rpc(
+
         'admin_obtener_comentarios',
+
         {
           p_review_id: null
         }
+
       );
+
+    if (
+      sesionConsulta !== apeopleSesionActual
+    ) return;
 
     if (error) throw error;
 
@@ -8224,6 +10096,10 @@ async function cargarComentariosAPeopleAdmin() {
 
   } catch (error) {
 
+    if (
+      sesionConsulta !== apeopleSesionActual
+    ) return;
+
     console.error(
       'Error consultando comentarios:',
       error
@@ -8232,6 +10108,7 @@ async function cargarComentariosAPeopleAdmin() {
     mensaje.textContent =
       'No se pudieron consultar los comentarios. ' +
       (error.message || '');
+
   }
 }
 
@@ -8257,14 +10134,19 @@ function renderizarComentariosAPeopleAdmin() {
 
   const comentarios =
     adminAPeopleComentarios.filter(
+
       comentario =>
+
         !estado ||
+
         comentario.moderation_status === estado
+
     );
 
   if (!comentarios.length) {
 
-    const aviso = document.createElement('p');
+    const aviso =
+      document.createElement('p');
 
     aviso.className = 'muted';
 
@@ -8279,14 +10161,15 @@ function renderizarComentariosAPeopleAdmin() {
   comentarios.forEach(comentario => {
 
     contenedor.appendChild(
+
       crearTarjetaComentarioAPeopleAdmin(
         comentario
       )
+
     );
 
   });
 }
-
 
 // ==================================================
 // APEOPLE - TARJETAS ADMINISTRATIVAS DE COMENTARIOS
@@ -8294,40 +10177,56 @@ function renderizarComentariosAPeopleAdmin() {
 
 function crearTarjetaComentarioAPeopleAdmin(comentario) {
 
-  const tarjeta = document.createElement('article');
+  const tarjeta =
+    document.createElement('article');
 
-  tarjeta.className = 'apeople-admin-comment';
+  tarjeta.className =
+    'apeople-admin-comment';
 
   const estados = {
+
     published: 'Publicado',
+
     hidden: 'Oculto',
+
     rejected: 'Rechazado'
+
   };
 
   tarjeta.innerHTML = `
+
     <div class="apeople-admin-comment-header">
 
       <div>
 
         <strong>
+
           ${escapeHTML(
-            comentario.customer_name || 'Cliente'
+            comentario.customer_name ||
+            'Cliente'
           )}
+
         </strong>
 
         <p class="muted">
+
           ${escapeHTML(
-            formatoFecha(comentario.created_at)
+            formatoFecha(
+              comentario.created_at
+            )
           )}
+
         </p>
 
       </div>
 
       <span class="apeople-own-status">
+
         ${escapeHTML(
           estados[comentario.moderation_status] ||
           'Sin estado'
         )}
+
       </span>
 
     </div>
@@ -8335,12 +10234,17 @@ function crearTarjetaComentarioAPeopleAdmin(comentario) {
     <div class="apeople-admin-comment-text">
 
       <p>
-        ${escapeHTML(comentario.comment_text || '')}
+
+        ${escapeHTML(
+          comentario.comment_text || ''
+        )}
+
       </p>
 
     </div>
 
     <div class="apeople-admin-actions"></div>
+
   `;
 
   const acciones = tarjeta.querySelector(
@@ -8348,30 +10252,44 @@ function crearTarjetaComentarioAPeopleAdmin(comentario) {
   );
 
   const opciones = [
+
     {
       estado: 'published',
+
       texto: 'Restaurar comentario',
+
       clase: 'primary-btn'
     },
+
     {
       estado: 'hidden',
+
       texto: 'Ocultar comentario',
+
       clase: 'secondary-btn'
     },
+
     {
       estado: 'rejected',
+
       texto: 'Rechazar comentario',
+
       clase: 'secondary-btn'
     }
+
   ];
 
   opciones.forEach(opcion => {
 
     if (
-      opcion.estado === comentario.moderation_status
+
+      opcion.estado ===
+      comentario.moderation_status
+
     ) return;
 
-    const boton = document.createElement('button');
+    const boton =
+      document.createElement('button');
 
     boton.type = 'button';
 
@@ -8382,9 +10300,13 @@ function crearTarjetaComentarioAPeopleAdmin(comentario) {
     boton.addEventListener('click', () => {
 
       moderarComentarioAPeopleAdmin(
+
         comentario.id,
+
         opcion.estado,
+
         tarjeta
+
       );
 
     });
@@ -8396,6 +10318,134 @@ function crearTarjetaComentarioAPeopleAdmin(comentario) {
   return tarjeta;
 }
 
+// ==================================================
+// APEOPLE - MODERAR COMENTARIOS
+// ==================================================
+
+async function moderarComentarioAPeopleAdmin(
+  commentId,
+  estado,
+  tarjeta
+) {
+
+  const acciones = {
+
+    published: 'restaurar',
+
+    hidden: 'ocultar',
+
+    rejected: 'rechazar'
+
+  };
+
+  if (!commentId || !acciones[estado]) return;
+
+  const sesionConsulta = apeopleSesionActual;
+
+  const botones = tarjeta.querySelectorAll(
+    '.apeople-admin-actions button'
+  );
+
+  if (
+
+    Array.from(botones).some(
+      boton => boton.disabled
+    )
+
+  ) return;
+
+  const confirmado = confirm(
+
+    `¿Deseas ${acciones[estado]} este comentario?`
+
+  );
+
+  if (!confirmado) return;
+
+  botones.forEach(boton => {
+
+    boton.disabled = true;
+
+  });
+
+  try {
+
+    const { data, error } =
+      await supabaseClient.rpc(
+
+        'admin_moderar_comentario',
+
+        {
+
+          p_comment_id: commentId,
+
+          p_status: estado
+
+        }
+
+      );
+
+    if (
+      sesionConsulta !== apeopleSesionActual
+    ) return;
+
+    if (error) throw error;
+
+    if (data !== true) {
+
+      throw new Error(
+
+        'No se pudo actualizar el comentario.'
+
+      );
+
+    }
+
+  } catch (error) {
+
+    if (
+      sesionConsulta !== apeopleSesionActual
+    ) return;
+
+    console.error(
+      'Error moderando comentario:',
+      error
+    );
+
+    notify(
+
+      error.message ||
+
+      'No se pudo moderar el comentario.'
+
+    );
+
+    botones.forEach(boton => {
+
+      boton.disabled = false;
+
+    });
+
+    return;
+  }
+
+  const mensajes = {
+
+    published:
+      'Comentario restaurado.',
+
+    hidden:
+      'Comentario ocultado.',
+
+    rejected:
+      'Comentario rechazado.'
+
+  };
+
+  notify(mensajes[estado]);
+
+  await cargarComentariosAPeopleAdmin();
+}
 
 // ==================================================
 // APEOPLE - CONTROLES ADMINISTRATIVOS
@@ -8425,21 +10475,87 @@ document.getElementById(
 
 });
 
+// ==================================================
+// ACTIVAR MÓDULO APEOPLE
+// ==================================================
 
-iniciarAplicacion();
+const accesoClienteAPeople =
+  document.getElementById('customerAPeopleTab');
+
+const accesoAdminAPeople =
+  document.getElementById('adminAPeopleBtn');
+
+if (accesoClienteAPeople) {
+
+  accesoClienteAPeople.hidden = false;
+
+}
+
+if (accesoAdminAPeople) {
+
+  accesoAdminAPeople.hidden = false;
+
+}
+
+// ==================================================
+// INICIAR APLICACIÓN AP ACCESORIOS
+// ==================================================
+
+iniciarAplicacion().catch(error => {
+
+  console.error(
+    'Error iniciando AP ACCESORIOS:',
+    error
+  );
+
+  showLogin(
+    'No se pudo iniciar la aplicación. Intenta nuevamente.'
+  );
+
+});
 
 // ==================================================
 // SERVICE WORKER
 // ==================================================
 
 if ('serviceWorker' in navigator) {
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
+
+    navigator.serviceWorker
+
+      .register('./sw.js')
+
+      .then(registro => {
+
+        console.log(
+          'Service Worker registrado correctamente.'
+        );
+
+      })
+
       .catch(error => {
+
         console.error(
-          'Error del service worker:',
+          'Error del Service Worker:',
           error
         );
+
       });
+
   });
+
 }
+
+// ==================================================
+// FIN DEL ARCHIVO APP.JS
+// AP ACCESORIOS
+// ==================================================
+
+    
+    
+    
+    
+    
+
+
