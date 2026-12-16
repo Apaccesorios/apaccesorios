@@ -100,7 +100,7 @@ let tipoPagoSeleccionado = 'contado';
 let medioPagoSeleccionado = '';
 let modalidadContadoSeleccionada = '';
 let comprobanteCompraSeleccionado = null;
-let frecuenciaSeleccionada = 'weekly';
+let frecuenciaSeleccionada = '';
 let checkoutAbierto = false;
 
 // ==================================================
@@ -3299,82 +3299,8 @@ async function cargarCreditosCliente(
     // ==================================================
 
     if (!targetCustomerId) {
-      const elementoDisponible =
-        document.getElementById('customerCreditAvailable');
 
-      const elementoTotal =
-        document.getElementById('customerCreditTotal');
-
-      const elementoPorcentaje =
-        document.getElementById('customerCreditPercentage');
-
-      const elementoBarra =
-        document.getElementById('customerCreditProgress');
-
-      const elementoEstado =
-        document.getElementById('customerCreditStatus');
-
-      const total = Number(account?.approved_limit || 0);
-
-      const disponible =
-        Number(account?.available_balance || 0);
-
-      const porcentaje = total > 0
-        ? Math.max(
-            0,
-            Math.min(100, (disponible / total) * 100)
-          )
-        : 0;
-
-      if (
-        elementoDisponible &&
-        elementoTotal &&
-        elementoPorcentaje &&
-        elementoBarra &&
-        elementoEstado
-      ) {
-        elementoDisponible.textContent = money(disponible);
-
-        elementoTotal.textContent = money(total);
-
-        elementoPorcentaje.textContent =
-          `${Math.round(porcentaje)}%`;
-
-        elementoBarra.style.width = `${porcentaje}%`;
-
-        const intensidad = 1 - (porcentaje / 100);
-
-        const dorado = {
-          r: 214,
-          g: 173,
-          b: 85
-        };
-
-        const rojo = {
-          r: 220,
-          g: 53,
-          b: 53
-        };
-
-        const r = Math.round(
-          dorado.r + (rojo.r - dorado.r) * intensidad
-        );
-
-        const g = Math.round(
-          dorado.g + (rojo.g - dorado.g) * intensidad
-        );
-
-        const b = Math.round(
-          dorado.b + (rojo.b - dorado.b) * intensidad
-        );
-
-        elementoBarra.style.backgroundColor =
-          `rgb(${r}, ${g}, ${b})`;
-
-        elementoEstado.textContent = total > 0
-          ? `${Math.round(porcentaje)}% de tu cupo disponible`
-          : 'Aún no tienes un cupo aprobado.';
-      }
+  await cargarResumenCupoCliente();
 
       // ==================================================
       // CONSULTAR ÚLTIMA SOLICITUD DE CRÉDITO
@@ -3918,7 +3844,23 @@ async function confirmarRecepcionPedido(saleId, button) {
 
     notify('¡Recepción confirmada! Gracias por tu compra.');
 
-    await cargarPedidosCliente();
+await cargarPedidosCliente();
+
+if (customerAPeopleTab && !customerAPeopleTab.hidden) {
+
+  const deseaCalificar = confirm(
+    '¿Te gustaría calificar tu compra y compartir tu experiencia en APeople?'
+  );
+
+  if (deseaCalificar) {
+
+    mostrarVistaCliente('apeople', {
+      pedidoId: saleId,
+      vista: 'experiences'
+    });
+
+  }
+}
 
   } catch (error) {
     console.error('Error confirmando entrega:', error);
@@ -5113,7 +5055,7 @@ async function actualizarOpcionesCheckout() {
 
     biweekly.querySelector('input')
       .addEventListener('change', () => {
-        frecuenciaSeleccionada = 'biweekly';
+frecuenciaSeleccionada = '';
       });
 
     field.append(
@@ -5460,8 +5402,8 @@ async function confirmarPedido() {
     medioPagoSeleccionado = '';
     modalidadContadoSeleccionada = '';
     comprobanteCompraSeleccionado = null;
-    frecuenciaSeleccionada = 'weekly';
-    tipoPagoSeleccionado = 'contado';
+    frecuenciaSeleccionada = '';
+tipoPagoSeleccionado = 'contado';
 
     renderizarCarrito();
 
