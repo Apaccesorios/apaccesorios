@@ -1468,17 +1468,33 @@ async function cargarResumenCupoCliente() {
     if (accountError) throw accountError;
     console.log('CUENTA DE CRÉDITO DEL CLIENTE:', account);
 
-    const total = Number(account?.approved_limit || 0);
-const disponible = Number(account?.available_balance || 0);
+    
+const total = Number(account?.approved_limit ?? 0);
+const disponible = Number(account?.available_balance ?? 0);
 
-console.log('DATOS DEL CUPO:', {
-  cuenta: account,
-  total: total,
-  disponible: disponible
-});
+const formatoCOP = valor =>
+  new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    maximumFractionDigits: 0
+  }).format(valor);
 
-// Mostrar el cupo aprobado al final de la barra
+// Saldo disponible
 const elementoValor = document.getElementById('customerCreditLimitLabel');
+
+if (elementoValor) {
+  elementoValor.textContent = formatoCOP(disponible);
+}
+
+// Cupo aprobado
+const elementoCupoAprobado = document.getElementById('customerCreditApprovedLabel');
+
+if (elementoCupoAprobado) {
+  elementoCupoAprobado.textContent =
+    `Cupo aprobado: ${formatoCOP(total)}`;
+}
+
+console.log('RESUMEN DE CUPO:', { total, disponible });
 
 if (elementoValor) {
   elementoValor.textContent = new Intl.NumberFormat('es-CO', {
