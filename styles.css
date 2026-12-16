@@ -2379,3 +2379,100 @@ textarea {
    FIN DE STYLES.CSS — AP ACCESORIOS
 ================================================== */
 
+/* ==================================================
+   NAVEGACIÓN INFERIOR PREMIUM - CLIENTE Y ADMIN
+   ================================================== */
+
+#customerSection {
+  padding-bottom: 110px;
+}
+
+.customer-tabs.customer-bottom-nav {
+  position: fixed !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  max-width: 1000px;
+  margin: 0 auto !important;
+  transform: none !important;
+  display: flex !important;
+  justify-content: space-around;
+  align-items: center;
+  gap: 0 !important;
+  padding: 10px 4px calc(10px + env(safe-area-inset-bottom));
+  background: #090909 !important;
+  border: 0;
+  border-top: 1px solid rgba(214, 173, 85, .35);
+  border-radius: 0 !important;
+  z-index: 9999;
+  box-shadow: 0 -5px 25px rgba(0, 0, 0, .55);
+}
+
+/* BOTONES DE NAVEGACIÓN */
+
+.customer-bottom-nav .customer-tab,
+#adminBottomNav button {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 2px;
+  border: none !important;
+  background: transparent !important;
+  color: #d8d8d8 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ICONOS MODERNOS */
+
+.customer-bottom-nav .nav-icon,
+#adminBottomNav .nav-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 !important;
+  padding: 0;
+  background: transparent !important;
+  color: inherit !important;
+  border-radius: 0;
+}
+
+.customer-bottom-nav .nav-icon svg,
+#adminBottomNav .nav-icon svg {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.7;
+}
+
+/* NOMBRES DE LAS CATEGORÍAS */
+
+.customer-bottom-nav button small,
+#adminBottomNav button small {
+  font-size: 10px;
+  font-weight: 600;
+  color: inherit !important;
+  text-align: center;
+}
+
+/* OPCIÓN ACTIVA EN DORADO */
+
+.customer-bottom-nav .customer-tab.active,
+#adminBottomNav button.active {
+  background: transparent !important;
+  color: #d6ad55 !important;
+}
+
+.customer-bottom-nav .active svg,
+#adminBottomNav .active svg {
+  filter: drop-shadow(
+    0 0 5px rgba(214, 173, 85, .35)
+  );
+}
