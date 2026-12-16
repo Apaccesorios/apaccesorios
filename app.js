@@ -1431,8 +1431,13 @@ console.log('DIAGNÓSTICO CRÉDITOS CLIENTE:', {
 // ACTUALIZAR RESUMEN DE CUPO DEL CLIENTE
 // ==================================================
 
+
 async function cargarResumenCupoCliente() {
   try {
+    const elementoBarra = document.getElementById('customerCreditProgress');
+
+    if (!elementoBarra) return;
+
     const { data: userData, error: userError } =
       await supabaseClient.auth.getUser();
 
@@ -1469,32 +1474,6 @@ async function cargarResumenCupoCliente() {
       ? Math.max(0, Math.min(100, (disponible / total) * 100))
       : 0;
 
-    const elementoBarra = document.getElementById('customerCreditProgress');
-
-if (elementoBarra) {
-  const intensidad = 1 - (porcentaje / 100);
-
-  const dorado = { r: 214, g: 173, b: 85 };
-  const rojo = { r: 220, g: 53, b: 53 };
-
-  const r = Math.round(dorado.r + (rojo.r - dorado.r) * intensidad);
-  const g = Math.round(dorado.g + (rojo.g - dorado.g) * intensidad);
-  const b = Math.round(dorado.b + (rojo.b - dorado.b) * intensidad);
-
-  elementoBarra.style.width = `${porcentaje}%`;
-  elementoBarra.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
-}
-    if (!elementoDisponible || !elementoTotal ||
-        !elementoPorcentaje || !elementoBarra || !elementoEstado) {
-      return;
-    }
-
-    elementoDisponible.textContent = formatoResumen(disponible);
-    elementoTotal.textContent = formatoResumen(total);
-    elementoPorcentaje.textContent = `${Math.round(porcentaje)}%`;
-
-    elementoBarra.style.width = `${porcentaje}%`;
-
     const intensidad = 1 - (porcentaje / 100);
 
     const dorado = { r: 214, g: 173, b: 85 };
@@ -1504,16 +1483,14 @@ if (elementoBarra) {
     const g = Math.round(dorado.g + (rojo.g - dorado.g) * intensidad);
     const b = Math.round(dorado.b + (rojo.b - dorado.b) * intensidad);
 
+    elementoBarra.style.width = `${porcentaje}%`;
     elementoBarra.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
-
-    elementoEstado.textContent = total > 0
-      ? `${Math.round(porcentaje)}% de tu cupo disponible`
-      : 'Aún no tienes un cupo aprobado.';
 
   } catch (error) {
     console.error('Error actualizando el resumen del cupo:', error);
   }
 }
+
 
 // ==================================================
 // NAVEGACIÓN DEL CLIENTE
