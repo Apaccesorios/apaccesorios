@@ -1469,19 +1469,21 @@ async function cargarResumenCupoCliente() {
       ? Math.max(0, Math.min(100, (disponible / total) * 100))
       : 0;
 
-    const formatoResumen = valor =>
-      new Intl.NumberFormat('es-CO', {
-        style: 'currency',
-        currency: 'COP',
-        maximumFractionDigits: 0
-      }).format(Number(valor || 0));
-
-    const elementoDisponible = document.getElementById('customerCreditAvailable');
-    const elementoTotal = document.getElementById('customerCreditTotal');
-    const elementoPorcentaje = document.getElementById('customerCreditPercentage');
     const elementoBarra = document.getElementById('customerCreditProgress');
-    const elementoEstado = document.getElementById('customerCreditStatus');
 
+if (elementoBarra) {
+  const intensidad = 1 - (porcentaje / 100);
+
+  const dorado = { r: 214, g: 173, b: 85 };
+  const rojo = { r: 220, g: 53, b: 53 };
+
+  const r = Math.round(dorado.r + (rojo.r - dorado.r) * intensidad);
+  const g = Math.round(dorado.g + (rojo.g - dorado.g) * intensidad);
+  const b = Math.round(dorado.b + (rojo.b - dorado.b) * intensidad);
+
+  elementoBarra.style.width = `${porcentaje}%`;
+  elementoBarra.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+}
     if (!elementoDisponible || !elementoTotal ||
         !elementoPorcentaje || !elementoBarra || !elementoEstado) {
       return;
