@@ -57,9 +57,12 @@ const customerMessage = document.getElementById('customerMessage');
 const customerSearch = document.getElementById('customerSearch');
 const customerCategory = document.getElementById('customerCategory');
 
+
 const customerCatalogView = document.getElementById('customerCatalogView');
 const customerOrdersView = document.getElementById('customerOrdersView');
 const customerCreditsView = document.getElementById('customerCreditsView');
+const customerAPeopleView = document.getElementById('customerAPeopleView');
+const customerAPeopleTab = document.getElementById('customerAPeopleTab');
 const customerCreditsContent = document.getElementById('customerCreditsContent');
 const customerOrdersList = document.getElementById('customerOrdersList');
 const customerOrdersMessage = document.getElementById('customerOrdersMessage');
