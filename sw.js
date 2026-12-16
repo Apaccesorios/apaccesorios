@@ -1,10 +1,11 @@
-const CACHE = 'ap-accesorios-v8';
+
+const CACHE = 'ap-accesorios-v10';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=8',
-  './app.js?v=8',
+  './styles.css?v=10',
+  './app.js?v=10',
   './manifest.webmanifest',
   './icon.svg'
 ];
