@@ -640,78 +640,70 @@ async function cargarSolicitudesCreditoAdmin() {
       return;
     }
 
-    contenedor.innerHTML = data.map(solicitud => {
-      const cliente = solicitud.customers || {};
+    
+contenedor.innerHTML = await Promise.all(data.map(async solicitud => {
+  const cliente = solicitud.customers || {};
 
-const [fotoFrontal, fotoPosterior, fotoSelfie] = await Promise.all([
-  obtenerUrlDocumentoCredito(solicitud.document_front_path),
-  obtenerUrlDocumentoCredito(solicitud.document_back_path),
-  obtenerUrlDocumentoCredito(solicitud.selfie_path)
-]);
+  const [fotoFrontal, fotoPosterior, fotoSelfie] = await Promise.all([
+    obtenerUrlDocumentoCredito(solicitud.document_front_path),
+    obtenerUrlDocumentoCredito(solicitud.document_back_path),
+    obtenerUrlDocumentoCredito(solicitud.selfie_path)
+  ]);
 
-      return `
-        <article class="customer-detail-section">
-          <h3>${cliente.full_name || 'Cliente sin nombre'}</h3>
+  return `
+    <article class="customer-detail-section">
+      <h3>${cliente.full_name || 'Cliente sin nombre'}</h3>
 
-          <p><strong>Cédula:</strong> ${cliente.cedula || 'No registrada'}</p>
-          <p><strong>Teléfono:</strong> ${cliente.phone || 'No registrado'}</p>
-          <p><strong>Correo:</strong> ${cliente.email || 'No registrado'}</p>
-          <p><strong>Dirección:</strong> ${cliente.address || 'No registrada'}</p>
-          <p><strong>Ciudad:</strong> ${cliente.city || 'No registrada'}</p>
-          <p><strong>Barrio:</strong> ${cliente.barrio || 'No registrado'}</p>
+      <p><strong>Cédula:</strong> ${cliente.cedula || 'No registrada'}</p>
+      <p><strong>Teléfono:</strong> ${cliente.phone || 'No registrado'}</p>
+      <p><strong>Correo:</strong> ${cliente.email || 'No registrado'}</p>
+      <p><strong>Dirección:</strong> ${cliente.address || 'No registrada'}</p>
+      <p><strong>Ciudad:</strong> ${cliente.city || 'No registrada'}</p>
+      <p><strong>Barrio:</strong> ${cliente.barrio || 'No registrado'}</p>
 
-          <hr>
+      <hr>
 
-          <p><strong>Cupo solicitado:</strong>
-            ${Number(solicitud.requested_limit).toLocaleString('es-CO', {
-              style: 'currency',
-              currency: 'COP',
-              maximumFractionDigits: 0
-            })}
-          </p>
+      <p><strong>Cupo solicitado:</strong>
+        ${Number(solicitud.requested_limit).toLocaleString('es-CO', {
+          style: 'currency',
+          currency: 'COP',
+          maximumFractionDigits: 0
+        })}
+      </p>
 
-          <p><strong>Estado:</strong> ${solicitud.status}</p>
+      <p><strong>Estado:</strong> ${solicitud.status}</p>
 
-          <p><strong>Fecha:</strong>
-            ${new Date(solicitud.created_at).toLocaleDateString('es-CO')}
-          </p>
+      <p><strong>Fecha:</strong>
+        ${new Date(solicitud.created_at).toLocaleDateString('es-CO')}
+      </p>
 
-          <p><strong>Observaciones del cliente:</strong>
-            ${solicitud.customer_observations || 'Ninguna'}
-          </p>
+      <p><strong>Observaciones del cliente:</strong>
+        ${solicitud.customer_observations || 'Ninguna'}
+      </p>
 
-          <p><strong>Observaciones administrativas:</strong>
-            ${solicitud.admin_observations || 'Ninguna'}
-          </p>
-          
-<div class="credit-documents">
-  <h4>Documentos del cliente</h4>
+      <p><strong>Observaciones administrativas:</strong>
+        ${solicitud.admin_observations || 'Ninguna'}
+      </p>
 
-  <div class="credit-document">
-    <p><strong>Cédula - parte frontal</strong></p>
-    ${fotoFrontal
-      ? `<a href="${fotoFrontal}" target="_blank" rel="noopener">Ver fotografía</a>`
-      : '<p class="muted">Documento no disponible</p>'}
-  </div>
+      <div class="credit-documents">
+        <h4>Documentos del cliente</h4>
 
-  <div class="credit-document">
-    <p><strong>Cédula - parte posterior</strong></p>
-    ${fotoPosterior
-      ? `<a href="${fotoPosterior}" target="_blank" rel="noopener">Ver fotografía</a>`
-      : '<p class="muted">Documento no disponible</p>'}
-  </div>
+        <p><strong>Cédula - parte frontal:</strong>
+          ${fotoFrontal ? `<a href="${fotoFrontal}" target="_blank" rel="noopener">Ver fotografía</a>` : 'No disponible'}
+        </p>
 
-  <div class="credit-document">
-    <p><strong>Foto tipo selfie</strong></p>
-    ${fotoSelfie
-      ? `<a href="${fotoSelfie}" target="_blank" rel="noopener">Ver fotografía</a>`
-      : '<p class="muted">Documento no disponible</p>'}
-  </div>
-</div>
+        <p><strong>Cédula - parte posterior:</strong>
+          ${fotoPosterior ? `<a href="${fotoPosterior}" target="_blank" rel="noopener">Ver fotografía</a>` : 'No disponible'}
+        </p>
 
-        </article>
-      `;
-    }).join('');
+        <p><strong>Foto tipo selfie:</strong>
+          ${fotoSelfie ? `<a href="${fotoSelfie}" target="_blank" rel="noopener">Ver fotografía</a>` : 'No disponible'}
+        </p>
+      </div>
+    </article>
+  `;
+})).then(fichas => fichas.join(''));
+
 
   } catch (error) {
     console.error('Error cargando solicitudes de crédito:', error);
