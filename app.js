@@ -42,7 +42,7 @@ const resetPasswordMessage = document.getElementById('resetPasswordMessage');
 
 const loginForm = document.getElementById('loginForm');
 const loginMessage = document.getElementById('loginMessage');
-
+alert('AP ACCESORIOS: app.js está ejecutándose');
 const registerForm = document.getElementById('registerForm');
 const registerMessage = document.getElementById('registerMessage');
 const registerBtn = document.getElementById('registerBtn');
