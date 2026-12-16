@@ -1736,7 +1736,7 @@ async function dirigirSegunRol(user) {
 // ==================================================
 
 if (loginForm) {
-  console.log('LOGIN: evento registrado correctamente');
+alert('LOGIN: formulario conectado correctamente');
   loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
 
