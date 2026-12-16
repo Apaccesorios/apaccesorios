@@ -792,10 +792,8 @@ async function cargarSolicitudesCreditoAdmin() {
       if (!boton) return;
 
       const decision = boton.dataset.creditDecision;
-      const applicationId = boton.dataset.applicationId;
-      const ficha = boton.closest('.credit-application-card');
+const applicationId = boton.dataset.applicationId;
 const ficha = boton.closest('.credit-application-card');
-
 
       if (!ficha) return;
 
@@ -1224,10 +1222,9 @@ async function cargarResumenCupoCliente() {
     const disponible = Number(account?.available_balance ?? 0);
 
     const elementoValor = document.getElementById('customerCreditLimitLabel');
-    if (elementoValor) {
-      elementoValor.textContent = money(disponible);
-    }
-elementoValor.textContent = money(disponible);
+
+if (elementoValor) {
+  elementoValor.textContent = money(disponible);
 }
 
     const elementoCupoAprobado = document.getElementById('customerCreditApprovedLabel');
@@ -1444,8 +1441,6 @@ registerForm?.addEventListener('submit', async (event) => {
     ) {
       message = 'Esta cédula ya está registrada.';
     }
-    message = 'Esta cédula ya está registrada.';
-}
 
     if (
       message.toLowerCase().includes('already registered') ||
@@ -2609,10 +2604,12 @@ function crearTarjetaPedido(order) {
     card.appendChild(paymentMode);
   }
 
+  
   if (
     order.payment_type === 'contado' &&
     order.payment_mode === 'transferencia'
   ) {
+
     const proofData = order.sale_payment_proofs;
 
     const proof = Array.isArray(proofData)
@@ -2620,76 +2617,57 @@ function crearTarjetaPedido(order) {
       : proofData || null;
 
     const proofTitle = document.createElement('strong');
+
     proofTitle.textContent = 'Comprobante de pago';
 
     card.appendChild(proofTitle);
 
-    if (proof?.proof_path) {
-      const proofButton = document.createElement('button');
+    const proofStatus = document.createElement('p');
 
-      proofButton.type = 'button';
-      proofButton.className = 'secondary-btn';
-      proofButton.textContent = 'Ver comprobante';
+    const proofLabels = {
+      pending: 'Pendiente de revisión',
+      approved: 'Aprobado',
+      rejected: 'Rechazado'
+    };
 
-      proofButton.addEventListener('click', async () => {
-        try {
-          const { data, error } = await supabaseClient.storage
-            .from('documentos_credito')
-            .createSignedUrl(proof.proof_path, 300);
+    proofStatus.textContent = proof
 
-          if (error) throw error;
+      ? 'Estado: ' +
+        (proofLabels[proof.status] || proof.status)
 
-          window.open(data.signedUrl, '_blank', 'noopener');
+      : 'No se encontró el comprobante.';
 
-        } catch (error) {
-          console.error('Error abriendo comprobante:', error);
-          notify('No se pudo abrir el comprobante.');
-        }
-      });
-
-      card.appendChild(proofButton);
-
-    } else {
-      const noProof = document.createElement('p');
-      noProof.textContent = 'No hay comprobante disponible.';
-      card.appendChild(noProof);
-    }
-
-    if (proof?.status) {
-      const proofStatus = document.createElement('p');
-      proofStatus.textContent =
-        'Estado del comprobante: ' + proof.status;
-
-      card.appendChild(proofStatus);
-    }
-  }
-
-
-// ==================================================
-// OBSERVACIONES Y REVISIÓN DEL COMPROBANTE
-// ==================================================
+    card.appendChild(proofStatus);
 
     if (proof?.admin_observations) {
+
       const observations = document.createElement('p');
 
       observations.textContent =
         'Observaciones: ' + proof.admin_observations;
 
       card.appendChild(observations);
+
     }
 
     if (proof?.proof_path) {
+
       const viewButton = document.createElement('button');
 
       viewButton.type = 'button';
+
       viewButton.className = 'secondary-btn';
+
       viewButton.textContent = 'Ver comprobante';
 
       viewButton.addEventListener('click', async () => {
+
         viewButton.disabled = true;
+
         viewButton.textContent = 'Abriendo comprobante...';
 
         try {
+
           const { data, error } = await supabaseClient
             .storage
             .from('comprobantes_compras')
@@ -2698,109 +2676,204 @@ function crearTarjetaPedido(order) {
           if (error) throw error;
 
           if (!data?.signedUrl) {
-            throw new Error('No se pudo generar el enlace.');
+
+            throw new Error(
+              'No se pudo generar el enlace.'
+            );
+
           }
 
-          window.open(data.signedUrl, '_blank');
+          window.open(
+            data.signedUrl,
+            '_blank',
+            'noopener'
+          );
 
         } catch (error) {
-          console.error('Error abriendo comprobante:', error);
-          notify('No se pudo abrir el comprobante: ' + error.message);
+
+          console.error(
+            'Error abriendo comprobante:',
+            error
+          );
+
+          notify(
+            'No se pudo abrir el comprobante: ' +
+            error.message
+          );
 
         } finally {
+
           viewButton.disabled = false;
+
           viewButton.textContent = 'Ver comprobante';
+
         }
+
       });
 
       card.appendChild(viewButton);
 
       if (proof.status === 'pending') {
+
         const actions = document.createElement('div');
+
         actions.className = 'checkout-actions';
 
-        const approveButton = document.createElement('button');
+        const approveButton =
+          document.createElement('button');
+
         approveButton.type = 'button';
+
         approveButton.className = 'primary-btn';
-        approveButton.textContent = 'Aprobar comprobante';
+
+        approveButton.textContent =
+          'Aprobar comprobante';
+
+        const rejectButton =
+          document.createElement('button');
+
+        rejectButton.type = 'button';
+
+        rejectButton.className = 'secondary-btn';
+
+        rejectButton.textContent =
+          'Rechazar comprobante';
 
         approveButton.addEventListener('click', async () => {
-          if (!confirm('¿Confirmas que el comprobante de este pedido es válido?')) {
-            return;
-          }
+
+          if (
+            !confirm(
+              '¿Confirmas que el comprobante de este pedido es válido?'
+            )
+          ) return;
 
           approveButton.disabled = true;
+          rejectButton.disabled = true;
+
           approveButton.textContent = 'Aprobando...';
 
           try {
+
             const { error } = await supabaseClient.rpc(
+
               'admin_aprobar_comprobante_compra',
+
               {
                 p_sale_id: order.id,
                 p_observaciones: null
               }
+
             );
 
             if (error) throw error;
 
-            notify('Comprobante aprobado correctamente.');
+            notify(
+              'Comprobante aprobado correctamente.'
+            );
+
             await cargarPedidos();
 
           } catch (error) {
-            console.error('Error aprobando comprobante:', error);
-            notify('No se pudo aprobar: ' + error.message);
+
+            console.error(
+              'Error aprobando comprobante:',
+              error
+            );
+
+            notify(
+              'No se pudo aprobar: ' +
+              error.message
+            );
+
+          } finally {
 
             approveButton.disabled = false;
-            approveButton.textContent = 'Aprobar comprobante';
+            rejectButton.disabled = false;
+
+            approveButton.textContent =
+              'Aprobar comprobante';
+
           }
+
         });
 
-        const rejectButton = document.createElement('button');
-        rejectButton.type = 'button';
-        rejectButton.className = 'secondary-btn';
-        rejectButton.textContent = 'Rechazar comprobante';
-
         rejectButton.addEventListener('click', async () => {
+
           const observaciones = prompt(
             'Indica el motivo del rechazo del comprobante:'
           );
 
-          if (!observaciones || !observaciones.trim()) {
-            notify('Debes indicar el motivo del rechazo.');
+          if (observaciones === null) return;
+
+          if (!observaciones.trim()) {
+
+            notify(
+              'Debes indicar el motivo del rechazo.'
+            );
+
             return;
           }
 
+          approveButton.disabled = true;
           rejectButton.disabled = true;
+
           rejectButton.textContent = 'Rechazando...';
 
           try {
+
             const { error } = await supabaseClient.rpc(
+
               'admin_rechazar_comprobante_compra',
+
               {
                 p_sale_id: order.id,
                 p_observaciones: observaciones.trim()
               }
+
             );
 
             if (error) throw error;
 
             notify('Comprobante rechazado.');
+
             await cargarPedidos();
 
           } catch (error) {
-            console.error('Error rechazando comprobante:', error);
-            notify('No se pudo rechazar: ' + error.message);
 
+            console.error(
+              'Error rechazando comprobante:',
+              error
+            );
+
+            notify(
+              'No se pudo rechazar: ' +
+              error.message
+            );
+
+          } finally {
+
+            approveButton.disabled = false;
             rejectButton.disabled = false;
-            rejectButton.textContent = 'Rechazar comprobante';
+
+            rejectButton.textContent =
+              'Rechazar comprobante';
+
           }
+
         });
 
-        actions.append(approveButton, rejectButton);
+        actions.append(
+          approveButton,
+          rejectButton
+        );
+
         card.appendChild(actions);
+
       }
     }
   }
+
+
 
 // ==================================================
 // OBSERVACIONES DEL PEDIDO
