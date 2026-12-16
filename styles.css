@@ -1841,6 +1841,97 @@ body.light .customer-order-card {
   text-align: right;
 }
 
+/* ==================================================
+   ESTABILIZACIÓN DE ESCALA Y ZOOM
+   AP ACCESORIOS
+================================================== */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  width: 100%;
+}
+
+body {
+  width: 100%;
+  max-width: 100%;
+}
+
+.app {
+  width: 100%;
+  max-width: 1000px;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+main,
+.admin-view,
+.customer-view,
+.customer-toolbar,
+.customer-credit-summary {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* EVITAR ZOOM ACCIDENTAL AL PULSAR BOTONES */
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+/* EVITAR DESBORDAMIENTO DE IMÁGENES */
+
+img,
+video {
+  max-width: 100%;
+}
+
+/* ESTABILIZACIÓN EN CELULARES Y TABLETAS */
+
+@media (max-width: 1024px) {
+
+  input,
+  select,
+  textarea,
+  [contenteditable="true"] {
+    font-size: 16px !important;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  .welcome > div,
+  .customer-welcome > div,
+  .page-heading > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .password-wrapper {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #customerCartPanel {
+    max-width: 100%;
+    max-height: 85vh;
+    max-height: 85dvh;
+  }
+
+}
+
+/* FIN DE ESTABILIZACIÓN DE ESCALA */
+
+
+
 
 
 
