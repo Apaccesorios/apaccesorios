@@ -592,8 +592,8 @@ document.getElementById('adminCustomersList')
 // SOLICITUDES DE CRÉDITO - ADMINISTRADOR
 // ==================================================
 
+
 async function cargarSolicitudesCreditoAdmin() {
-alert('NUEVA VERSIÓN DEL MÓDULO CRÉDITOS');
   const contenedor = document.getElementById('adminCreditApplications');
 
   if (!contenedor) return;
@@ -640,70 +640,227 @@ alert('NUEVA VERSIÓN DEL MÓDULO CRÉDITOS');
       return;
     }
 
-    
-contenedor.innerHTML = await Promise.all(data.map(async solicitud => {
-  const cliente = solicitud.customers || {};
+    const fichas = await Promise.all(data.map(async solicitud => {
+      const cliente = solicitud.customers || {};
 
-  const [fotoFrontal, fotoPosterior, fotoSelfie] = await Promise.all([
-    obtenerUrlDocumentoCredito(solicitud.document_front_path),
-    obtenerUrlDocumentoCredito(solicitud.document_back_path),
-    obtenerUrlDocumentoCredito(solicitud.selfie_path)
-  ]);
+      const [fotoFrontal, fotoPosterior, fotoSelfie] = await Promise.all([
+        obtenerUrlDocumentoCredito(solicitud.document_front_path),
+        obtenerUrlDocumentoCredito(solicitud.document_back_path),
+        obtenerUrlDocumentoCredito(solicitud.selfie_path)
+      ]);
 
-  return `
-    <article class="customer-detail-section">
-      <h3>${cliente.full_name || 'Cliente sin nombre'}</h3>
+      const puedeRevisar = [
+        'pending',
+        'correction_required'
+      ].includes(solicitud.status);
 
-      <p><strong>Cédula:</strong> ${cliente.cedula || 'No registrada'}</p>
-      <p><strong>Teléfono:</strong> ${cliente.phone || 'No registrado'}</p>
-      <p><strong>Correo:</strong> ${cliente.email || 'No registrado'}</p>
-      <p><strong>Dirección:</strong> ${cliente.address || 'No registrada'}</p>
-      <p><strong>Ciudad:</strong> ${cliente.city || 'No registrada'}</p>
-      <p><strong>Barrio:</strong> ${cliente.barrio || 'No registrado'}</p>
+      const estados = {
+        pending: 'Pendiente de revisión',
+        approved: 'Aprobada',
+        rejected: 'Rechazada',
+        correction_required: 'Correcciones solicitadas'
+      };
 
-      <hr>
-
-      <p><strong>Cupo solicitado:</strong>
-        ${Number(solicitud.requested_limit).toLocaleString('es-CO', {
+      const formatoCOP = valor =>
+        Number(valor || 0).toLocaleString('es-CO', {
           style: 'currency',
           currency: 'COP',
           maximumFractionDigits: 0
-        })}
-      </p>
+        });
 
-      <p><strong>Estado:</strong> ${solicitud.status}</p>
+      return `
+        <article class="customer-detail-section credit-application-card">
 
-      <p><strong>Fecha:</strong>
-        ${new Date(solicitud.created_at).toLocaleDateString('es-CO')}
-      </p>
+          <h3>${cliente.full_name || 'Cliente sin nombre'}</h3>
 
-      <p><strong>Observaciones del cliente:</strong>
-        ${solicitud.customer_observations || 'Ninguna'}
-      </p>
+          <p><strong>Cédula:</strong> ${cliente.cedula || 'No registrada'}</p>
+          <p><strong>Teléfono:</strong> ${cliente.phone || 'No registrado'}</p>
+          <p><strong>Correo:</strong> ${cliente.email || 'No registrado'}</p>
+          <p><strong>Dirección:</strong> ${cliente.address || 'No registrada'}</p>
+          <p><strong>Ciudad:</strong> ${cliente.city || 'No registrada'}</p>
+          <p><strong>Barrio:</strong> ${cliente.barrio || 'No registrado'}</p>
 
-      <p><strong>Observaciones administrativas:</strong>
-        ${solicitud.admin_observations || 'Ninguna'}
-      </p>
+          <hr>
 
-      <div class="credit-documents">
-        <h4>Documentos del cliente</h4>
+          <p><strong>Cupo solicitado:</strong>
+            ${formatoCOP(solicitud.requested_limit)}
+          </p>
 
-        <p><strong>Cédula - parte frontal:</strong>
-          ${fotoFrontal ? `<a href="${fotoFrontal}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>` : 'No disponible'}
-        </p>
+          <p><strong>Estado:</strong>
+            ${estados[solicitud.status] || solicitud.status}
+          </p>
 
-        <p><strong>Cédula - parte posterior:</strong>
-          ${fotoPosterior ? `<a href="${fotoPosterior}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>` : 'No disponible'}
-        </p>
+          <p><strong>Fecha:</strong>
+            ${new Date(solicitud.created_at).toLocaleDateString('es-CO')}
+          </p>
 
-        <p><strong>Foto tipo selfie:</strong>
-          ${fotoSelfie ? `<a href="${fotoSelfie}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>` : 'No disponible'}
-        </p>
-      </div>
-    </article>
-  `;
-})).then(fichas => fichas.join(''));
+          <p><strong>Observaciones del cliente:</strong>
+            ${solicitud.customer_observations || 'Ninguna'}
+          </p>
 
+          <p><strong>Observaciones administrativas:</strong>
+            ${solicitud.admin_observations || 'Ninguna'}
+          </p>
+
+          <div class="credit-documents">
+            <h4>Documentos del cliente</h4>
+
+            <p><strong>Cédula - parte frontal:</strong>
+              ${fotoFrontal
+                ? `<a href="${fotoFrontal}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>`
+                : 'No disponible'}
+            </p>
+
+            <p><strong>Cédula - parte posterior:</strong>
+              ${fotoPosterior
+                ? `<a href="${fotoPosterior}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>`
+                : 'No disponible'}
+            </p>
+
+            <p><strong>Foto tipo selfie:</strong>
+              ${fotoSelfie
+                ? `<a href="${fotoSelfie}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>`
+                : 'No disponible'}
+            </p>
+          </div>
+
+          ${puedeRevisar ? `
+            <hr>
+
+            <div class="credit-review-controls">
+
+              <h4>Revisar solicitud</h4>
+
+              <label>
+                Cupo que deseas aprobar
+              </label>
+
+              <input
+                type="number"
+                class="credit-approved-limit"
+                min="1"
+                step="1000"
+                value="${Number(solicitud.requested_limit)}"
+              >
+
+              <label>
+                Observaciones administrativas
+              </label>
+
+              <textarea
+                class="credit-admin-observations"
+                rows="3"
+                placeholder="Escribe aquí las observaciones..."
+              >${solicitud.admin_observations || ''}</textarea>
+
+              <div class="credit-review-actions">
+
+                <button
+                  type="button"
+                  class="primary-btn"
+                  data-credit-decision="approved"
+                  data-application-id="${solicitud.id}"
+                >
+                  Aprobar solicitud
+                </button>
+
+                <button
+                  type="button"
+                  class="credit-action-btn"
+                  data-credit-decision="correction_required"
+                  data-application-id="${solicitud.id}"
+                >
+                  Solicitar correcciones
+                </button>
+
+                <button
+                  type="button"
+                  class="credit-action-btn"
+                  data-credit-decision="rejected"
+                  data-application-id="${solicitud.id}"
+                >
+                  Rechazar solicitud
+                </button>
+
+              </div>
+
+            </div>
+          ` : ''}
+
+        </article>
+      `;
+    }));
+
+    contenedor.innerHTML = fichas.join('');
+
+    // EVENTOS DE REVISIÓN ADMINISTRATIVA
+    contenedor.onclick = async event => {
+      const boton = event.target.closest('[data-credit-decision]');
+
+      if (!boton) return;
+
+      const decision = boton.dataset.creditDecision;
+      const applicationId = boton.dataset.applicationId;
+      const ficha = boton.closest('.credit-application-card');
+
+      if (!ficha) return;
+
+      const observaciones = ficha
+        .querySelector('.credit-admin-observations')
+        ?.value.trim() || '';
+
+      let cupoAprobado = null;
+
+      if (decision === 'approved') {
+        cupoAprobado = Number(
+          ficha.querySelector('.credit-approved-limit')?.value
+        );
+
+        if (!Number.isFinite(cupoAprobado) || cupoAprobado <= 0) {
+          alert('Ingresa un cupo aprobado válido.');
+          return;
+        }
+      }
+
+      const mensajes = {
+        approved: '¿Confirmas que deseas aprobar esta solicitud?',
+        rejected: '¿Confirmas que deseas rechazar esta solicitud?',
+        correction_required: '¿Deseas solicitar correcciones al cliente?'
+      };
+
+      if (!confirm(mensajes[decision])) return;
+
+      try {
+        boton.disabled = true;
+        boton.textContent = 'Procesando...';
+
+        const { data, error } = await supabaseClient.rpc(
+          'admin_revisar_solicitud_credito',
+          {
+            p_application_id: applicationId,
+            p_decision: decision,
+            p_approved_limit: cupoAprobado,
+            p_observations: observaciones || null
+          }
+        );
+
+        if (error) throw error;
+
+        if (data && data.success === false) {
+          throw new Error(data.message || 'No se pudo revisar la solicitud.');
+        }
+
+        alert(data?.message || 'Solicitud revisada correctamente.');
+
+        await cargarSolicitudesCreditoAdmin();
+
+      } catch (error) {
+        console.error('Error revisando solicitud:', error);
+        alert('No fue posible procesar la solicitud: ' + error.message);
+        boton.disabled = false;
+        boton.textContent = 'Intentar nuevamente';
+      }
+    };
 
   } catch (error) {
     console.error('Error cargando solicitudes de crédito:', error);
@@ -715,6 +872,7 @@ contenedor.innerHTML = await Promise.all(data.map(async solicitud => {
     `;
   }
 }
+
 
   // ==================================================
 // ABRIR FICHA INDIVIDUAL DEL CLIENTE
