@@ -1110,53 +1110,97 @@
       <!-- ======================================= -->
 
       <nav
-        id="adminBottomNav"
-        class="bottom-nav"
-        aria-label="Menú administrativo"
-      >
+  id="adminBottomNav"
+  class="bottom-nav"
+  aria-label="Menú administrativo"
+>
 
-        <button
-          type="button"
-          class="active"
-          data-admin-view="home"
-        >
-          <span>⌂</span>
-          <small>Inicio</small>
-        </button>
+  <button
+    type="button"
+    class="active"
+    data-admin-view="home"
+  >
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 10.5 12 3l9 7.5"></path>
+        <path d="M5 9.5V21h14V9.5"></path>
+      </svg>
+    </span>
+    <small>Inicio</small>
+  </button>
 
-        <button
-          type="button"
-          data-admin-view="products"
-        >
-          <span>▦</span>
-          <small>Productos</small>
-        </button>
+  <button
+    type="button"
+    data-admin-view="products"
+  >
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+      </svg>
+    </span>
+    <small>Productos</small>
+  </button>
 
-        <button
-          type="button"
-          data-admin-view="register"
-        >
-          <span>＋</span>
-          <small>Registrar</small>
-        </button>
+  <button
+    type="button"
+    data-admin-view="register"
+  >
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 5v14"></path>
+        <path d="M5 12h14"></path>
+      </svg>
+    </span>
+    <small>Registrar</small>
+  </button>
 
-        <button
-          type="button"
-          data-admin-view="orders"
-        >
-          <span>🛒</span>
-          <small>Pedidos</small>
-        </button>
+  <button
+    type="button"
+    data-admin-view="orders"
+  >
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="20" r="1.5"></circle>
+        <circle cx="18" cy="20" r="1.5"></circle>
+        <path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 7H7"></path>
+      </svg>
+    </span>
+    <small>Pedidos</small>
+  </button>
 
-        <button
-          type="button"
-          data-admin-view="more"
-        >
-          <span>⋯</span>
-          <small>Más</small>
-        </button>
+  <button
+    type="button"
+    data-admin-view="customers"
+  >
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+      </svg>
+    </span>
+    <small>Clientes</small>
+  </button>
 
-      </nav>
+  <button
+    type="button"
+    data-admin-view="more"
+  >
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="5" cy="12" r="1.5"></circle>
+        <circle cx="12" cy="12" r="1.5"></circle>
+        <circle cx="19" cy="12" r="1.5"></circle>
+      </svg>
+    </span>
+    <small>Más</small>
+  </button>
+
+</nav>
 
     </section>
 
@@ -1240,63 +1284,75 @@
       <!-- ======================================= -->
 
       <nav
-        class="customer-tabs"
-        aria-label="Menú del cliente"
-      >
+  class="customer-tabs customer-bottom-nav"
+  aria-label="Menú del cliente"
+>
 
-        <button
-          type="button"
-          class="customer-tab active"
-          data-customer-view="catalog"
-        >
-          <span>▦</span>
-          Catálogo
-        </button>
+  <button
+    type="button"
+    class="customer-tab active"
+    data-customer-view="catalog"
+  >
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+      </svg>
+    </span>
+    <small>Catálogo</small>
+  </button>
 
-        <button
-          type="button"
-          class="customer-tab"
-          data-customer-view="orders"
-        >
-          <span>🛒</span>
-          Mis pedidos
-        </button>
+  <button
+    type="button"
+    class="customer-tab"
+    data-customer-view="orders"
+  >
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="20" r="1.5"></circle>
+        <circle cx="18" cy="20" r="1.5"></circle>
+        <path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 7H7"></path>
+      </svg>
+    </span>
+    <small>Pedidos</small>
+  </button>
 
-        <button
-          type="button"
-          class="customer-tab"
-          data-customer-view="credits"
-        >
-          <span>♙</span>
-          Créditos
-        </button>
+  <button
+    type="button"
+    class="customer-tab"
+    data-customer-view="credits"
+  >
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="6" width="18" height="12" rx="2"></rect>
+        <path d="M3 10h18"></path>
+        <path d="M7 14h3"></path>
+      </svg>
+    </span>
+    <small>Créditos</small>
+  </button>
 
-        <button
-          type="button"
-          class="customer-tab"
-          data-customer-view="apeople"
-          id="customerAPeopleTab"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-            <circle cx="9" cy="7" r="4"/>
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
-          APeople
-        </button>
+  <button
+    type="button"
+    class="customer-tab"
+    data-customer-view="apeople"
+    id="customerAPeopleTab"
+    hidden
+  >
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+      </svg>
+    </span>
+    <small>APeople</small>
+  </button>
 
-      </nav>
+</nav>
 
       <!-- ======================================= -->
       <!-- CATÁLOGO DEL CLIENTE -->
