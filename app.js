@@ -1481,6 +1481,18 @@ if (elementoValor) {
     maximumFractionDigits: 0
   }).format(disponible);
 }
+
+const elementoCupoAprobado = document.getElementById('customerCreditApprovedLabel');
+
+if (elementoCupoAprobado) {
+  elementoCupoAprobado.textContent = `Cupo aprobado: ${new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    maximumFractionDigits: 0
+  }).format(total)}`;
+}
+
+
     const porcentaje = total > 0
       ? Math.max(0, Math.min(100, (disponible / total) * 100))
       : 0;
