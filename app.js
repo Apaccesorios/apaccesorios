@@ -1468,8 +1468,18 @@ async function cargarResumenCupoCliente() {
     if (accountError) throw accountError;
 
     const total = Number(account?.approved_limit || 0);
-    const disponible = Number(account?.available_balance || 0);
+const disponible = Number(account?.available_balance || 0);
 
+// Mostrar el cupo aprobado al final de la barra
+const elementoValor = document.getElementById('customerCreditLimitLabel');
+
+if (elementoValor) {
+  elementoValor.textContent = new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    maximumFractionDigits: 0
+  }).format(total);
+}
     const porcentaje = total > 0
       ? Math.max(0, Math.min(100, (disponible / total) * 100))
       : 0;
