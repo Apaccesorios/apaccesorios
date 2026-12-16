@@ -1,29 +1,38 @@
-
-const CACHE = 'ap-accesorios-v6';
+const CACHE = 'ap-accesorios-v8';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=6',
-  './app.js?v=6',
+  './styles.css?v=8',
+  './app.js?v=8',
   './manifest.webmanifest',
   './icon.svg'
 ];
 
+// ==================================================
 // INSTALACIÓN DE LA NUEVA VERSIÓN
+// ==================================================
+
 self.addEventListener('install', event => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
 
-      await cache.addAll(FILES);
+      await cache.addAll(
+        FILES.map(file =>
+          new Request(file, { cache: 'reload' })
+        )
+      );
 
       await self.skipWaiting();
     })()
   );
 });
 
-// ACTIVACIÓN Y LIMPIEZA DE CACHÉS ANTIGUAS
+// ==================================================
+// ELIMINAR VERSIONES ANTERIORES
+// ==================================================
+
 self.addEventListener('activate', event => {
   event.waitUntil(
     (async () => {
@@ -43,21 +52,26 @@ self.addEventListener('activate', event => {
   );
 });
 
-// CARGA DE ARCHIVOS: PRIMERO INTERNET, DESPUÉS CACHÉ
+// ==================================================
+// CARGAR ARCHIVOS ACTUALIZADOS
+// ==================================================
+
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
 
-  // No interceptar solicitudes de otros dominios.
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
     (async () => {
       try {
-        const response = await fetch(event.request);
+        const response = await fetch(
+          event.request,
+          { cache: 'no-store' }
+        );
 
-        if (response && response.ok) {
+        if (response.ok) {
           const cache = await caches.open(CACHE);
 
           await cache.put(
@@ -67,8 +81,11 @@ self.addEventListener('fetch', event => {
         }
 
         return response;
+
       } catch (error) {
-        const cachedResponse = await caches.match(
+        const cache = await caches.open(CACHE);
+
+        const cachedResponse = await cache.match(
           event.request
         );
 
@@ -77,7 +94,7 @@ self.addEventListener('fetch', event => {
         }
 
         if (event.request.mode === 'navigate') {
-          const index = await caches.match('./index.html');
+          const index = await cache.match('./index.html');
 
           if (index) return index;
         }
