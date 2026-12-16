@@ -1808,5 +1808,19 @@ body.light .customer-order-card {
   box-shadow: 0 0 8px rgba(214, 173, 85, 0.35);
 }
 
+/* VALORES DE LA BARRA DE CUPO */
+.credit-progress-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 7px;
+  color: #f1d58c;
+  font-size: 12px;
+}
 
+.credit-progress-labels strong {
+  color: #f1d58c;
+  font-size: 13px;
+  font-weight: 700;
+}
 
