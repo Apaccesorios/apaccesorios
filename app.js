@@ -57,12 +57,9 @@ const customerMessage = document.getElementById('customerMessage');
 const customerSearch = document.getElementById('customerSearch');
 const customerCategory = document.getElementById('customerCategory');
 
-
 const customerCatalogView = document.getElementById('customerCatalogView');
 const customerOrdersView = document.getElementById('customerOrdersView');
 const customerCreditsView = document.getElementById('customerCreditsView');
-const customerAPeopleView = document.getElementById('customerAPeopleView');
-const customerAPeopleTab = document.getElementById('customerAPeopleTab');
 const customerCreditsContent = document.getElementById('customerCreditsContent');
 const customerOrdersList = document.getElementById('customerOrdersList');
 const customerOrdersMessage = document.getElementById('customerOrdersMessage');
@@ -106,6 +103,7 @@ let checkoutAbierto = false;
 // NAVEGACIÓN ADMINISTRATIVA
 // ==================================================
 
+
 const adminViews = {
   home: document.getElementById('adminHomeView'),
   products: document.getElementById('adminProductsView'),
@@ -113,8 +111,10 @@ const adminViews = {
   orders: document.getElementById('adminOrdersView'),
   customers: document.getElementById('adminCustomersView'),
   more: document.getElementById('adminMoreView'),
-  credits: document.getElementById('adminCreditsView')
+  credits: document.getElementById('adminCreditsView'),
+  apeople: document.getElementById('adminAPeopleView')
 };
+
 
 // ==================================================
 // MENSAJES
@@ -520,6 +520,7 @@ function showResetPassword() {
 // NAVEGACIÓN ADMINISTRATIVA
 // ==================================================
 
+
 function mostrarVistaAdmin(nombre) {
   if (!adminViews[nombre]) return;
 
@@ -538,6 +539,7 @@ function mostrarVistaAdmin(nombre) {
   if (nombre === 'orders') cargarPedidos();
   if (nombre === 'customers') cargarClientes();
   if (nombre === 'credits') cargarSolicitudesCreditoAdmin();
+
   if (nombre === 'register') {
     setTimeout(() => {
       document.getElementById('productName')?.focus({
@@ -546,6 +548,7 @@ function mostrarVistaAdmin(nombre) {
     }, 50);
   }
 }
+
 
 function showAdmin() {
   ocultarTodasLasPantallas();
@@ -1269,10 +1272,23 @@ function showCustomer(profile) {
   cargarCatalogoClientes();
 }
 
+
 function mostrarVistaCliente(nombre) {
-  if (customerCatalogView) customerCatalogView.hidden = nombre !== 'catalog';
-  if (customerOrdersView) customerOrdersView.hidden = nombre !== 'orders';
-  if (customerCreditsView) customerCreditsView.hidden = nombre !== 'credits';
+  if (customerCatalogView) {
+    customerCatalogView.hidden = nombre !== 'catalog';
+  }
+
+  if (customerOrdersView) {
+    customerOrdersView.hidden = nombre !== 'orders';
+  }
+
+  if (customerCreditsView) {
+    customerCreditsView.hidden = nombre !== 'credits';
+  }
+
+  if (customerAPeopleView) {
+    customerAPeopleView.hidden = nombre !== 'apeople';
+  }
 
   document.querySelectorAll('[data-customer-view]').forEach(button => {
     button.classList.toggle(
@@ -1284,6 +1300,7 @@ function mostrarVistaCliente(nombre) {
   if (nombre === 'orders') cargarPedidosCliente();
   if (nombre === 'credits') cargarCreditosCliente();
 }
+
 
 document.querySelectorAll('[data-customer-view]').forEach(button => {
   button.addEventListener('click', () => {
@@ -4900,6 +4917,1096 @@ async function iniciarAplicacion() {
 
   await dirigirSegunRol(data.session.user);
 }
+
+
+// ==================================================
+// APEOPLE - NAVEGACIÓN INTERNA
+// ==================================================
+
+let apeopleVistaActual = 'community';
+let apeoplePublicaciones = [];
+let apeopleExperiencias = [];
+let apeopleMisPublicaciones = [];
+let apeopleFiltroEstado = '';
+let apeopleProductoFiltro = null;
+let apeopleOffset = 0;
+let apeopleCargando = false;
+
+function mostrarVistaAPeople(nombre) {
+  const vistas = {
+    community: document.getElementById('apeopleCommunityView'),
+    experiences: document.getElementById('apeopleExperiencesView'),
+    publications: document.getElementById('apeoplePublicationsView')
+  };
+
+  if (!vistas[nombre]) return;
+
+
+  apeopleVistaActual = nombre;
+
+  if (nombre === 'community') {
+    cargarComunidadAPeople(true);
+  }
+
+  if (nombre === 'experiences') {
+    cargarExperienciasAPeople();
+  }
+
+
+  Object.entries(vistas).forEach(([key, section]) => {
+    if (section) {
+      section.hidden = key !== nombre;
+    }
+  });
+
+  document.querySelectorAll('[data-apeople-view]')
+    .forEach(button => {
+      const activa = button.dataset.apeopleView === nombre;
+
+      button.classList.toggle('active', activa);
+      button.setAttribute('aria-pressed', String(activa));
+    });
+}
+
+document.querySelectorAll('[data-apeople-view]')
+  .forEach(button => {
+    button.addEventListener('click', () => {
+      mostrarVistaAPeople(button.dataset.apeopleView);
+    });
+  });
+
+// ==================================================
+// APEOPLE - NAVEGACIÓN INTERNA DEL ADMINISTRADOR
+// ==================================================
+
+function mostrarVistaAPeopleAdmin(nombre) {
+  const vistas = {
+    reviews: document.getElementById('adminAPeopleReviewsView'),
+    comments: document.getElementById('adminAPeopleCommentsView')
+  };
+
+  if (!vistas[nombre]) return;
+
+  Object.entries(vistas).forEach(([key, section]) => {
+    if (section) {
+      section.hidden = key !== nombre;
+    }
+  });
+
+  document.querySelectorAll('[data-admin-apeople-view]')
+    .forEach(button => {
+      const activa = button.dataset.adminApeopleView === nombre;
+
+      button.classList.toggle('active', activa);
+      button.setAttribute('aria-pressed', String(activa));
+    });
+}
+
+document.querySelectorAll('[data-admin-apeople-view]')
+  .forEach(button => {
+    button.addEventListener('click', () => {
+      mostrarVistaAPeopleAdmin(button.dataset.adminApeopleView);
+    });
+  });
+
+
+// ==================================================
+// APEOPLE - CARGAR PUBLICACIONES DE LA COMUNIDAD
+// ==================================================
+
+async function cargarComunidadAPeople(reiniciar = true) {
+  const mensaje = document.getElementById('apeopleCommunityMessage');
+  const feed = document.getElementById('apeopleFeed');
+  const botonMas = document.getElementById('apeopleLoadMoreBtn');
+
+  if (!mensaje || !feed || apeopleCargando) return;
+
+  apeopleCargando = true;
+
+  if (reiniciar) {
+    apeopleOffset = 0;
+    apeoplePublicaciones = [];
+    feed.replaceChildren();
+  }
+
+  mensaje.textContent = 'Consultando publicaciones...';
+
+  if (botonMas) botonMas.hidden = true;
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      'apeople_obtener_publicaciones',
+      {
+        p_product_id: apeopleProductoFiltro,
+        p_limit: 20,
+        p_offset: apeopleOffset
+      }
+    );
+
+    if (error) throw error;
+
+    const publicaciones = data || [];
+
+    apeoplePublicaciones.push(...publicaciones);
+    apeopleOffset += publicaciones.length;
+
+    renderizarComunidadAPeople();
+
+    mensaje.textContent = apeoplePublicaciones.length
+      ? ''
+      : 'Todavía no hay publicaciones. ¡Comparte tu experiencia!';
+
+    if (botonMas) {
+      botonMas.hidden = publicaciones.length < 20;
+    }
+
+  } catch (error) {
+    console.error('Error cargando APeople:', error);
+
+    mensaje.textContent =
+      'No se pudieron cargar las publicaciones. Intenta nuevamente.';
+
+  } finally {
+    apeopleCargando = false;
+  }
+}
+
+// ==================================================
+// APEOPLE - MOSTRAR PUBLICACIONES
+// ==================================================
+
+function renderizarComunidadAPeople() {
+  const feed = document.getElementById('apeopleFeed');
+
+  if (!feed) return;
+
+  feed.replaceChildren();
+
+  apeoplePublicaciones.forEach(publicacion => {
+    feed.appendChild(crearTarjetaAPeople(publicacion));
+  });
+}
+
+function crearTarjetaAPeople(publicacion) {
+  const tarjeta = document.createElement('article');
+  tarjeta.className = 'apeople-post';
+  tarjeta.dataset.reviewId = publicacion.id;
+
+  const estrellas = Math.max(
+    0,
+    Math.min(5, Math.trunc(Number(publicacion.rating) || 0))
+  );
+
+  tarjeta.innerHTML = `
+    <div class="apeople-post-header">
+
+      <div class="apeople-avatar">
+        ${escapeHTML(
+          (publicacion.nombre_publico || 'C')
+            .charAt(0)
+            .toUpperCase()
+        )}
+      </div>
+
+      <div class="apeople-author">
+        <strong>
+          ${escapeHTML(
+            publicacion.nombre_publico || 'Comprador verificado'
+          )}
+        </strong>
+
+        <small class="apeople-verified">
+          ✓ Compra verificada
+        </small>
+
+        <small class="muted">
+          ${escapeHTML(formatoFecha(publicacion.published_at))}
+        </small>
+      </div>
+
+    </div>
+
+    <div class="apeople-product-name">
+      ${escapeHTML(publicacion.product_name || 'Producto')}
+    </div>
+
+    <div class="apeople-stars"
+         aria-label="${estrellas} de 5 estrellas">
+      ${'★'.repeat(estrellas)}${'☆'.repeat(5 - estrellas)}
+    </div>
+
+    <div class="apeople-review-text">
+      ${escapeHTML(publicacion.review_text || '')}
+    </div>
+
+    <div class="apeople-experience-details">
+
+      <p>
+        Entrega:
+        <strong>
+          ${escapeHTML(publicacion.delivery_speed || '')}
+        </strong>
+      </p>
+
+      <p>
+        Estado del producto:
+        <strong>
+          ${escapeHTML(publicacion.product_condition || '')}
+        </strong>
+      </p>
+
+      <p>
+        Cumplió las expectativas:
+        <strong>
+          ${publicacion.met_expectations ? 'Sí' : 'No'}
+        </strong>
+      </p>
+
+    </div>
+
+    <div class="apeople-post-photos"></div>
+
+    <div class="apeople-post-actions">
+
+      <button
+        type="button"
+        
+class="apeople-like-btn"
+aria-label="Me gusta"
+aria-pressed="${Boolean(publicacion.liked_by_me)}"
+
+      >
+        ${publicacion.liked_by_me ? '♥' : '♡'}
+        ${Number(publicacion.total_likes) || 0}
+      </button>
+
+      <button
+        type="button"
+        class="apeople-comment-btn"
+aria-expanded="false"
+      >
+        Comentarios
+        ${Number(publicacion.total_comments) || 0}
+      </button>
+
+    </div>
+  `;
+
+  
+  
+  const botonLike = tarjeta.querySelector('.apeople-like-btn');
+
+  botonLike?.addEventListener('click', () => {
+    cambiarMeGustaAPeople(publicacion, botonLike);
+  });
+
+  const botonComentarios = tarjeta.querySelector(
+    '.apeople-comment-btn'
+  );
+
+  botonComentarios?.addEventListener('click', () => {
+    abrirComentariosAPeople(
+      publicacion,
+      tarjeta,
+      botonComentarios
+    );
+  });
+
+  return tarjeta;
+}
+
+
+
+// ==================================================
+// APEOPLE - ACTUALIZAR Y CARGAR MÁS PUBLICACIONES
+// ==================================================
+
+document.getElementById('apeopleRefreshBtn')
+  ?.addEventListener('click', () => {
+    cargarComunidadAPeople(true);
+  });
+
+document.getElementById('apeopleLoadMoreBtn')
+  ?.addEventListener('click', () => {
+    cargarComunidadAPeople(false);
+  });
+
+
+// ==================================================
+// APEOPLE - ME GUSTA
+// ==================================================
+
+async function cambiarMeGustaAPeople(publicacion, boton) {
+  if (!boton || boton.disabled) return;
+
+  const estadoAnterior = Boolean(publicacion.liked_by_me);
+  const nuevoEstado = !estadoAnterior;
+
+  boton.disabled = true;
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      'apeople_me_gusta',
+      {
+        p_review_id: publicacion.id,
+        p_liked: nuevoEstado
+      }
+    );
+
+    if (error) throw error;
+
+    if (data !== nuevoEstado) {
+      throw new Error('No se pudo confirmar la reacción.');
+    }
+
+    publicacion.liked_by_me = nuevoEstado;
+
+    publicacion.total_likes = Math.max(
+      0,
+      (Number(publicacion.total_likes) || 0) +
+      (nuevoEstado ? 1 : -1)
+    );
+
+    boton.textContent =
+      `${nuevoEstado ? '♥' : '♡'} ${publicacion.total_likes}`;
+
+    boton.classList.toggle('liked', nuevoEstado);
+
+    boton.setAttribute(
+      'aria-pressed',
+      String(nuevoEstado)
+    );
+
+  } catch (error) {
+    console.error('Error registrando Me gusta:', error);
+
+    notify('No se pudo registrar tu reacción. Intenta nuevamente.');
+
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+
+// ==================================================
+// APEOPLE - COMENTARIOS DE PUBLICACIONES
+// ==================================================
+
+function abrirComentariosAPeople(publicacion, tarjeta, boton) {
+  let panel = tarjeta.querySelector('.apeople-comments-panel');
+
+  if (panel) {
+    panel.hidden = !panel.hidden;
+
+    boton.setAttribute(
+      'aria-expanded',
+      String(!panel.hidden)
+    );
+
+    if (!panel.hidden) {
+      cargarComentariosAPeople(publicacion.id, panel);
+    }
+
+    return;
+  }
+
+  panel = document.createElement('section');
+  panel.className = 'apeople-comments-panel';
+
+  panel.innerHTML = `
+    <div class="apeople-comments-heading">
+      <strong>Comentarios</strong>
+    </div>
+
+    <p class="apeople-comments-message muted"
+       aria-live="polite"></p>
+
+    <div class="apeople-comments-list"></div>
+
+    <form class="apeople-comment-form">
+
+      <textarea
+        class="apeople-comment-input"
+        placeholder="Comparte tu opinión..."
+        aria-label="Escribe tu comentario"
+        maxlength="1000"
+        rows="3"
+        required
+      ></textarea>
+
+      <button
+        type="submit"
+        class="primary-btn"
+      >
+        Publicar comentario
+      </button>
+
+    </form>
+  `;
+
+  tarjeta.appendChild(panel);
+
+  boton.setAttribute('aria-expanded', 'true');
+
+  const formulario = panel.querySelector(
+    '.apeople-comment-form'
+  );
+
+  formulario.addEventListener('submit', event => {
+    event.preventDefault();
+
+    enviarComentarioAPeople(
+      publicacion,
+      panel,
+      boton
+    );
+  });
+
+  cargarComentariosAPeople(publicacion.id, panel);
+}
+
+// ==================================================
+// APEOPLE - CONSULTAR COMENTARIOS
+// ==================================================
+
+async function cargarComentariosAPeople(reviewId, panel) {
+  const lista = panel.querySelector('.apeople-comments-list');
+
+  const mensaje = panel.querySelector(
+    '.apeople-comments-message'
+  );
+
+  mensaje.textContent = 'Consultando comentarios...';
+
+  try {
+    const { data, error } = await supabaseClient
+      .from('comunidad_comentarios')
+      .select('id, nombre_publico, comment_text, created_at')
+      .eq('review_id', reviewId)
+      .order('created_at', { ascending: false })
+      .limit(50);
+
+    if (error) throw error;
+
+    lista.replaceChildren();
+
+    const comentarios = data || [];
+
+    comentarios.forEach(comentario => {
+      const elemento = document.createElement('article');
+
+      elemento.className = 'apeople-comment';
+
+      elemento.innerHTML = `
+        <div class="apeople-comment-header">
+
+          <strong>
+            ${escapeHTML(
+              comentario.nombre_publico ||
+              'Comprador verificado'
+            )}
+          </strong>
+
+          <small class="muted">
+            ${escapeHTML(
+              formatoFecha(comentario.created_at)
+            )}
+          </small>
+
+        </div>
+
+        <p>
+          ${escapeHTML(comentario.comment_text || '')}
+        </p>
+      `;
+
+      lista.appendChild(elemento);
+    });
+
+    mensaje.textContent = comentarios.length
+      ? ''
+      : 'Sé el primero en comentar.';
+
+  } catch (error) {
+    console.error('Error cargando comentarios:', error);
+
+    mensaje.textContent =
+      'No se pudieron consultar los comentarios.';
+  }
+}
+
+// ==================================================
+// APEOPLE - PUBLICAR COMENTARIO
+// ==================================================
+
+async function enviarComentarioAPeople(
+  publicacion,
+  panel,
+  botonComentarios
+) {
+  const campo = panel.querySelector('.apeople-comment-input');
+
+  const botonEnviar = panel.querySelector(
+    'button[type="submit"]'
+  );
+
+  if (botonEnviar.disabled) return;
+
+  const comentario = campo.value.trim();
+
+  if (!comentario || comentario.length > 1000) {
+    notify('Escribe un comentario válido.');
+    return;
+  }
+
+  botonEnviar.disabled = true;
+  campo.disabled = true;
+  botonEnviar.textContent = 'Publicando...';
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      'apeople_comentar',
+      {
+        p_review_id: publicacion.id,
+        p_comment_text: comentario
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data) {
+      throw new Error('No se confirmó el comentario.');
+    }
+
+    campo.value = '';
+
+    publicacion.total_comments =
+      (Number(publicacion.total_comments) || 0) + 1;
+
+    botonComentarios.textContent =
+      `Comentarios ${publicacion.total_comments}`;
+
+    notify('Comentario publicado correctamente.');
+
+    await cargarComentariosAPeople(
+      publicacion.id,
+      panel
+    );
+
+  } catch (error) {
+    console.error('Error publicando comentario:', error);
+
+    notify('No se pudo publicar el comentario.');
+
+  } finally {
+    botonEnviar.disabled = false;
+    campo.disabled = false;
+    botonEnviar.textContent = 'Publicar comentario';
+  }
+}
+
+
+// ==================================================
+// APEOPLE - EXPERIENCIAS PENDIENTES
+// ==================================================
+
+async function cargarExperienciasAPeople() {
+  const lista = document.getElementById(
+    'apeopleExperiencesList'
+  );
+
+  const mensaje = document.getElementById(
+    'apeopleExperiencesMessage'
+  );
+
+  const contador = document.getElementById(
+    'apeoplePendingCount'
+  );
+
+  if (!lista || !mensaje) return;
+
+  mensaje.textContent = 'Consultando tus experiencias...';
+
+  lista.replaceChildren();
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      'cliente_productos_pendientes_resena'
+    );
+
+    if (error) throw error;
+
+    apeopleExperiencias = data || [];
+
+    if (contador) {
+      contador.textContent = apeopleExperiencias.length;
+      contador.hidden = apeopleExperiencias.length === 0;
+    }
+
+    if (!apeopleExperiencias.length) {
+      mensaje.textContent =
+        'No tienes experiencias pendientes por compartir.';
+
+      return;
+    }
+
+    mensaje.textContent =
+      'Califica los productos que has recibido.';
+
+    apeopleExperiencias.forEach(experiencia => {
+      lista.appendChild(
+        crearTarjetaExperienciaAPeople(experiencia)
+      );
+    });
+
+  } catch (error) {
+    console.error('Error consultando experiencias:', error);
+
+    apeopleExperiencias = [];
+
+    if (contador) contador.hidden = true;
+
+    mensaje.textContent =
+      'No se pudieron consultar tus experiencias.';
+  }
+}
+
+// ==================================================
+// APEOPLE - TARJETA DE EXPERIENCIA
+// ==================================================
+
+function crearTarjetaExperienciaAPeople(experiencia) {
+  const tarjeta = document.createElement('article');
+
+  tarjeta.className = 'apeople-experience-card';
+
+  const imagen = document.createElement('img');
+
+  imagen.className = 'apeople-experience-image';
+  imagen.alt = experiencia.product_name || 'Producto';
+  imagen.loading = 'lazy';
+
+  if (experiencia.image_url) {
+    imagen.src = experiencia.image_url;
+  } else {
+    imagen.hidden = true;
+  }
+
+  imagen.addEventListener('error', () => {
+    imagen.hidden = true;
+  });
+
+  const informacion = document.createElement('div');
+
+  informacion.className = 'apeople-experience-info';
+
+  const nombre = document.createElement('strong');
+
+  nombre.textContent =
+    experiencia.product_name || 'Producto';
+
+  const fecha = document.createElement('small');
+
+  fecha.className = 'muted';
+
+  fecha.textContent =
+    'Recibido: ' + formatoFecha(experiencia.delivered_at);
+
+  const estado = document.createElement('span');
+
+  estado.className = 'apeople-experience-status';
+
+  estado.textContent =
+    experiencia.review_status === 'draft'
+      ? 'Encuesta guardada'
+      : 'Pendiente de calificar';
+
+  const boton = document.createElement('button');
+
+  boton.type = 'button';
+  boton.className = 'primary-btn apeople-rate-btn';
+
+  boton.textContent =
+    experiencia.review_status === 'draft'
+      ? 'Continuar experiencia'
+      : 'Calificar producto';
+
+  
+  boton.addEventListener('click', () => {
+    abrirEncuestaAPeople(experiencia);
+  });
+
+
+  informacion.append(
+    nombre,
+    fecha,
+    estado,
+    boton
+  );
+
+  tarjeta.append(imagen, informacion);
+
+  return tarjeta;
+}
+
+
+// ==================================================
+// APEOPLE - ENCUESTA DE SATISFACCIÓN
+// ==================================================
+
+async function abrirEncuestaAPeople(experiencia) {
+  document.getElementById('apeopleSurveyModal')?.remove();
+
+  const modal = document.createElement('dialog');
+
+  modal.id = 'apeopleSurveyModal';
+  modal.className = 'apeople-survey-modal';
+
+  modal.innerHTML = `
+    <div class="apeople-survey-content">
+
+      <div class="apeople-survey-header">
+        <div>
+          <p class="eyebrow">APEOPLE</p>
+          <h2>Cuéntanos tu experiencia</h2>
+        </div>
+
+        <button
+          type="button"
+          class="secondary-btn"
+          id="apeopleCloseSurvey"
+          aria-label="Cerrar encuesta"
+        >✕</button>
+      </div>
+
+      <p class="muted">
+        Tu opinión nos ayuda a mejorar.
+      </p>
+
+      <h3>
+        ${escapeHTML(experiencia.product_name || 'Producto')}
+      </h3>
+
+      <form id="apeopleSurveyForm">
+
+        <label>¿Cómo calificas tu compra?</label>
+
+        <div
+          class="apeople-rating-selector"
+          role="group"
+          aria-label="Calificación del producto"
+        >
+          ${[1, 2, 3, 4, 5].map(numero => `
+            <button
+              type="button"
+              class="apeople-rating-star"
+              data-rating="${numero}"
+              aria-label="${numero} de 5 estrellas"
+              aria-pressed="false"
+            >☆</button>
+          `).join('')}
+        </div>
+
+        <p id="apeopleRatingLabel" class="muted">
+          Selecciona una calificación
+        </p>
+
+        <label for="apeopleDeliverySpeed">
+          ¿Cómo fue la rapidez de entrega?
+        </label>
+
+        <select id="apeopleDeliverySpeed" required>
+          <option value="">Selecciona una opción</option>
+          <option value="Muy rápida">Muy rápida</option>
+          <option value="Normal">Normal</option>
+          <option value="Demorada">Demorada</option>
+        </select>
+
+        <label for="apeopleProductCondition">
+          ¿En qué estado recibiste el producto?
+        </label>
+
+        <select id="apeopleProductCondition" required>
+          <option value="">Selecciona una opción</option>
+          <option value="Excelente">Excelente</option>
+          <option value="Bueno">Bueno</option>
+          <option value="Regular">Regular</option>
+          <option value="Malo">Malo</option>
+        </select>
+
+        <label for="apeopleExpectations">
+          ¿Cumplió tus expectativas?
+        </label>
+
+        <select id="apeopleExpectations" required>
+          <option value="">Selecciona una opción</option>
+          <option value="true">Sí</option>
+          <option value="false">No</option>
+        </select>
+
+        <label for="apeopleReviewText">
+          Cuéntanos un poco más (opcional)
+        </label>
+
+        <textarea
+          id="apeopleReviewText"
+          rows="4"
+          maxlength="1000"
+          placeholder="¿Qué te gustó del producto?"
+        ></textarea>
+
+        <label class="apeople-anonymous-option">
+          <input
+            type="checkbox"
+            id="apeopleAnonymous"
+            checked
+          >
+          Mantener mi nombre en privado
+        </label>
+
+        <p class="muted">
+          Si publicas de forma anónima, tu nombre
+          aparecerá como Comprador verificado.
+        </p>
+
+        <p
+          id="apeopleSurveyMessage"
+          class="message"
+          aria-live="polite"
+        ></p>
+
+        <button
+          type="submit"
+          class="primary-btn"
+          id="apeopleSaveSurvey"
+        >
+          Guardar experiencia
+        </button>
+
+      </form>
+
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const formulario = modal.querySelector(
+    '#apeopleSurveyForm'
+  );
+
+  const mensaje = modal.querySelector(
+    '#apeopleSurveyMessage'
+  );
+
+  const botonGuardar = modal.querySelector(
+    '#apeopleSaveSurvey'
+  );
+
+  const estrellas = modal.querySelectorAll(
+    '[data-rating]'
+  );
+
+  const etiquetas = [
+    '',
+    'Muy insatisfecho',
+    'Insatisfecho',
+    'Aceptable',
+    'Muy bueno',
+    'Excelente'
+  ];
+
+  let calificacion = 0;
+
+  function actualizarEstrellas(valor) {
+    calificacion = Number(valor) || 0;
+
+    estrellas.forEach(estrella => {
+      const seleccionada =
+        Number(estrella.dataset.rating) <= calificacion;
+
+      estrella.textContent =
+        seleccionada ? '★' : '☆';
+
+      estrella.classList.toggle(
+        'selected',
+        seleccionada
+      );
+
+      estrella.setAttribute(
+        'aria-pressed',
+        String(seleccionada)
+      );
+    });
+
+    modal.querySelector(
+      '#apeopleRatingLabel'
+    ).textContent =
+      etiquetas[calificacion] ||
+      'Selecciona una calificación';
+  }
+
+  estrellas.forEach(estrella => {
+    estrella.addEventListener('click', () => {
+      actualizarEstrellas(estrella.dataset.rating);
+    });
+  });
+
+  modal.querySelector('#apeopleCloseSurvey')
+    .addEventListener('click', () => {
+      modal.close();
+    });
+
+  modal.addEventListener('close', () => {
+    modal.remove();
+  });
+
+  modal.showModal();
+
+  // Recuperar una encuesta guardada anteriormente.
+
+  if (experiencia.review_status === 'draft') {
+    const controles = formulario.querySelectorAll(
+      'button, input, select, textarea'
+    );
+
+    controles.forEach(control => {
+      control.disabled = true;
+    });
+
+    mensaje.textContent =
+      'Recuperando tu experiencia guardada...';
+
+    try {
+      const { data, error } = await supabaseClient.rpc(
+        'cliente_mis_borradores_resenas'
+      );
+
+      if (error) throw error;
+
+      const borrador = (data || []).find(
+        item => item.sale_item_id === experiencia.sale_item_id
+      );
+
+      if (!borrador) {
+        throw new Error('No se encontró el borrador.');
+      }
+
+      actualizarEstrellas(borrador.rating);
+
+      modal.querySelector(
+        '#apeopleDeliverySpeed'
+      ).value = borrador.delivery_speed;
+
+      modal.querySelector(
+        '#apeopleProductCondition'
+      ).value = borrador.product_condition;
+
+      modal.querySelector(
+        '#apeopleExpectations'
+      ).value = String(borrador.met_expectations);
+
+      modal.querySelector(
+        '#apeopleReviewText'
+      ).value = borrador.review_text || '';
+
+      modal.querySelector(
+        '#apeopleAnonymous'
+      ).checked = Boolean(borrador.is_anonymous);
+
+      controles.forEach(control => {
+        control.disabled = false;
+      });
+
+      mensaje.textContent = '';
+
+    } catch (error) {
+      console.error('Error recuperando encuesta:', error);
+
+      mensaje.textContent =
+        'No se pudo recuperar tu experiencia. Cierra e intenta nuevamente.';
+
+      return;
+    }
+  }
+
+  // Guardar la encuesta en Supabase.
+
+  formulario.addEventListener('submit', async event => {
+    event.preventDefault();
+
+    if (botonGuardar.disabled) return;
+
+    if (calificacion < 1 || calificacion > 5) {
+      mensaje.textContent =
+        'Selecciona una calificación de 1 a 5 estrellas.';
+
+      return;
+    }
+
+    botonGuardar.disabled = true;
+    botonGuardar.textContent = 'Guardando...';
+
+    mensaje.textContent = '';
+
+    try {
+      const { data, error } = await supabaseClient.rpc(
+        'cliente_guardar_encuesta',
+        {
+          p_sale_item_id: experiencia.sale_item_id,
+
+          p_rating: calificacion,
+
+          p_delivery_speed: modal.querySelector(
+            '#apeopleDeliverySpeed'
+          ).value,
+
+          p_product_condition: modal.querySelector(
+            '#apeopleProductCondition'
+          ).value,
+
+          p_met_expectations: modal.querySelector(
+            '#apeopleExpectations'
+          ).value === 'true',
+
+          p_review_text: modal.querySelector(
+            '#apeopleReviewText'
+          ).value.trim() || null,
+
+          p_is_anonymous: modal.querySelector(
+            '#apeopleAnonymous'
+          ).checked
+        }
+      );
+
+      if (error) throw error;
+
+      if (!data) {
+        throw new Error('No se confirmó la encuesta.');
+      }
+
+      experiencia.review_id = data;
+      experiencia.review_status = 'draft';
+
+      notify('Experiencia guardada correctamente.');
+
+      modal.close();
+
+      await cargarExperienciasAPeople();
+
+    } catch (error) {
+      console.error('Error guardando encuesta:', error);
+
+      mensaje.textContent =
+        'No se pudo guardar tu experiencia. Intenta nuevamente.';
+
+    } finally {
+      botonGuardar.disabled = false;
+      botonGuardar.textContent = 'Guardar experiencia';
+    }
+  });
+}
+
+
 
 iniciarAplicacion();
 
