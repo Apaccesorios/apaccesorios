@@ -526,6 +526,7 @@ function showResetPassword() {
 // ==================================================
 
 
+
 function mostrarVistaAdmin(nombre) {
   if (!adminViews[nombre]) return;
 
@@ -545,6 +546,10 @@ function mostrarVistaAdmin(nombre) {
   if (nombre === 'customers') cargarClientes();
   if (nombre === 'credits') cargarSolicitudesCreditoAdmin();
 
+  if (nombre === 'apeople') {
+    mostrarVistaAPeopleAdmin('reviews');
+  }
+
   if (nombre === 'register') {
     setTimeout(() => {
       document.getElementById('productName')?.focus({
@@ -553,6 +558,7 @@ function mostrarVistaAdmin(nombre) {
     }, 50);
   }
 }
+
 
 
 function showAdmin() {
@@ -1278,7 +1284,9 @@ function showCustomer(profile) {
 }
 
 
-function mostrarVistaCliente(nombre) {
+
+function mostrarVistaCliente(nombre, opciones = {}) {
+
   if (customerCatalogView) {
     customerCatalogView.hidden = nombre !== 'catalog';
   }
@@ -1302,9 +1310,33 @@ function mostrarVistaCliente(nombre) {
     );
   });
 
-  if (nombre === 'orders') cargarPedidosCliente();
-  if (nombre === 'credits') cargarCreditosCliente();
+  const carritoFlotante = document.getElementById(
+    'customerCartFab'
+  );
+
+  if (carritoFlotante) {
+    carritoFlotante.hidden = nombre === 'apeople';
+  }
+
+  if (nombre === 'orders') {
+    cargarPedidosCliente();
+  }
+
+  if (nombre === 'credits') {
+    cargarCreditosCliente();
+  }
+
+  
+if (nombre === 'apeople') {
+
+  apeopleProductoFiltro = opciones.productoId || null;
+
+  apeoplePedidoFiltro = opciones.pedidoId || null;
+
+  mostrarVistaAPeople(opciones.vista || 'community');
+
 }
+
 
 
 document.querySelectorAll('[data-customer-view]').forEach(button => {
@@ -1645,7 +1677,59 @@ async function cerrarSesion() {
   if (cartFab) cartFab.remove();
   if (cartStyles) cartStyles.remove();
 
+
+  // LIMPIAR DATOS DE APEOPLE
+
+apeopleConsultaActual++;
+apeopleSesionActual++;
+
+  apeopleVistaActual = 'community';
+  apeoplePublicaciones = [];
+  apeopleExperiencias = [];
+  apeopleMisPublicaciones = [];
+  apeopleFiltroEstado = '';
+  apeopleProductoFiltro = null;
+  apeoplePedidoFiltro = null;
+  apeopleOffset = 0;
+  apeopleCargando = false;
+
+  adminAPeopleResenas = [];
+  adminAPeopleComentarios = [];
+
+  [
+    'apeopleFeed',
+    'apeopleExperiencesList',
+    'apeoplePublicationsList',
+    'adminAPeopleReviewsList',
+    'adminAPeopleCommentsList'
+  ].forEach(id => {
+
+    const elemento = document.getElementById(id);
+
+    if (elemento) elemento.replaceChildren();
+
+  });
+
+  [
+    'apeopleSurveyModal',
+    'apeopleGalleryModal',
+    'apeoplePhotoViewer'
+  ].forEach(id => {
+
+    const modal = document.getElementById(id);
+
+    if (modal) {
+
+      if (modal.open) modal.close();
+
+      modal.remove();
+
+    }
+
+  });
+
   checkoutAbierto = false;
+
   enviandoPedido = false;
 
   showLogin('Sesión cerrada correctamente.');
@@ -3422,7 +3506,9 @@ async function cargarCreditosCliente(targetCustomerId = null, targetContainerId 
 // CONFIRMAR RECEPCIÓN DEL PEDIDO
 // ==================================================
 
+
 async function confirmarRecepcionPedido(saleId, button) {
+
   if (!confirm(
     '¿Confirmas que ya recibiste este pedido?\n\n' +
     'Al confirmar, el pedido quedará registrado como entregado.'
@@ -3434,6 +3520,7 @@ async function confirmarRecepcionPedido(saleId, button) {
   button.textContent = 'Confirmando recepción...';
 
   try {
+
     const { data, error } = await supabaseClient.rpc(
       'confirmar_entrega_pedido_cliente',
       {
@@ -3449,19 +3536,80 @@ async function confirmarRecepcionPedido(saleId, button) {
       );
     }
 
-    notify('¡Recepción confirmada! Gracias por tu compra.');
+  } catch (error) {
+
+    console.error('Error confirmando entrega:', error);
+
+    notify(
+      'No se pudo confirmar la entrega: ' +
+      error.message
+    );
+
+    button.disabled = false;
+
+    button.textContent =
+      'Confirmar que recibí mi pedido';
+
+    return;
+  }
+
+  button.textContent = 'Pedido recibido';
+
+  notify(
+    '¡Recepción confirmada! Gracias por tu compra.'
+  );
+
+  try {
 
     await cargarPedidosCliente();
 
   } catch (error) {
-    console.error('Error confirmando entrega:', error);
 
-    notify('No se pudo confirmar la entrega: ' + error.message);
+    console.error(
+      'Error actualizando pedidos:',
+      error
+    );
+  }
 
-    button.disabled = false;
-    button.textContent = 'Confirmar que recibí mi pedido';
+  try {
+
+    const accesoAPeople = document.getElementById(
+      'customerAPeopleTab'
+    );
+
+    if (!accesoAPeople || accesoAPeople.hidden) {
+      return;
+    }
+
+    const deseaCalificar = confirm(
+      '¡Gracias por comprar en AP ACCESORIOS!\n\n' +
+      '¿Deseas calificar tu experiencia de compra ' +
+      'en APeople?'
+    );
+
+    if (!deseaCalificar) return;
+
+    
+mostrarVistaCliente('apeople', {
+  pedidoId: saleId,
+  vista: 'experiences'
+});
+
+
+  } catch (error) {
+
+    console.error(
+      'Error abriendo APeople:',
+      error
+    );
+
+    notify(
+      'Tu entrega fue confirmada. ' +
+      'Puedes calificar tu compra más adelante.'
+    );
   }
 }
+
 
 // ==================================================
 // CREAR TARJETA DE SEGUIMIENTO DEL CLIENTE
@@ -3626,13 +3774,48 @@ function crearTarjetaPedidoCliente(order) {
     card.appendChild(deliveryButton);
   }
 
-  if (order.status === 'delivered' && order.delivered_at) {
-    const delivered = document.createElement('p');
-    delivered.textContent =
-      'Recepción confirmada: ' + formatoFecha(order.delivered_at);
+  
+if (order.status === 'delivered' && order.delivered_at) {
 
-    card.appendChild(delivered);
+  const delivered = document.createElement('p');
+
+  delivered.textContent =
+    'Recepción confirmada: ' +
+    formatoFecha(order.delivered_at);
+
+  card.appendChild(delivered);
+
+  const accesoAPeople = document.getElementById(
+    'customerAPeopleTab'
+  );
+
+  if (accesoAPeople && !accesoAPeople.hidden) {
+
+    const calificar = document.createElement('button');
+
+    calificar.type = 'button';
+
+    calificar.className =
+      'primary-btn apeople-order-review-btn';
+
+    calificar.textContent =
+      '★ Calificar mi compra';
+
+    
+calificar.addEventListener('click', () => {
+
+  mostrarVistaCliente('apeople', {
+  pedidoId: order.id,
+  vista: 'experiences'
+});
+
+});
+
+
+    card.appendChild(calificar);
   }
+}
+
 
   return card;
 }
@@ -4817,11 +5000,42 @@ function crearTarjetaCliente(product) {
     agregarAlCarrito(product);
   });
 
+  
   info.append(name, category, description, price);
+
+  const accesoAPeople = document.getElementById(
+    'customerAPeopleTab'
+  );
+
+  if (accesoAPeople && !accesoAPeople.hidden) {
+
+    const opiniones = document.createElement('button');
+
+    opiniones.type = 'button';
+
+    opiniones.className =
+      'secondary-btn apeople-product-reviews-btn';
+
+    opiniones.textContent =
+      '★ Ver opiniones en APeople';
+
+    opiniones.addEventListener('click', () => {
+
+      mostrarVistaCliente('apeople', {
+  productoId: product.id,
+  vista: 'community'
+});
+
+    });
+
+    info.appendChild(opiniones);
+  }
+
   card.append(info, addButton);
 
   return card;
 }
+
 
 // ==================================================
 // MOSTRAR PRODUCTOS DEL CLIENTE
@@ -4934,20 +5148,53 @@ let apeopleExperiencias = [];
 let apeopleMisPublicaciones = [];
 let apeopleFiltroEstado = '';
 let apeopleProductoFiltro = null;
+let apeoplePedidoFiltro = null;
 let apeopleOffset = 0;
 let apeopleCargando = false;
+let apeopleConsultaActual = 0;
+let apeopleSesionActual = 0;
+
 
 function mostrarVistaAPeople(nombre) {
+
   const vistas = {
-    community: document.getElementById('apeopleCommunityView'),
-    experiences: document.getElementById('apeopleExperiencesView'),
-    publications: document.getElementById('apeoplePublicationsView')
+    community: document.getElementById(
+      'apeopleCommunityView'
+    ),
+
+    experiences: document.getElementById(
+      'apeopleExperiencesView'
+    ),
+
+    publications: document.getElementById(
+      'apeoplePublicationsView'
+    )
   };
 
   if (!vistas[nombre]) return;
 
-
   apeopleVistaActual = nombre;
+
+  Object.entries(vistas).forEach(([key, section]) => {
+    if (section) {
+      section.hidden = key !== nombre;
+    }
+  });
+
+  document.querySelectorAll(
+    '[data-apeople-view]'
+  ).forEach(button => {
+
+    const activa =
+      button.dataset.apeopleView === nombre;
+
+    button.classList.toggle('active', activa);
+
+    button.setAttribute(
+      'aria-pressed',
+      String(activa)
+    );
+  });
 
   if (nombre === 'community') {
     cargarComunidadAPeople(true);
@@ -4957,21 +5204,11 @@ function mostrarVistaAPeople(nombre) {
     cargarExperienciasAPeople();
   }
 
-
-  Object.entries(vistas).forEach(([key, section]) => {
-    if (section) {
-      section.hidden = key !== nombre;
-    }
-  });
-
-  document.querySelectorAll('[data-apeople-view]')
-    .forEach(button => {
-      const activa = button.dataset.apeopleView === nombre;
-
-      button.classList.toggle('active', activa);
-      button.setAttribute('aria-pressed', String(activa));
-    });
+  if (nombre === 'publications') {
+    cargarMisPublicacionesAPeople();
+  }
 }
+
 
 document.querySelectorAll('[data-apeople-view]')
   .forEach(button => {
@@ -4984,28 +5221,54 @@ document.querySelectorAll('[data-apeople-view]')
 // APEOPLE - NAVEGACIÓN INTERNA DEL ADMINISTRADOR
 // ==================================================
 
+
 function mostrarVistaAPeopleAdmin(nombre) {
+
   const vistas = {
-    reviews: document.getElementById('adminAPeopleReviewsView'),
-    comments: document.getElementById('adminAPeopleCommentsView')
+    reviews: document.getElementById(
+      'adminAPeopleReviewsView'
+    ),
+
+    comments: document.getElementById(
+      'adminAPeopleCommentsView'
+    )
   };
 
   if (!vistas[nombre]) return;
 
   Object.entries(vistas).forEach(([key, section]) => {
+
     if (section) {
       section.hidden = key !== nombre;
     }
+
   });
 
-  document.querySelectorAll('[data-admin-apeople-view]')
-    .forEach(button => {
-      const activa = button.dataset.adminApeopleView === nombre;
+  document.querySelectorAll(
+    '[data-admin-apeople-view]'
+  ).forEach(button => {
 
-      button.classList.toggle('active', activa);
-      button.setAttribute('aria-pressed', String(activa));
-    });
+    const activa =
+      button.dataset.adminApeopleView === nombre;
+
+    button.classList.toggle('active', activa);
+
+    button.setAttribute(
+      'aria-pressed',
+      String(activa)
+    );
+
+  });
+
+  if (nombre === 'reviews') {
+    cargarResenasAPeopleAdmin();
+  }
+
+  if (nombre === 'comments') {
+    cargarComentariosAPeopleAdmin();
+  }
 }
+
 
 document.querySelectorAll('[data-admin-apeople-view]')
   .forEach(button => {
@@ -5019,62 +5282,144 @@ document.querySelectorAll('[data-admin-apeople-view]')
 // APEOPLE - CARGAR PUBLICACIONES DE LA COMUNIDAD
 // ==================================================
 
-async function cargarComunidadAPeople(reiniciar = true) {
-  const mensaje = document.getElementById('apeopleCommunityMessage');
-  const feed = document.getElementById('apeopleFeed');
-  const botonMas = document.getElementById('apeopleLoadMoreBtn');
 
-  if (!mensaje || !feed || apeopleCargando) return;
+async function cargarComunidadAPeople(reiniciar = true) {
+
+  const feed = document.getElementById('apeopleFeed');
+
+  const mensaje = document.getElementById(
+    'apeopleCommunityMessage'
+  );
+
+  const cargarMas = document.getElementById(
+    'apeopleLoadMoreBtn'
+  );
+
+  if (!feed || !mensaje) return;
+
+  if (apeopleCargando && !reiniciar) return;
+
+  const consulta = ++apeopleConsultaActual;
+
+  const productoFiltro = apeopleProductoFiltro;
 
   apeopleCargando = true;
 
+  if (cargarMas) cargarMas.hidden = true;
+
   if (reiniciar) {
+
     apeopleOffset = 0;
     apeoplePublicaciones = [];
+
     feed.replaceChildren();
   }
 
-  mensaje.textContent = 'Consultando publicaciones...';
+  mensaje.replaceChildren();
 
-  if (botonMas) botonMas.hidden = true;
+  const aviso = document.createElement('p');
+
+  aviso.textContent = 'Consultando publicaciones...';
+
+  mensaje.appendChild(aviso);
+
+  if (productoFiltro) {
+
+    const verTodas = document.createElement('button');
+
+    verTodas.type = 'button';
+
+    verTodas.className = 'secondary-btn';
+
+    verTodas.textContent = 'Ver toda la comunidad';
+
+    verTodas.addEventListener('click', () => {
+
+      apeopleProductoFiltro = null;
+
+      cargarComunidadAPeople(true);
+
+    });
+
+    mensaje.appendChild(verTodas);
+  }
 
   try {
+
     const { data, error } = await supabaseClient.rpc(
       'apeople_obtener_publicaciones',
       {
-        p_product_id: apeopleProductoFiltro,
+        p_product_id: productoFiltro,
         p_limit: 20,
         p_offset: apeopleOffset
       }
     );
 
+    if (consulta !== apeopleConsultaActual) return;
+
     if (error) throw error;
 
     const publicaciones = data || [];
 
-    apeoplePublicaciones.push(...publicaciones);
+    apeoplePublicaciones = [
+      ...apeoplePublicaciones,
+      ...publicaciones
+    ];
+
     apeopleOffset += publicaciones.length;
 
     renderizarComunidadAPeople();
 
-    mensaje.textContent = apeoplePublicaciones.length
-      ? ''
-      : 'Todavía no hay publicaciones. ¡Comparte tu experiencia!';
+    if (!apeoplePublicaciones.length) {
 
-    if (botonMas) {
-      botonMas.hidden = publicaciones.length < 20;
+      aviso.textContent = productoFiltro
+
+        ? 'Este producto todavía no tiene opiniones.'
+
+        : 'Todavía no hay publicaciones en APeople.';
+
+    } else {
+
+      aviso.textContent = productoFiltro
+
+        ? 'Opiniones del producto seleccionado.'
+
+        : '';
+
+    }
+
+    if (cargarMas) {
+
+      cargarMas.hidden = publicaciones.length < 20;
+
     }
 
   } catch (error) {
-    console.error('Error cargando APeople:', error);
 
-    mensaje.textContent =
-      'No se pudieron cargar las publicaciones. Intenta nuevamente.';
+    if (consulta !== apeopleConsultaActual) return;
+
+    console.error(
+      'Error consultando APeople:',
+      error
+    );
+
+    aviso.textContent =
+      'No se pudieron consultar las publicaciones.';
+
+    if (cargarMas && apeoplePublicaciones.length) {
+      cargarMas.hidden = false;
+    }
 
   } finally {
-    apeopleCargando = false;
+
+    if (consulta === apeopleConsultaActual) {
+
+      apeopleCargando = false;
+
+    }
   }
 }
+
 
 // ==================================================
 // APEOPLE - MOSTRAR PUBLICACIONES
@@ -5169,7 +5514,7 @@ function crearTarjetaAPeople(publicacion) {
 
     </div>
 
-    <div class="apeople-post-photos"></div>
+<div class="apeople-post-photos" hidden></div>
 
     <div class="apeople-post-actions">
 
@@ -5217,8 +5562,26 @@ aria-expanded="false"
     );
   });
 
+  
+  const contenedorFotos = tarjeta.querySelector(
+    '.apeople-post-photos'
+  );
+
+  if (
+    contenedorFotos &&
+    Number(publicacion.total_photos) > 0
+  ) {
+
+    cargarFotosPublicacionAPeople(
+      publicacion.id,
+      contenedorFotos
+    );
+
+  }
+
   return tarjeta;
 }
+
 
 
 
@@ -5515,7 +5878,9 @@ async function enviarComentarioAPeople(
 // APEOPLE - EXPERIENCIAS PENDIENTES
 // ==================================================
 
+
 async function cargarExperienciasAPeople() {
+
   const lista = document.getElementById(
     'apeopleExperiencesList'
   );
@@ -5530,11 +5895,13 @@ async function cargarExperienciasAPeople() {
 
   if (!lista || !mensaje) return;
 
-  mensaje.textContent = 'Consultando tus experiencias...';
+  mensaje.textContent =
+    'Consultando tus experiencias...';
 
   lista.replaceChildren();
 
   try {
+
     const { data, error } = await supabaseClient.rpc(
       'cliente_productos_pendientes_resena'
     );
@@ -5544,28 +5911,80 @@ async function cargarExperienciasAPeople() {
     apeopleExperiencias = data || [];
 
     if (contador) {
-      contador.textContent = apeopleExperiencias.length;
-      contador.hidden = apeopleExperiencias.length === 0;
+
+      contador.textContent =
+        apeopleExperiencias.length;
+
+      contador.hidden =
+        apeopleExperiencias.length === 0;
     }
 
-    if (!apeopleExperiencias.length) {
-      mensaje.textContent =
-        'No tienes experiencias pendientes por compartir.';
+    const experienciasVisibles =
+      apeopleExperiencias.filter(experiencia =>
+
+        !apeoplePedidoFiltro ||
+
+        String(experiencia.sale_id) ===
+        String(apeoplePedidoFiltro)
+
+      );
+
+    lista.replaceChildren();
+
+    if (apeoplePedidoFiltro) {
+
+      const botonTodas =
+        document.createElement('button');
+
+      botonTodas.type = 'button';
+
+      botonTodas.className = 'secondary-btn';
+
+      botonTodas.textContent =
+        'Ver todas mis experiencias';
+
+      botonTodas.addEventListener('click', () => {
+
+        apeoplePedidoFiltro = null;
+
+        cargarExperienciasAPeople();
+
+      });
+
+      lista.appendChild(botonTodas);
+    }
+
+    if (!experienciasVisibles.length) {
+
+      mensaje.textContent = apeoplePedidoFiltro
+
+        ? 'Este pedido no tiene experiencias pendientes.'
+
+        : 'No tienes experiencias pendientes por compartir.';
 
       return;
     }
 
-    mensaje.textContent =
-      'Califica los productos que has recibido.';
+    mensaje.textContent = apeoplePedidoFiltro
 
-    apeopleExperiencias.forEach(experiencia => {
+      ? 'Califica los productos de este pedido.'
+
+      : 'Califica los productos que has recibido.';
+
+    experienciasVisibles.forEach(experiencia => {
+
       lista.appendChild(
         crearTarjetaExperienciaAPeople(experiencia)
       );
+
     });
 
   } catch (error) {
-    console.error('Error consultando experiencias:', error);
+
+    console.error(
+      'Error consultando experiencias:',
+      error
+    );
 
     apeopleExperiencias = [];
 
@@ -5575,6 +5994,7 @@ async function cargarExperienciasAPeople() {
       'No se pudieron consultar tus experiencias.';
   }
 }
+
 
 // ==================================================
 // APEOPLE - TARJETA DE EXPERIENCIA
@@ -5996,7 +6416,15 @@ async function abrirEncuestaAPeople(experiencia) {
 
       modal.close();
 
-      await cargarExperienciasAPeople();
+
+await cargarExperienciasAPeople();
+
+if (experiencia.review_id) {
+  await abrirGaleriaAPeople(
+    experiencia.review_id
+  );
+}
+
 
     } catch (error) {
       console.error('Error guardando encuesta:', error);
@@ -6011,6 +6439,1991 @@ async function abrirEncuestaAPeople(experiencia) {
   });
 }
 
+
+// ==================================================
+// APEOPLE - ALMACENAMIENTO DE FOTOGRAFÍAS
+// ==================================================
+
+const APEOPLE_BUCKET = 'apeople_fotos';
+const APEOPLE_MAX_PHOTOS = 5;
+const APEOPLE_MAX_PHOTO_SIZE = 5 * 1024 * 1024;
+
+const APEOPLE_IMAGE_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp'
+];
+
+// ==================================================
+// APEOPLE - VALIDAR FOTOGRAFÍA
+// ==================================================
+
+function validarFotoAPeople(archivo) {
+  if (!archivo) {
+    throw new Error('Selecciona una fotografía.');
+  }
+
+  if (!APEOPLE_IMAGE_TYPES.includes(archivo.type)) {
+    throw new Error(
+      'Solo se permiten fotografías JPG, PNG y WEBP.'
+    );
+  }
+
+  if (
+    archivo.size === 0 ||
+    archivo.size > APEOPLE_MAX_PHOTO_SIZE
+  ) {
+    throw new Error(
+      'La fotografía debe tener un tamaño máximo de 5 MB.'
+    );
+  }
+}
+
+// ==================================================
+// APEOPLE - SUBIR FOTOGRAFÍA
+// ==================================================
+
+async function subirFotoAPeople(
+  reviewId,
+  archivo,
+  posicion
+) {
+  validarFotoAPeople(archivo);
+
+  if (!reviewId) {
+    throw new Error('Primero debes guardar tu experiencia.');
+  }
+
+  if (
+    !Number.isInteger(posicion) ||
+    posicion < 1 ||
+    posicion > APEOPLE_MAX_PHOTOS
+  ) {
+    throw new Error('Posición de fotografía inválida.');
+  }
+
+  const ruta = `${reviewId}/${posicion}`;
+
+  const { error: uploadError } =
+    await supabaseClient.storage
+      .from(APEOPLE_BUCKET)
+      .upload(ruta, archivo, {
+        cacheControl: '60',
+        upsert: false,
+        contentType: archivo.type
+      });
+
+  if (uploadError) throw uploadError;
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      'cliente_registrar_foto_resena',
+      {
+        p_review_id: reviewId,
+        p_storage_path: ruta,
+        p_position: posicion
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data) {
+      throw new Error(
+        'No se pudo registrar la fotografía.'
+      );
+    }
+
+    return {
+      id: data,
+      review_id: reviewId,
+      storage_path: ruta,
+      position: posicion
+    };
+
+  } catch (error) {
+    // Comprobar si el registro existe antes de limpiar
+    // un archivo cuya confirmación pudo haber fallado.
+
+    const { data: fotos, error: consultaError } =
+      await supabaseClient.rpc(
+        'apeople_obtener_fotos',
+        {
+          p_review_id: reviewId
+        }
+      );
+
+    if (!consultaError) {
+      const registrada = (fotos || []).find(
+        foto => foto.storage_path === ruta
+      );
+
+      if (registrada) return registrada;
+
+      const { error: limpiezaError } =
+        await supabaseClient.storage
+          .from(APEOPLE_BUCKET)
+          .remove([ruta]);
+
+      if (limpiezaError) {
+        console.error(
+          'Error limpiando fotografía:',
+          limpiezaError
+        );
+      }
+    }
+
+    throw error;
+  }
+}
+
+// ==================================================
+// APEOPLE - OBTENER ENLACE SEGURO DE FOTOGRAFÍA
+// ==================================================
+
+async function obtenerUrlFotoAPeople(ruta) {
+  if (!ruta) return null;
+
+  const { data, error } =
+    await supabaseClient.storage
+      .from(APEOPLE_BUCKET)
+      .createSignedUrl(ruta, 300);
+
+  if (error) {
+    console.error(
+      'Error consultando fotografía APeople:',
+      error
+    );
+
+    return null;
+  }
+
+  return data?.signedUrl || null;
+}
+
+// ==================================================
+// APEOPLE - CONSULTAR FOTOGRAFÍAS
+// ==================================================
+
+async function obtenerFotosAPeople(reviewId) {
+  const { data, error } = await supabaseClient.rpc(
+    'apeople_obtener_fotos',
+    {
+      p_review_id: reviewId
+    }
+  );
+
+  if (error) throw error;
+
+  const fotos = data || [];
+
+  return Promise.all(
+    fotos.map(async foto => ({
+      ...foto,
+      url: await obtenerUrlFotoAPeople(
+        foto.storage_path
+      )
+    }))
+  );
+}
+
+
+// ==================================================
+// APEOPLE - ELIMINAR FOTOGRAFÍA
+// ==================================================
+
+async function eliminarFotoAPeople(foto) {
+  if (!foto?.id || !foto?.storage_path) {
+    throw new Error(
+      'No se encontró la fotografía seleccionada.'
+    );
+  }
+
+  const { data: ruta, error } =
+    await supabaseClient.rpc(
+      'apeople_eliminar_foto',
+      {
+        p_photo_id: foto.id
+      }
+    );
+
+  if (error) throw error;
+
+  if (!ruta) {
+    throw new Error(
+      'No se pudo eliminar el registro de la fotografía.'
+    );
+  }
+
+  const { error: storageError } =
+    await supabaseClient.storage
+      .from(APEOPLE_BUCKET)
+      .remove([ruta]);
+
+  if (storageError) {
+    console.error(
+      'Error eliminando archivo APeople:',
+      storageError
+    );
+
+    throw new Error(
+      'Se eliminó el registro, pero no se pudo eliminar el archivo almacenado.'
+    );
+  }
+
+  return true;
+}
+
+
+// ==================================================
+// APEOPLE - GALERÍA DE FOTOGRAFÍAS DEL BORRADOR
+// ==================================================
+
+async function abrirGaleriaAPeople(reviewId) {
+  if (!reviewId) {
+    notify('Primero debes guardar tu experiencia.');
+    return;
+  }
+
+  if (document.getElementById('apeopleGalleryModal')) {
+    return;
+  }
+
+  const modal = document.createElement('dialog');
+
+  modal.id = 'apeopleGalleryModal';
+  modal.className = 'apeople-gallery-modal';
+
+  modal.innerHTML = `
+    <div class="apeople-gallery-content">
+
+      <header class="apeople-gallery-header">
+        <div>
+          <p class="eyebrow">APEOPLE</p>
+          <h2>Comparte tu experiencia</h2>
+        </div>
+
+        <button
+          type="button"
+          id="apeopleCloseGallery"
+          class="apeople-close-btn"
+          aria-label="Cerrar">
+          ×
+        </button>
+      </header>
+
+      <p class="muted">
+        Agrega hasta 5 fotografías de tu compra.
+        Este paso es opcional.
+      </p>
+
+      <p id="apeopleGalleryCount">
+        Consultando fotografías...
+      </p>
+
+      <div
+        id="apeopleGalleryGrid"
+        class="apeople-gallery-grid">
+      </div>
+
+      <input
+        type="file"
+        id="apeoplePhotoInput"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+      >
+
+      <button
+        type="button"
+        id="apeopleAddPhoto"
+        class="primary-btn"
+        disabled>
+        + Agregar fotografía
+      </button>
+
+      <p class="muted">
+        JPG, PNG o WEBP. Máximo 5 MB por fotografía.
+      </p>
+
+      <p
+        id="apeopleGalleryMessage"
+        class="message"
+        aria-live="polite">
+      </p>
+
+      
+<button
+  type="button"
+  id="apeoplePublishExperience"
+  class="primary-btn"
+  disabled>
+  Publicar en APeople
+</button>
+
+<button
+  type="button"
+  id="apeopleFinishGallery"
+  class="secondary-btn">
+  Guardar como borrador
+</button>
+
+<p class="muted">
+  Al publicar, tu experiencia será visible
+  para la comunidad de APeople.
+</p>
+
+
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const grid = modal.querySelector(
+    '#apeopleGalleryGrid'
+  );
+
+  const contador = modal.querySelector(
+    '#apeopleGalleryCount'
+  );
+
+  const input = modal.querySelector(
+    '#apeoplePhotoInput'
+  );
+
+  const agregar = modal.querySelector(
+    '#apeopleAddPhoto'
+  );
+
+  const mensaje = modal.querySelector(
+    '#apeopleGalleryMessage'
+  );
+
+  const cerrar = modal.querySelector(
+    '#apeopleCloseGallery'
+  );
+
+  const finalizar = modal.querySelector(
+    '#apeopleFinishGallery'
+  );
+
+  
+const publicar = modal.querySelector(
+  '#apeoplePublishExperience'
+);
+
+let fotos = [];
+let ocupado = false;
+let galeriaCargada = false;
+
+
+  
+function actualizarControles() {
+  agregar.disabled =
+    ocupado ||
+    !galeriaCargada ||
+    fotos.length >= APEOPLE_MAX_PHOTOS;
+
+  publicar.disabled =
+    ocupado ||
+    !galeriaCargada;
+
+  cerrar.disabled = ocupado;
+  finalizar.disabled = ocupado;
+
+  grid.querySelectorAll('button').forEach(boton => {
+    boton.disabled = ocupado;
+  });
+}
+
+
+  async function cargarGaleria() {
+    galeriaCargada = false;
+    actualizarControles();
+
+    fotos = await obtenerFotosAPeople(reviewId);
+
+    grid.replaceChildren();
+
+    contador.textContent =
+      `${fotos.length} de ${APEOPLE_MAX_PHOTOS} fotografías`;
+
+    for (
+      let posicion = 1;
+      posicion <= APEOPLE_MAX_PHOTOS;
+      posicion++
+    ) {
+      const foto = fotos.find(
+        item => Number(item.position) === posicion
+      );
+
+      const espacio = document.createElement('div');
+
+      espacio.className = 'apeople-photo-slot';
+
+      if (foto) {
+        if (foto.url) {
+          const imagen = document.createElement('img');
+
+          imagen.src = foto.url;
+          imagen.alt = `Fotografía ${posicion}`;
+          imagen.className = 'apeople-gallery-image';
+          imagen.loading = 'lazy';
+
+          espacio.appendChild(imagen);
+
+        } else {
+          const aviso = document.createElement('p');
+
+          aviso.textContent =
+            'Vista previa no disponible';
+
+          espacio.appendChild(aviso);
+        }
+
+        const eliminar = document.createElement('button');
+
+        eliminar.type = 'button';
+        eliminar.className = 'apeople-photo-remove';
+        eliminar.textContent = 'Eliminar';
+
+        eliminar.addEventListener('click', async () => {
+          if (ocupado) return;
+
+          ocupado = true;
+          actualizarControles();
+
+          mensaje.textContent =
+            'Eliminando fotografía...';
+
+          try {
+            await eliminarFotoAPeople(foto);
+
+            await cargarGaleria();
+
+            mensaje.textContent =
+              'Fotografía eliminada.';
+
+          } catch (error) {
+            try {
+              await cargarGaleria();
+            } catch (consultaError) {
+              console.error(consultaError);
+            }
+
+            mensaje.textContent =
+              error.message ||
+              'No se pudo eliminar la fotografía.';
+
+          } finally {
+            ocupado = false;
+            actualizarControles();
+          }
+        });
+
+        espacio.appendChild(eliminar);
+
+      } else {
+        espacio.classList.add('empty');
+
+        const simbolo = document.createElement('span');
+
+        simbolo.textContent = '+';
+
+        const texto = document.createElement('small');
+
+        texto.textContent = `Foto ${posicion}`;
+
+        espacio.append(simbolo, texto);
+      }
+
+      grid.appendChild(espacio);
+    }
+
+    galeriaCargada = true;
+    actualizarControles();
+  }
+
+  agregar.addEventListener('click', () => {
+    if (!ocupado && galeriaCargada) {
+      input.click();
+    }
+  });
+
+  input.addEventListener('change', async () => {
+    const archivo = input.files?.[0];
+
+    input.value = '';
+
+    if (!archivo || ocupado || !galeriaCargada) {
+      return;
+    }
+
+    let posicionDisponible = null;
+
+    for (
+      let posicion = 1;
+      posicion <= APEOPLE_MAX_PHOTOS;
+      posicion++
+    ) {
+      const existe = fotos.some(
+        foto => Number(foto.position) === posicion
+      );
+
+      if (!existe) {
+        posicionDisponible = posicion;
+        break;
+      }
+    }
+
+    if (posicionDisponible === null) {
+      mensaje.textContent =
+        'Ya alcanzaste el máximo de fotografías.';
+
+      return;
+    }
+
+    ocupado = true;
+    actualizarControles();
+
+    mensaje.textContent = 'Subiendo fotografía...';
+
+    try {
+      await subirFotoAPeople(
+        reviewId,
+        archivo,
+        posicionDisponible
+      );
+
+      await cargarGaleria();
+
+      mensaje.textContent =
+        'Fotografía agregada correctamente.';
+
+    } catch (error) {
+      mensaje.textContent =
+        error.message ||
+        'No se pudo subir la fotografía.';
+
+    } finally {
+      ocupado = false;
+      actualizarControles();
+    }
+  });
+
+  cerrar.addEventListener('click', () => {
+    if (!ocupado) modal.close();
+  });
+  
+  
+// ==================================================
+// APEOPLE - CONFIRMAR PUBLICACIÓN
+// ==================================================
+
+publicar.addEventListener('click', async () => {
+  if (ocupado || !galeriaCargada) return;
+
+  const confirmado = confirm(
+    '¿Deseas publicar tu experiencia en APeople? ' +
+    'Una vez publicada, será visible para la comunidad.'
+  );
+
+  if (!confirmado) return;
+
+  ocupado = true;
+  actualizarControles();
+
+  publicar.textContent = 'Publicando...';
+
+  mensaje.textContent =
+    'Estamos publicando tu experiencia...';
+
+  try {
+    await publicarExperienciaAPeople(reviewId);
+
+  } catch (error) {
+    mensaje.textContent =
+      error.message ||
+      'No se pudo publicar la experiencia.';
+
+    ocupado = false;
+
+    publicar.textContent = 'Publicar en APeople';
+
+    actualizarControles();
+
+    return;
+  }
+
+  modal.close();
+
+  notify('¡Tu experiencia ha sido publicada!');
+
+  apeopleProductoFiltro = null;
+
+  mostrarVistaAPeople('community');
+
+  try {
+    await cargarExperienciasAPeople();
+
+  } catch (error) {
+    console.error(
+      'Error actualizando experiencias:',
+      error
+    );
+  }
+});
+
+
+  finalizar.addEventListener('click', () => {
+    if (ocupado) return;
+
+    modal.close();
+
+    notify('Tu experiencia sigue guardada como borrador.');
+  });
+
+  modal.addEventListener('cancel', event => {
+    if (ocupado) event.preventDefault();
+  });
+
+  modal.addEventListener('close', () => {
+    modal.remove();
+  });
+
+  modal.showModal();
+
+  try {
+    await cargarGaleria();
+
+  } catch (error) {
+    mensaje.textContent =
+      error.message ||
+      'No se pudieron consultar las fotografías.';
+
+  } finally {
+    actualizarControles();
+  }
+}
+
+
+// ==================================================
+// APEOPLE - PUBLICAR EXPERIENCIA
+// ==================================================
+
+async function publicarExperienciaAPeople(reviewId) {
+  if (!reviewId) {
+    throw new Error(
+      'No se encontró la experiencia.'
+    );
+  }
+
+  const { data, error } =
+    await supabaseClient.rpc(
+      'cliente_publicar_resena',
+      {
+        p_review_id: reviewId
+      }
+    );
+
+  if (error) throw error;
+
+  if (data !== true) {
+    throw new Error(
+      'No se pudo publicar la experiencia.'
+    );
+  }
+
+  return true;
+}
+
+
+// ==================================================
+// APEOPLE - MIS PUBLICACIONES
+// ==================================================
+
+async function cargarMisPublicacionesAPeople() {
+  const contenedor = document.getElementById(
+    'apeoplePublicationsList'
+  );
+
+  const mensaje = document.getElementById(
+    'apeoplePublicationsMessage'
+  );
+
+  if (!contenedor || !mensaje) return;
+
+  contenedor.replaceChildren();
+
+  mensaje.textContent =
+    'Consultando tus publicaciones...';
+
+  try {
+    const { data, error } =
+      await supabaseClient.rpc(
+        'apeople_mis_publicaciones'
+      );
+
+    if (error) throw error;
+
+    apeopleMisPublicaciones = data || [];
+
+    mensaje.textContent = '';
+
+    renderizarMisPublicacionesAPeople();
+
+  } catch (error) {
+    console.error(
+      'Error consultando publicaciones:',
+      error
+    );
+
+    mensaje.textContent =
+      'No se pudieron consultar tus publicaciones. ' +
+      (error.message || '');
+  }
+}
+
+// ==================================================
+// APEOPLE - FILTRAR MIS PUBLICACIONES
+// ==================================================
+
+function renderizarMisPublicacionesAPeople() {
+  const contenedor = document.getElementById(
+    'apeoplePublicationsList'
+  );
+
+  if (!contenedor) return;
+
+  contenedor.replaceChildren();
+
+  const publicaciones = apeopleMisPublicaciones.filter(
+    publicacion =>
+      !apeopleFiltroEstado ||
+      publicacion.publication_status ===
+        apeopleFiltroEstado
+  );
+
+  if (!publicaciones.length) {
+    const mensaje = document.createElement('p');
+
+    mensaje.className = 'muted';
+
+    mensaje.textContent =
+      'No tienes publicaciones en este apartado.';
+
+    contenedor.appendChild(mensaje);
+
+    return;
+  }
+
+  publicaciones.forEach(publicacion => {
+    contenedor.appendChild(
+      crearTarjetaMiPublicacionAPeople(publicacion)
+    );
+  });
+}
+
+// ==================================================
+// APEOPLE - FILTROS DE PUBLICACIONES
+// ==================================================
+
+document.querySelectorAll(
+  '[data-apeople-status]'
+).forEach(boton => {
+  boton.addEventListener('click', () => {
+
+    apeopleFiltroEstado =
+      boton.dataset.apeopleStatus || '';
+
+    document.querySelectorAll(
+      '[data-apeople-status]'
+    ).forEach(item => {
+
+      const activo = item === boton;
+
+      item.classList.toggle('active', activo);
+
+      item.setAttribute(
+        'aria-pressed',
+        String(activo)
+      );
+    });
+
+    renderizarMisPublicacionesAPeople();
+  });
+});
+
+
+// ==================================================
+// APEOPLE - TARJETAS DE MIS PUBLICACIONES
+// ==================================================
+
+function crearTarjetaMiPublicacionAPeople(publicacion) {
+
+  const tarjeta = document.createElement('article');
+
+  tarjeta.className = 'apeople-own-post';
+
+  const estados = {
+    draft: 'Borrador',
+    published: 'Publicada',
+    hidden: 'Oculta',
+    rejected: 'Rechazada'
+  };
+
+  const estado =
+    estados[publicacion.publication_status] ||
+    'Sin estado';
+
+  const calificacion = Math.max(
+    0,
+    Math.min(
+      5,
+      Math.trunc(Number(publicacion.rating) || 0)
+    )
+  );
+
+  const estrellas =
+    '★'.repeat(calificacion) +
+    '☆'.repeat(5 - calificacion);
+
+  tarjeta.innerHTML = `
+    <div class="apeople-own-header">
+
+      <div class="apeople-own-product-image"></div>
+
+      <div class="apeople-own-product-info">
+
+        <h3>
+          ${escapeHTML(
+            publicacion.product_name || 'Producto'
+          )}
+        </h3>
+
+        <span class="apeople-own-status">
+          ${escapeHTML(estado)}
+        </span>
+
+        <p class="apeople-stars">
+          ${estrellas}
+        </p>
+
+        <small class="muted">
+          ${escapeHTML(
+            formatoFecha(
+              publicacion.published_at ||
+              publicacion.created_at
+            )
+          )}
+        </small>
+
+      </div>
+
+    </div>
+
+    <div class="apeople-own-description">
+
+      <p>
+        ${escapeHTML(
+          publicacion.review_text ||
+          'Sin comentario adicional.'
+        )}
+      </p>
+
+    </div>
+
+    <div class="apeople-own-statistics">
+
+      <span>
+        ♡ ${Number(publicacion.total_likes) || 0}
+        Me gusta
+      </span>
+
+      <span>
+        ${Number(publicacion.total_comments) || 0}
+        Comentarios
+      </span>
+
+      <span>
+        ${Number(publicacion.total_photos) || 0}
+        Fotografías
+      </span>
+
+    </div>
+
+    <div class="apeople-own-actions"></div>
+  `;
+
+  const contenedorImagen = tarjeta.querySelector(
+    '.apeople-own-product-image'
+  );
+
+  if (publicacion.product_image_url) {
+
+    const imagen = document.createElement('img');
+
+    imagen.src = publicacion.product_image_url;
+
+    imagen.alt =
+      publicacion.product_name || 'Producto';
+
+    imagen.loading = 'lazy';
+
+    imagen.className = 'apeople-own-image';
+
+    contenedorImagen.appendChild(imagen);
+  }
+
+  const acciones = tarjeta.querySelector(
+    '.apeople-own-actions'
+  );
+
+  if (publicacion.publication_status === 'draft') {
+
+    const editar = document.createElement('button');
+
+    editar.type = 'button';
+    editar.className = 'secondary-btn';
+    editar.textContent = 'Editar experiencia';
+
+    editar.addEventListener('click', () => {
+
+      abrirEncuestaAPeople({
+        sale_id: publicacion.sale_id,
+        sale_item_id: publicacion.sale_item_id,
+        product_id: publicacion.product_id,
+        product_name: publicacion.product_name,
+        image_url: publicacion.product_image_url,
+        review_id: publicacion.id,
+        review_status: 'draft'
+      });
+
+    });
+
+    const continuar = document.createElement('button');
+
+    continuar.type = 'button';
+    continuar.className = 'primary-btn';
+
+    continuar.textContent =
+      'Fotografías y publicación';
+
+    continuar.addEventListener('click', () => {
+
+      abrirGaleriaAPeople(publicacion.id);
+
+    });
+
+    acciones.append(editar, continuar);
+
+  } else if (
+    publicacion.publication_status === 'published'
+  ) {
+
+    const aviso = document.createElement('p');
+
+    aviso.className = 'muted';
+
+    aviso.textContent =
+      'Tu experiencia está visible en la comunidad.';
+
+    acciones.appendChild(aviso);
+
+  } else {
+
+    const aviso = document.createElement('p');
+
+    aviso.className = 'muted';
+
+    aviso.textContent =
+      'Esta experiencia no está visible en la comunidad.';
+
+    acciones.appendChild(aviso);
+  }
+
+  return tarjeta;
+}
+
+
+// ==================================================
+// APEOPLE - FOTOGRAFÍAS DE PUBLICACIONES
+// ==================================================
+
+async function cargarFotosPublicacionAPeople(
+  reviewId,
+  contenedor
+) {
+
+  if (!reviewId || !contenedor) return;
+
+  contenedor.replaceChildren();
+
+  try {
+
+    const fotos = await obtenerFotosAPeople(reviewId);
+
+    if (!contenedor.isConnected) return;
+
+    const fotosDisponibles = fotos.filter(
+      foto => foto.url
+    );
+
+    if (!fotosDisponibles.length) {
+
+      contenedor.hidden = true;
+
+      return;
+    }
+
+    contenedor.hidden = false;
+
+    contenedor.classList.toggle(
+      'apeople-single-photo',
+      fotosDisponibles.length === 1
+    );
+
+    fotosDisponibles.forEach((foto, indice) => {
+
+      const boton = document.createElement('button');
+
+      boton.type = 'button';
+
+      boton.className = 'apeople-feed-photo';
+
+      boton.setAttribute(
+        'aria-label',
+        `Abrir fotografía ${indice + 1}`
+      );
+
+      const imagen = document.createElement('img');
+
+      imagen.src = foto.url;
+
+      imagen.alt =
+        `Fotografía de la experiencia ${indice + 1}`;
+
+      imagen.loading = 'lazy';
+
+      imagen.decoding = 'async';
+
+      boton.appendChild(imagen);
+
+      boton.addEventListener('click', () => {
+
+        abrirVisorFotosAPeople(
+          fotosDisponibles,
+          indice
+        );
+
+      });
+
+      contenedor.appendChild(boton);
+
+    });
+
+  } catch (error) {
+
+    console.error(
+      'Error cargando fotografías APeople:',
+      error
+    );
+
+    contenedor.hidden = true;
+  }
+}
+
+
+// ==================================================
+// APEOPLE - VISOR DE FOTOGRAFÍAS
+// ==================================================
+
+function abrirVisorFotosAPeople(fotos, indiceInicial = 0) {
+
+  if (!Array.isArray(fotos) || !fotos.length) return;
+
+  if (document.getElementById('apeoplePhotoViewer')) {
+    return;
+  }
+
+  let indice = Math.max(
+    0,
+    Math.min(fotos.length - 1, indiceInicial)
+  );
+
+  let zoom = 1;
+
+  const modal = document.createElement('dialog');
+
+  modal.id = 'apeoplePhotoViewer';
+
+  modal.className = 'apeople-photo-viewer';
+
+  modal.innerHTML = `
+    <div class="apeople-viewer-header">
+
+      <strong>APeople</strong>
+
+      <span id="apeopleViewerCount"></span>
+
+      <button
+        type="button"
+        id="apeopleViewerClose"
+        aria-label="Cerrar visor">
+        ×
+      </button>
+
+    </div>
+
+    <div class="apeople-viewer-image-area">
+
+      <img
+        id="apeopleViewerImage"
+        alt="Fotografía de la experiencia">
+
+    </div>
+
+    <div class="apeople-viewer-controls">
+
+      <button
+        type="button"
+        id="apeopleViewerPrevious"
+        aria-label="Fotografía anterior">
+        ‹
+      </button>
+
+      <button
+        type="button"
+        id="apeopleViewerZoomOut"
+        aria-label="Reducir imagen">
+        −
+      </button>
+
+      <span id="apeopleViewerZoomLevel">
+        100%
+      </span>
+
+      <button
+        type="button"
+        id="apeopleViewerZoomIn"
+        aria-label="Ampliar imagen">
+        +
+      </button>
+
+      <button
+        type="button"
+        id="apeopleViewerNext"
+        aria-label="Fotografía siguiente">
+        ›
+      </button>
+
+    </div>
+
+    <p
+      id="apeopleViewerMessage"
+      class="message"
+      aria-live="polite">
+    </p>
+  `;
+
+  document.body.appendChild(modal);
+
+  const imagen = modal.querySelector(
+    '#apeopleViewerImage'
+  );
+
+  const contador = modal.querySelector(
+    '#apeopleViewerCount'
+  );
+
+  const nivelZoom = modal.querySelector(
+    '#apeopleViewerZoomLevel'
+  );
+
+  const anterior = modal.querySelector(
+    '#apeopleViewerPrevious'
+  );
+
+  const siguiente = modal.querySelector(
+    '#apeopleViewerNext'
+  );
+
+  const ampliar = modal.querySelector(
+    '#apeopleViewerZoomIn'
+  );
+
+  const reducir = modal.querySelector(
+    '#apeopleViewerZoomOut'
+  );
+
+  const cerrar = modal.querySelector(
+    '#apeopleViewerClose'
+  );
+
+  const mensaje = modal.querySelector(
+    '#apeopleViewerMessage'
+  );
+
+  let solicitudImagen = 0;
+
+  function actualizarZoom() {
+
+    imagen.style.transform = `scale(${zoom})`;
+
+    nivelZoom.textContent =
+      `${Math.round(zoom * 100)}%`;
+
+    ampliar.disabled = zoom >= 3;
+
+    reducir.disabled = zoom <= 1;
+  }
+
+  async function mostrarFoto() {
+
+    const solicitud = ++solicitudImagen;
+
+    zoom = 1;
+
+    actualizarZoom();
+
+    imagen.removeAttribute('src');
+
+    contador.textContent =
+      `${indice + 1} / ${fotos.length}`;
+
+    anterior.disabled = indice === 0;
+
+    siguiente.disabled =
+      indice === fotos.length - 1;
+
+    mensaje.textContent =
+      'Cargando fotografía...';
+
+    try {
+
+      const url = await obtenerUrlFotoAPeople(
+        fotos[indice].storage_path
+      );
+
+      if (
+        solicitud !== solicitudImagen ||
+        !modal.isConnected
+      ) return;
+
+      if (!url) {
+        throw new Error(
+          'No se pudo abrir la fotografía.'
+        );
+      }
+
+      imagen.src = url;
+
+      mensaje.textContent = '';
+
+    } catch (error) {
+
+      if (
+        solicitud !== solicitudImagen ||
+        !modal.isConnected
+      ) return;
+
+      mensaje.textContent =
+        'Fotografía no disponible.';
+    }
+  }
+
+  imagen.addEventListener('error', () => {
+
+    mensaje.textContent =
+      'No se pudo cargar la imagen.';
+
+  });
+
+  anterior.addEventListener('click', () => {
+
+    if (indice > 0) {
+
+      indice--;
+
+      mostrarFoto();
+    }
+  });
+
+  siguiente.addEventListener('click', () => {
+
+    if (indice < fotos.length - 1) {
+
+      indice++;
+
+      mostrarFoto();
+    }
+  });
+
+  ampliar.addEventListener('click', () => {
+
+    zoom = Math.min(3, zoom + 0.5);
+
+    actualizarZoom();
+  });
+
+  reducir.addEventListener('click', () => {
+
+    zoom = Math.max(1, zoom - 0.5);
+
+    actualizarZoom();
+  });
+
+  cerrar.addEventListener('click', () => {
+
+    modal.close();
+  });
+
+  modal.addEventListener('keydown', event => {
+
+    if (event.key === 'ArrowLeft') {
+
+      event.preventDefault();
+
+      anterior.click();
+    }
+
+    if (event.key === 'ArrowRight') {
+
+      event.preventDefault();
+
+      siguiente.click();
+    }
+  });
+
+  modal.addEventListener('close', () => {
+
+    solicitudImagen++;
+
+    modal.remove();
+  });
+
+  modal.showModal();
+
+  mostrarFoto();
+}
+
+
+// ==================================================
+// APEOPLE - ADMINISTRACIÓN DE PUBLICACIONES
+// ==================================================
+
+let adminAPeopleResenas = [];
+let adminAPeopleComentarios = [];
+
+// ==================================================
+// APEOPLE - CONSULTAR RESEÑAS ADMINISTRADOR
+// ==================================================
+
+async function cargarResenasAPeopleAdmin() {
+
+  const contenedor = document.getElementById(
+    'adminAPeopleReviewsList'
+  );
+
+  const mensaje = document.getElementById(
+    'adminAPeopleReviewsMessage'
+  );
+
+  if (!contenedor || !mensaje) return;
+
+  contenedor.replaceChildren();
+
+  mensaje.textContent =
+    'Consultando publicaciones de APeople...';
+
+  try {
+
+    const { data, error } =
+      await supabaseClient.rpc(
+        'admin_obtener_resenas'
+      );
+
+    if (error) throw error;
+
+    adminAPeopleResenas = data || [];
+
+    actualizarMetricasAPeopleAdmin();
+
+    mensaje.textContent = '';
+
+    renderizarResenasAPeopleAdmin();
+
+  } catch (error) {
+
+    console.error(
+      'Error consultando reseñas:',
+      error
+    );
+
+    mensaje.textContent =
+      'No se pudieron consultar las publicaciones. ' +
+      (error.message || '');
+  }
+}
+
+// ==================================================
+// APEOPLE - MÉTRICAS ADMINISTRATIVAS
+// ==================================================
+
+function actualizarMetricasAPeopleAdmin() {
+
+  const publicadas = adminAPeopleResenas.filter(
+    item => item.publication_status === 'published'
+  ).length;
+
+  const ocultas = adminAPeopleResenas.filter(
+    item => item.publication_status === 'hidden'
+  ).length;
+
+  const rechazadas = adminAPeopleResenas.filter(
+    item => item.publication_status === 'rejected'
+  ).length;
+
+  const comentarios = adminAPeopleResenas.reduce(
+    (total, item) =>
+      total + (Number(item.total_comments) || 0),
+    0
+  );
+
+  const metricas = {
+    adminAPeoplePublishedCount: publicadas,
+    adminAPeopleHiddenCount: ocultas,
+    adminAPeopleRejectedCount: rechazadas,
+    adminAPeopleCommentsCount: comentarios
+  };
+
+  Object.entries(metricas).forEach(([id, valor]) => {
+
+    const elemento = document.getElementById(id);
+
+    if (elemento) {
+      elemento.textContent = String(valor);
+    }
+
+  });
+}
+
+
+// ==================================================
+// APEOPLE - MOSTRAR RESEÑAS ADMINISTRADOR
+// ==================================================
+
+function renderizarResenasAPeopleAdmin() {
+
+  const contenedor = document.getElementById(
+    'adminAPeopleReviewsList'
+  );
+
+  const filtro = document.getElementById(
+    'adminAPeopleReviewsFilter'
+  );
+
+  if (!contenedor) return;
+
+  contenedor.replaceChildren();
+
+  const estado = filtro?.value || '';
+
+  const resenas = adminAPeopleResenas.filter(
+    item =>
+      !estado ||
+      item.publication_status === estado
+  );
+
+  if (!resenas.length) {
+
+    const aviso = document.createElement('p');
+
+    aviso.className = 'muted';
+
+    aviso.textContent =
+      'No hay publicaciones en este apartado.';
+
+    contenedor.appendChild(aviso);
+
+    return;
+  }
+
+  resenas.forEach(resena => {
+
+    contenedor.appendChild(
+      crearTarjetaResenaAPeopleAdmin(resena)
+    );
+
+  });
+}
+
+// ==================================================
+// APEOPLE - TARJETA ADMINISTRATIVA
+// ==================================================
+
+function crearTarjetaResenaAPeopleAdmin(resena) {
+
+  const tarjeta = document.createElement('article');
+
+  tarjeta.className = 'apeople-admin-post';
+
+  const estados = {
+    published: 'Publicada',
+    hidden: 'Oculta',
+    rejected: 'Rechazada'
+  };
+
+  const estrellas = Math.max(
+    0,
+    Math.min(
+      5,
+      Math.trunc(Number(resena.rating) || 0)
+    )
+  );
+
+  tarjeta.innerHTML = `
+    <div class="apeople-admin-post-header">
+
+      <div>
+        <h3>
+          ${escapeHTML(
+            resena.product_name || 'Producto'
+          )}
+        </h3>
+
+        <span class="apeople-own-status">
+          ${escapeHTML(
+            estados[resena.publication_status] ||
+            'Sin estado'
+          )}
+        </span>
+      </div>
+
+      <div class="apeople-stars">
+        ${'★'.repeat(estrellas)}
+        ${'☆'.repeat(5 - estrellas)}
+      </div>
+
+    </div>
+
+    <div class="apeople-admin-customer">
+
+      <small class="muted">
+        INFORMACIÓN DEL CLIENTE
+      </small>
+
+      <strong>
+        ${escapeHTML(
+          resena.customer_name || 'Cliente'
+        )}
+      </strong>
+
+      <p>
+        Publicación anónima:
+        ${resena.is_anonymous ? 'Sí' : 'No'}
+      </p>
+
+      <small class="muted">
+        ${escapeHTML(
+          formatoFecha(
+            resena.published_at ||
+            resena.created_at
+          )
+        )}
+      </small>
+
+    </div>
+
+    <div class="apeople-experience-details">
+
+      <p>
+        Entrega:
+        <strong>
+          ${escapeHTML(resena.delivery_speed || '')}
+        </strong>
+      </p>
+
+      <p>
+        Estado del producto:
+        <strong>
+          ${escapeHTML(resena.product_condition || '')}
+        </strong>
+      </p>
+
+      <p>
+        Cumplió las expectativas:
+        <strong>
+          ${resena.met_expectations ? 'Sí' : 'No'}
+        </strong>
+      </p>
+
+    </div>
+
+    <div class="apeople-review-text">
+      ${escapeHTML(
+        resena.review_text ||
+        'Sin comentario adicional.'
+      )}
+    </div>
+
+    <div class="apeople-post-photos" hidden></div>
+
+    <div class="apeople-own-statistics">
+
+      <span>
+        ${Number(resena.total_likes) || 0}
+        Me gusta
+      </span>
+
+      <span>
+        ${Number(resena.total_comments) || 0}
+        Comentarios
+      </span>
+
+      <span>
+        ${Number(resena.total_photos) || 0}
+        Fotografías
+      </span>
+
+    </div>
+
+    <div class="apeople-admin-actions"></div>
+
+  `;
+
+  const contenedorFotos = tarjeta.querySelector(
+    '.apeople-post-photos'
+  );
+
+  if (Number(resena.total_photos) > 0) {
+
+    cargarFotosPublicacionAPeople(
+      resena.id,
+      contenedorFotos
+    );
+  }
+
+  return tarjeta;
+}
+
+
+// ==================================================
+// APEOPLE - MODERAR PUBLICACIONES
+// ==================================================
+
+async function moderarResenaAPeopleAdmin(
+  reviewId,
+  estado,
+  tarjeta
+) {
+
+  const acciones = {
+    published: 'restaurar',
+    hidden: 'ocultar',
+    rejected: 'rechazar'
+  };
+
+  if (!reviewId || !acciones[estado]) return;
+
+  const confirmado = confirm(
+    `¿Deseas ${acciones[estado]} esta publicación?`
+  );
+
+  if (!confirmado) return;
+
+  const botones = tarjeta.querySelectorAll(
+    '.apeople-admin-actions button'
+  );
+
+  botones.forEach(boton => {
+    boton.disabled = true;
+  });
+
+  try {
+
+    const { data, error } =
+      await supabaseClient.rpc(
+        'admin_moderar_resena',
+        {
+          p_review_id: reviewId,
+          p_status: estado
+        }
+      );
+
+    if (error) throw error;
+
+    if (data !== true) {
+      throw new Error(
+        'No se pudo actualizar la publicación.'
+      );
+    }
+
+  } catch (error) {
+
+    notify(
+      error.message ||
+      'No se pudo moderar la publicación.'
+    );
+
+    botones.forEach(boton => {
+      boton.disabled = false;
+    });
+
+    return;
+  }
+
+  const mensajes = {
+    published: 'Publicación restaurada.',
+    hidden: 'Publicación ocultada.',
+    rejected: 'Publicación rechazada.'
+  };
+
+  notify(mensajes[estado]);
+
+  await cargarResenasAPeopleAdmin();
+}
+
+
+// ==================================================
+// APEOPLE - CONSULTAR COMENTARIOS ADMINISTRADOR
+// ==================================================
+
+async function cargarComentariosAPeopleAdmin() {
+
+  const contenedor = document.getElementById(
+    'adminAPeopleCommentsList'
+  );
+
+  const mensaje = document.getElementById(
+    'adminAPeopleCommentsMessage'
+  );
+
+  if (!contenedor || !mensaje) return;
+
+  contenedor.replaceChildren();
+
+  mensaje.textContent =
+    'Consultando comentarios de APeople...';
+
+  try {
+
+    const { data, error } =
+      await supabaseClient.rpc(
+        'admin_obtener_comentarios',
+        {
+          p_review_id: null
+        }
+      );
+
+    if (error) throw error;
+
+    adminAPeopleComentarios = data || [];
+
+    mensaje.textContent = '';
+
+    renderizarComentariosAPeopleAdmin();
+
+  } catch (error) {
+
+    console.error(
+      'Error consultando comentarios:',
+      error
+    );
+
+    mensaje.textContent =
+      'No se pudieron consultar los comentarios. ' +
+      (error.message || '');
+  }
+}
+
+// ==================================================
+// APEOPLE - FILTRAR COMENTARIOS ADMINISTRADOR
+// ==================================================
+
+function renderizarComentariosAPeopleAdmin() {
+
+  const contenedor = document.getElementById(
+    'adminAPeopleCommentsList'
+  );
+
+  const filtro = document.getElementById(
+    'adminAPeopleCommentsFilter'
+  );
+
+  if (!contenedor) return;
+
+  contenedor.replaceChildren();
+
+  const estado = filtro?.value || '';
+
+  const comentarios =
+    adminAPeopleComentarios.filter(
+      comentario =>
+        !estado ||
+        comentario.moderation_status === estado
+    );
+
+  if (!comentarios.length) {
+
+    const aviso = document.createElement('p');
+
+    aviso.className = 'muted';
+
+    aviso.textContent =
+      'No hay comentarios en este apartado.';
+
+    contenedor.appendChild(aviso);
+
+    return;
+  }
+
+  comentarios.forEach(comentario => {
+
+    contenedor.appendChild(
+      crearTarjetaComentarioAPeopleAdmin(
+        comentario
+      )
+    );
+
+  });
+}
+
+
+// ==================================================
+// APEOPLE - TARJETAS ADMINISTRATIVAS DE COMENTARIOS
+// ==================================================
+
+function crearTarjetaComentarioAPeopleAdmin(comentario) {
+
+  const tarjeta = document.createElement('article');
+
+  tarjeta.className = 'apeople-admin-comment';
+
+  const estados = {
+    published: 'Publicado',
+    hidden: 'Oculto',
+    rejected: 'Rechazado'
+  };
+
+  tarjeta.innerHTML = `
+    <div class="apeople-admin-comment-header">
+
+      <div>
+
+        <strong>
+          ${escapeHTML(
+            comentario.customer_name || 'Cliente'
+          )}
+        </strong>
+
+        <p class="muted">
+          ${escapeHTML(
+            formatoFecha(comentario.created_at)
+          )}
+        </p>
+
+      </div>
+
+      <span class="apeople-own-status">
+        ${escapeHTML(
+          estados[comentario.moderation_status] ||
+          'Sin estado'
+        )}
+      </span>
+
+    </div>
+
+    <div class="apeople-admin-comment-text">
+
+      <p>
+        ${escapeHTML(comentario.comment_text || '')}
+      </p>
+
+    </div>
+
+    <div class="apeople-admin-actions"></div>
+  `;
+
+  const acciones = tarjeta.querySelector(
+    '.apeople-admin-actions'
+  );
+
+  const opciones = [
+    {
+      estado: 'published',
+      texto: 'Restaurar comentario',
+      clase: 'primary-btn'
+    },
+    {
+      estado: 'hidden',
+      texto: 'Ocultar comentario',
+      clase: 'secondary-btn'
+    },
+    {
+      estado: 'rejected',
+      texto: 'Rechazar comentario',
+      clase: 'secondary-btn'
+    }
+  ];
+
+  opciones.forEach(opcion => {
+
+    if (
+      opcion.estado === comentario.moderation_status
+    ) return;
+
+    const boton = document.createElement('button');
+
+    boton.type = 'button';
+
+    boton.className = opcion.clase;
+
+    boton.textContent = opcion.texto;
+
+    boton.addEventListener('click', () => {
+
+      moderarComentarioAPeopleAdmin(
+        comentario.id,
+        opcion.estado,
+        tarjeta
+      );
+
+    });
+
+    acciones.appendChild(boton);
+
+  });
+
+  return tarjeta;
+}
+
+
+// ==================================================
+// APEOPLE - CONTROLES ADMINISTRATIVOS
+// ==================================================
+
+document.getElementById(
+  'adminAPeopleReviewsFilter'
+)?.addEventListener('change', () => {
+
+  renderizarResenasAPeopleAdmin();
+
+});
+
+document.getElementById(
+  'adminAPeopleCommentsFilter'
+)?.addEventListener('change', () => {
+
+  renderizarComentariosAPeopleAdmin();
+
+});
+
+document.getElementById(
+  'adminAPeopleRefreshBtn'
+)?.addEventListener('click', () => {
+
+  cargarResenasAPeopleAdmin();
+
+});
 
 
 iniciarAplicacion();
