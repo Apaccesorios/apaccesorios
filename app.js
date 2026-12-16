@@ -28,7 +28,6 @@ async function obtenerUrlDocumentoCredito(ruta) {
   return data.signedUrl;
 }
 
-
 // ==================================================
 // ELEMENTOS PRINCIPALES
 // ==================================================
@@ -42,7 +41,6 @@ const resetPasswordMessage = document.getElementById('resetPasswordMessage');
 
 const loginForm = document.getElementById('loginForm');
 const loginMessage = document.getElementById('loginMessage');
-alert('AP ACCESORIOS: app.js está ejecutándose');
 const registerForm = document.getElementById('registerForm');
 const registerMessage = document.getElementById('registerMessage');
 const registerBtn = document.getElementById('registerBtn');
@@ -105,7 +103,6 @@ let checkoutAbierto = false;
 // NAVEGACIÓN ADMINISTRATIVA
 // ==================================================
 
-
 const adminViews = {
   home: document.getElementById('adminHomeView'),
   products: document.getElementById('adminProductsView'),
@@ -115,7 +112,6 @@ const adminViews = {
   more: document.getElementById('adminMoreView'),
   credits: document.getElementById('adminCreditsView')
 };
-
 
 // ==================================================
 // MENSAJES
@@ -139,7 +135,7 @@ function money(value) {
     style: 'currency',
     currency: 'COP',
     maximumFractionDigits: 0
-  }).format(value || 0);
+  }).format(Number(value) || 0);
 }
 
 // ==================================================
@@ -492,32 +488,30 @@ function instalarEstilosCheckout() {
 // ==================================================
 
 function ocultarTodasLasPantallas() {
-  loginSection.hidden = true;
-  registerSection.hidden = true;
-  adminSection.hidden = true;
-  customerSection.hidden = true;
-  resetPasswordSection.hidden = true;
+  if (loginSection) loginSection.hidden = true;
+  if (registerSection) registerSection.hidden = true;
+  if (adminSection) adminSection.hidden = true;
+  if (customerSection) customerSection.hidden = true;
+  if (resetPasswordSection) resetPasswordSection.hidden = true;
 }
 
 function showLogin(message = '') {
   ocultarTodasLasPantallas();
-  loginSection.hidden = false;
-  loginMessage.textContent = message;
+  if (loginSection) loginSection.hidden = false;
+  if (loginMessage) loginMessage.textContent = message;
 }
 
 function showRegister() {
   ocultarTodasLasPantallas();
-  registerSection.hidden = false;
-  registerMessage.textContent = '';
+  if (registerSection) registerSection.hidden = false;
+  if (registerMessage) registerMessage.textContent = '';
 }
-
 
 function showResetPassword() {
   ocultarTodasLasPantallas();
-  resetPasswordSection.hidden = false;
-  resetPasswordMessage.textContent = '';
+  if (resetPasswordSection) resetPasswordSection.hidden = false;
+  if (resetPasswordMessage) resetPasswordMessage.textContent = '';
 }
-
 
 // ==================================================
 // NAVEGACIÓN ADMINISTRATIVA
@@ -527,7 +521,7 @@ function mostrarVistaAdmin(nombre) {
   if (!adminViews[nombre]) return;
 
   Object.entries(adminViews).forEach(([key, section]) => {
-    section.hidden = key !== nombre;
+    if (section) section.hidden = key !== nombre;
   });
 
   document.querySelectorAll('[data-admin-view]').forEach(button => {
@@ -540,10 +534,10 @@ function mostrarVistaAdmin(nombre) {
   if (nombre === 'products') cargarProductos();
   if (nombre === 'orders') cargarPedidos();
   if (nombre === 'customers') cargarClientes();
-if (nombre === 'credits') cargarSolicitudesCreditoAdmin();
+  if (nombre === 'credits') cargarSolicitudesCreditoAdmin();
   if (nombre === 'register') {
     setTimeout(() => {
-      document.getElementById('productName').focus({
+      document.getElementById('productName')?.focus({
         preventScroll: true
       });
     }, 50);
@@ -552,9 +546,10 @@ if (nombre === 'credits') cargarSolicitudesCreditoAdmin();
 
 function showAdmin() {
   ocultarTodasLasPantallas();
-  adminSection.hidden = false;
+  if (adminSection) adminSection.hidden = false;
 
-  document.getElementById('connectionStatus').textContent = 'Conectada';
+  const connStatus = document.getElementById('connectionStatus');
+  if (connStatus) connStatus.textContent = 'Conectada';
 
   mostrarVistaAdmin('home');
   cargarProductos();
@@ -577,25 +572,19 @@ document.querySelectorAll('[data-admin-go]').forEach(button => {
 // ==================================================
 
 document.getElementById('adminCustomersList')
-  .addEventListener('click', event => {
+  ?.addEventListener('click', event => {
     const button = event.target.closest('[data-customer-detail]');
-
     if (!button) return;
 
-    const customerId = button.dataset.customerDetail;
-
-    abrirFichaCliente(customerId);
+    abrirFichaCliente(button.dataset.customerDetail);
   });
-  
-  
+
 // ==================================================
 // SOLICITUDES DE CRÉDITO - ADMINISTRADOR
 // ==================================================
 
-
 async function cargarSolicitudesCreditoAdmin() {
   const contenedor = document.getElementById('adminCreditApplications');
-
   if (!contenedor) return;
 
   contenedor.innerHTML = `
@@ -661,45 +650,38 @@ async function cargarSolicitudesCreditoAdmin() {
         correction_required: 'Correcciones solicitadas'
       };
 
-      const formatoCOP = valor =>
-        Number(valor || 0).toLocaleString('es-CO', {
-          style: 'currency',
-          currency: 'COP',
-          maximumFractionDigits: 0
-        });
-
       return `
         <article class="customer-detail-section credit-application-card">
 
-          <h3>${cliente.full_name || 'Cliente sin nombre'}</h3>
+          <h3>${escapeHTML(cliente.full_name || 'Cliente sin nombre')}</h3>
 
-          <p><strong>Cédula:</strong> ${cliente.cedula || 'No registrada'}</p>
-          <p><strong>Teléfono:</strong> ${cliente.phone || 'No registrado'}</p>
-          <p><strong>Correo:</strong> ${cliente.email || 'No registrado'}</p>
-          <p><strong>Dirección:</strong> ${cliente.address || 'No registrada'}</p>
-          <p><strong>Ciudad:</strong> ${cliente.city || 'No registrada'}</p>
-          <p><strong>Barrio:</strong> ${cliente.barrio || 'No registrado'}</p>
+          <p><strong>Cédula:</strong> ${escapeHTML(cliente.cedula || 'No registrada')}</p>
+          <p><strong>Teléfono:</strong> ${escapeHTML(cliente.phone || 'No registrado')}</p>
+          <p><strong>Correo:</strong> ${escapeHTML(cliente.email || 'No registrado')}</p>
+          <p><strong>Dirección:</strong> ${escapeHTML(cliente.address || 'No registrada')}</p>
+          <p><strong>Ciudad:</strong> ${escapeHTML(cliente.city || 'No registrada')}</p>
+          <p><strong>Barrio:</strong> ${escapeHTML(cliente.barrio || 'No registrado')}</p>
 
           <hr>
 
           <p><strong>Cupo solicitado:</strong>
-            ${formatoCOP(solicitud.requested_limit)}
+            ${money(solicitud.requested_limit)}
           </p>
 
           <p><strong>Estado:</strong>
-            ${estados[solicitud.status] || solicitud.status}
+            ${escapeHTML(estados[solicitud.status] || solicitud.status)}
           </p>
 
           <p><strong>Fecha:</strong>
-            ${new Date(solicitud.created_at).toLocaleDateString('es-CO')}
+            ${escapeHTML(new Date(solicitud.created_at).toLocaleDateString('es-CO'))}
           </p>
 
           <p><strong>Observaciones del cliente:</strong>
-            ${solicitud.customer_observations || 'Ninguna'}
+            ${escapeHTML(solicitud.customer_observations || 'Ninguna')}
           </p>
 
           <p><strong>Observaciones administrativas:</strong>
-            ${solicitud.admin_observations || 'Ninguna'}
+            ${escapeHTML(solicitud.admin_observations || 'Ninguna')}
           </p>
 
           <div class="credit-documents">
@@ -751,7 +733,7 @@ async function cargarSolicitudesCreditoAdmin() {
                 class="credit-admin-observations"
                 rows="3"
                 placeholder="Escribe aquí las observaciones..."
-              >${solicitud.admin_observations || ''}</textarea>
+              >${escapeHTML(solicitud.admin_observations || '')}</textarea>
 
               <div class="credit-review-actions">
 
@@ -759,7 +741,7 @@ async function cargarSolicitudesCreditoAdmin() {
                   type="button"
                   class="primary-btn"
                   data-credit-decision="approved"
-                  data-application-id="${solicitud.id}"
+                  data-application-id="${escapeHTML(solicitud.id)}"
                 >
                   Aprobar solicitud
                 </button>
@@ -768,7 +750,7 @@ async function cargarSolicitudesCreditoAdmin() {
                   type="button"
                   class="credit-action-btn"
                   data-credit-decision="correction_required"
-                  data-application-id="${solicitud.id}"
+                  data-application-id="${escapeHTML(solicitud.id)}"
                 >
                   Solicitar correcciones
                 </button>
@@ -777,7 +759,7 @@ async function cargarSolicitudesCreditoAdmin() {
                   type="button"
                   class="credit-action-btn"
                   data-credit-decision="rejected"
-                  data-application-id="${solicitud.id}"
+                  data-application-id="${escapeHTML(solicitud.id)}"
                 >
                   Rechazar solicitud
                 </button>
@@ -793,16 +775,13 @@ async function cargarSolicitudesCreditoAdmin() {
 
     contenedor.innerHTML = fichas.join('');
 
-    // EVENTOS DE REVISIÓN ADMINISTRATIVA
     contenedor.onclick = async event => {
       const boton = event.target.closest('[data-credit-decision]');
-
       if (!boton) return;
 
       const decision = boton.dataset.creditDecision;
       const applicationId = boton.dataset.applicationId;
       const ficha = boton.closest('.credit-application-card');
-
       if (!ficha) return;
 
       const observaciones = ficha
@@ -851,7 +830,6 @@ async function cargarSolicitudesCreditoAdmin() {
         }
 
         alert(data?.message || 'Solicitud revisada correctamente.');
-
         await cargarSolicitudesCreditoAdmin();
 
       } catch (error) {
@@ -867,22 +845,18 @@ async function cargarSolicitudesCreditoAdmin() {
 
     contenedor.innerHTML = `
       <p class="message">
-        No fue posible cargar las solicitudes: ${error.message}
+        No fue posible cargar las solicitudes: ${escapeHTML(error.message)}
       </p>
     `;
   }
 }
 
-
-  // ==================================================
+// ==================================================
 // ABRIR FICHA INDIVIDUAL DEL CLIENTE
 // ==================================================
 
-
 function abrirFichaCliente(customerId) {
-  const cliente = adminCustomers.find(
-    item => item.id === customerId
-  );
+  const cliente = adminCustomers.find(item => item.id === customerId);
 
   if (!cliente) {
     alert('No se encontró la información del cliente.');
@@ -891,6 +865,7 @@ function abrirFichaCliente(customerId) {
 
   const detalle = document.getElementById('adminCustomerDetail');
   const lista = document.getElementById('adminCustomersList');
+  if (!detalle || !lista) return;
 
   lista.hidden = true;
   detalle.hidden = false;
@@ -992,7 +967,6 @@ function abrirFichaCliente(customerId) {
       </div>
     </section>
 
-  
     <section
       class="customer-detail-section"
       data-customer-panel="purchases"
@@ -1004,7 +978,6 @@ function abrirFichaCliente(customerId) {
       </div>
     </section>
 
- 
     <section
       class="customer-detail-section"
       data-customer-panel="credits"
@@ -1012,13 +985,12 @@ function abrirFichaCliente(customerId) {
     >
       <h3>Resumen de créditos</h3>
 
-      <div id="customerCreditsContent">
+      <div id="adminCustomerCreditsContent">
         <p class="muted">
           Selecciona este apartado para consultar los créditos.
         </p>
       </div>
     </section>
-
 
     <section
       class="customer-detail-section"
@@ -1034,7 +1006,7 @@ function abrirFichaCliente(customerId) {
   `;
 
   document.getElementById('volverListaClientes')
-    .addEventListener('click', () => {
+    ?.addEventListener('click', () => {
       detalle.hidden = true;
       lista.hidden = false;
     });
@@ -1047,36 +1019,28 @@ function abrirFichaCliente(customerId) {
         detalle.querySelectorAll('[data-customer-tab]')
           .forEach(item => {
             const activo = item === boton;
-
             item.classList.toggle('active', activo);
             item.setAttribute('aria-selected', String(activo));
           });
 
-        
         detalle.querySelectorAll('[data-customer-panel]')
           .forEach(panel => {
             panel.hidden = panel.dataset.customerPanel !== apartado;
           });
 
-    
-                if (apartado === 'purchases') {
+        if (apartado === 'purchases') {
           cargarComprasCliente(customerId);
         }
 
         if (apartado === 'credits') {
-          cargarCreditosCliente(customerId);
+          cargarCreditosCliente(customerId, 'adminCustomerCreditsContent');
         }
       });
     });
-
 }
 
-
 async function cargarComprasCliente(customerId) {
-  const contenedor = document.getElementById(
-    'customerPurchasesContent'
-  );
-
+  const contenedor = document.getElementById('customerPurchasesContent');
   if (!contenedor) return;
 
   contenedor.innerHTML = `
@@ -1118,37 +1082,10 @@ async function cargarComprasCliente(customerId) {
       return;
     }
 
-    const formatoDinero = valor =>
-      new Intl.NumberFormat('es-CO', {
-        style: 'currency',
-        currency: 'COP',
-        maximumFractionDigits: 0
-      }).format(Number(valor) || 0);
-
-    const formatoFecha = valor => {
-      if (!valor) return 'Fecha no disponible';
-
-      const fecha = new Date(valor);
-
-      if (Number.isNaN(fecha.getTime())) {
-        return 'Fecha no disponible';
-      }
-
-      return fecha.toLocaleString('es-CO', {
-        dateStyle: 'medium',
-        timeStyle: 'short'
-      });
-    };
-
     contenedor.innerHTML = compras.map(compra => {
       const productos = compra.sale_items || [];
-
-      const estado = String(compra.status || 'Sin estado')
-        .replace(/_/g, ' ');
-
-      const tipoPago = String(compra.payment_type || 'No registrado')
-        .replace(/_/g, ' ');
-
+      const estado = String(compra.status || 'Sin estado').replace(/_/g, ' ');
+      const tipoPago = String(compra.payment_type || 'No registrado').replace(/_/g, ' ');
       const modalidad = compra.payment_mode
         ? String(compra.payment_mode).replace(/_/g, ' ')
         : '';
@@ -1159,7 +1096,7 @@ async function cargarComprasCliente(customerId) {
           <div class="customer-purchase-header">
             <div>
               <small>Pedido</small>
-              <h4>#${escapeHTML(compra.id.slice(0, 8))}</h4>
+              <h4>#${escapeHTML(String(compra.id).slice(0, 8))}</h4>
             </div>
 
             <span class="customer-purchase-status">
@@ -1201,11 +1138,11 @@ async function cargarComprasCliente(customerId) {
                   <strong>${escapeHTML(producto.product_name)}</strong>
                   <small>
                     ${Number(producto.quantity) || 0} unidad(es)
-                    × ${formatoDinero(producto.unit_price)}
+                    × ${money(producto.unit_price)}
                   </small>
                 </div>
 
-                <strong>${formatoDinero(producto.subtotal)}</strong>
+                <strong>${money(producto.subtotal)}</strong>
               </div>
             `).join('') : `
               <p class="muted">No hay productos asociados.</p>
@@ -1214,7 +1151,7 @@ async function cargarComprasCliente(customerId) {
 
           <div class="customer-purchase-total">
             <span>Total del pedido</span>
-            <strong>${formatoDinero(compra.total)}</strong>
+            <strong>${money(compra.total)}</strong>
           </div>
 
         </article>
@@ -1233,209 +1170,13 @@ async function cargarComprasCliente(customerId) {
   }
 }
 
-
-async function cargarCreditosCliente(customerId) {
-  const contenedor = document.getElementById('customerCreditsContent');
-
-  if (!contenedor) return;
-
-  contenedor.innerHTML = `
-    <p class="muted">Consultando información de créditos...</p>
-  `;
-
-  const formatoDinero = valor =>
-    new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      maximumFractionDigits: 0
-    }).format(Number(valor) || 0);
-
-  const formatoFecha = valor => {
-    if (!valor) return 'Sin fecha';
-    return new Date(valor).toLocaleDateString('es-CO');
-  };
-
-  try {
-    const [cuentaResult, creditosResult] = await Promise.all([
-      supabaseClient
-        .from('credit_accounts')
-        .select(`
-          approved_limit,
-          used_balance,
-          available_balance,
-          account_status,
-          total_verified_payments
-        `)
-        .eq('customer_id', customerId)
-        .maybeSingle(),
-
-      supabaseClient
-        .from('credits')
-        .select(`
-          id,
-          principal,
-          interest_rate,
-          interest_amount,
-          total_amount,
-          paid_amount,
-          status,
-          created_at,
-          repayment_frequency,
-          installment_count,
-          installments (
-            id,
-            installment_number,
-            due_date,
-            amount,
-            paid_amount,
-            status
-          )
-        `)
-        .eq('customer_id', customerId)
-        .order('created_at', { ascending: false })
-    ]);
-
-    if (cuentaResult.error) throw cuentaResult.error;
-    if (creditosResult.error) throw creditosResult.error;
-
-    const cuenta = cuentaResult.data;
-    const creditos = creditosResult.data || [];
-console.log('DIAGNÓSTICO CRÉDITOS CLIENTE:', {
-  customerId,
-  cuenta: cuentaResult.data,
-  errorCuenta: cuentaResult.error,
-  creditos: creditosResult.data,
-  errorCreditos: creditosResult.error
-});
-
-    let html = '';
-
-    if (cuenta) {
-      html += `
-        <div class="customer-credit-summary">
-          <div class="customer-credit-metric">
-            <span>Cupo aprobado</span>
-            <strong>${formatoDinero(cuenta.approved_limit)}</strong>
-          </div>
-
-          <div class="customer-credit-metric">
-            <span>Crédito utilizado</span>
-            <strong>${formatoDinero(cuenta.used_balance)}</strong>
-          </div>
-
-          <div class="customer-credit-metric">
-            <span>Saldo disponible</span>
-            <strong>${formatoDinero(cuenta.available_balance)}</strong>
-          </div>
-
-          <div class="customer-credit-metric">
-            <span>Pagos verificados</span>
-            <strong>${formatoDinero(cuenta.total_verified_payments)}</strong>
-          </div>
-
-          <p class="muted">
-            Estado de la cuenta:
-            ${escapeHTML(cuenta.account_status || 'Sin estado')}
-          </p>
-        </div>
-      `;
-    } else {
-      html += `
-        <p class="muted">
-          Este cliente todavía no tiene una cuenta de crédito registrada.
-        </p>
-      `;
-    }
-
-    if (!creditos.length) {
-      html += `
-        <p class="muted">
-          No hay créditos registrados para este cliente.
-        </p>
-      `;
-    }
-
-    html += creditos.map(credito => {
-      const cuotas = credito.installments || [];
-      const saldoCredito =
-        Number(credito.total_amount || 0) -
-        Number(credito.paid_amount || 0);
-
-      return `
-        <article class="customer-credit-card">
-          <div class="customer-credit-card-header">
-            <strong>Crédito</strong>
-            <span>${escapeHTML(credito.status || 'Sin estado')}</span>
-          </div>
-
-          <div class="customer-credit-data">
-            <p>Fecha: ${formatoFecha(credito.created_at)}</p>
-            <p>Capital: ${formatoDinero(credito.principal)}</p>
-            <p>Intereses: ${formatoDinero(credito.interest_amount)}</p>
-            <p>Total: ${formatoDinero(credito.total_amount)}</p>
-            <p>Pagado: ${formatoDinero(credito.paid_amount)}</p>
-            <p>Saldo pendiente: ${formatoDinero(saldoCredito)}</p>
-            <p>Frecuencia: ${escapeHTML(
-              (credito.repayment_frequency || 'No definida').replace(/_/g, ' ')
-            )}</p>
-            <p>Número de cuotas: ${Number(credito.installment_count) || cuotas.length}</p>
-          </div>
-
-          <h4>Cuotas</h4>
-
-          ${
-            cuotas.length
-              ? `
-                <div class="customer-installments">
-                  ${cuotas
-                    .sort((a, b) =>
-                      Number(a.installment_number) - Number(b.installment_number)
-                    )
-                    .map(cuota => `
-                      <div class="customer-installment">
-                        <strong>Cuota ${Number(cuota.installment_number) || '-'}</strong>
-                        <span>Vence: ${formatoFecha(cuota.due_date)}</span>
-                        <span>Valor: ${formatoDinero(cuota.amount)}</span>
-                        <span>Pagado: ${formatoDinero(cuota.paid_amount)}</span>
-                        <span>Saldo: ${formatoDinero(
-                          Number(cuota.amount || 0) -
-                          Number(cuota.paid_amount || 0)
-                        )}</span>
-                        <span>Estado: ${escapeHTML(cuota.status || 'Sin estado')}</span>
-                      </div>
-                    `).join('')}
-                </div>
-              `
-              : '<p class="muted">Este crédito no tiene cuotas registradas.</p>'
-          }
-        </article>
-      `;
-    }).join('');
-
-    contenedor.innerHTML = html;
-
-  } catch (error) {
-    console.error('Error cargando créditos del cliente:', error);
-
-    contenedor.innerHTML = `
-      <p class="muted">
-        No fue posible cargar la información de créditos.
-        Revisa la consola o los permisos de Supabase.
-      </p>
-    `;
-  }
-}
-
-
 // ==================================================
 // ACTUALIZAR RESUMEN DE CUPO DEL CLIENTE
 // ==================================================
 
-
 async function cargarResumenCupoCliente() {
   try {
     const elementoBarra = document.getElementById('customerCreditProgress');
-
     if (!elementoBarra) return;
 
     const { data: userData, error: userError } =
@@ -1444,10 +1185,7 @@ async function cargarResumenCupoCliente() {
     if (userError) throw userError;
 
     const user = userData.user;
-
-    if (!user) {
-      throw new Error('Sesión no activa.');
-    }
+    if (!user) throw new Error('Sesión no activa.');
 
     const { data: customer, error: customerError } =
       await supabaseClient
@@ -1466,53 +1204,19 @@ async function cargarResumenCupoCliente() {
         .maybeSingle();
 
     if (accountError) throw accountError;
-    console.log('CUENTA DE CRÉDITO DEL CLIENTE:', account);
 
-const total = Number(account?.approved_limit ?? 0);
-const disponible = Number(account?.available_balance ?? 0);
+    const total = Number(account?.approved_limit ?? 0);
+    const disponible = Number(account?.available_balance ?? 0);
 
-const formatoCOP = valor =>
-  new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0
-  }).format(valor);
+    const elementoValor = document.getElementById('customerCreditLimitLabel');
+    if (elementoValor) {
+      elementoValor.textContent = money(disponible);
+    }
 
-// Saldo disponible
-const elementoValor = document.getElementById('customerCreditLimitLabel');
-
-if (elementoValor) {
-  elementoValor.textContent = formatoCOP(disponible);
-}
-
-// Cupo aprobado
-const elementoCupoAprobado = document.getElementById('customerCreditApprovedLabel');
-
-if (elementoCupoAprobado) {
-  elementoCupoAprobado.textContent =
-    `Cupo aprobado: ${formatoCOP(total)}`;
-}
-
-console.log('RESUMEN DE CUPO:', { total, disponible });
-
-if (elementoValor) {
-  elementoValor.textContent = new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0
-  }).format(disponible);
-}
-
-const elementoCupoAprobado = document.getElementById('customerCreditApprovedLabel');
-
-if (elementoCupoAprobado) {
-  elementoCupoAprobado.textContent = `Cupo aprobado: ${new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0
-  }).format(total)}`;
-}
-
+    const elementoCupoAprobado = document.getElementById('customerCreditApprovedLabel');
+    if (elementoCupoAprobado) {
+      elementoCupoAprobado.textContent = `Cupo aprobado: ${money(total)}`;
+    }
 
     const porcentaje = total > 0
       ? Math.max(0, Math.min(100, (disponible / total) * 100))
@@ -1535,37 +1239,37 @@ if (elementoCupoAprobado) {
   }
 }
 
-
 // ==================================================
 // NAVEGACIÓN DEL CLIENTE
 // ==================================================
 
 function showCustomer(profile) {
   ocultarTodasLasPantallas();
-  customerSection.hidden = false;
+  if (customerSection) customerSection.hidden = false;
 
   instalarEstilosPedidosCliente();
   instalarEstilosCheckout();
 
-  customerName.textContent = profile.full_name || 'cliente';
+  if (customerName) {
+    customerName.textContent = profile.full_name || 'cliente';
+  }
 
-  customerSearch.value = '';
-customerCategory.value = '';
+  if (customerSearch) customerSearch.value = '';
+  if (customerCategory) customerCategory.value = '';
 
-mostrarVistaCliente('catalog');
-cargarResumenCupoCliente();
+  mostrarVistaCliente('catalog');
+  cargarResumenCupoCliente();
 
-prepararInterfazCarrito();
-renderizarCarrito();
+  prepararInterfazCarrito();
+  renderizarCarrito();
 
-cargarCatalogoClientes();
+  cargarCatalogoClientes();
 }
 
-
 function mostrarVistaCliente(nombre) {
-  customerCatalogView.hidden = nombre !== 'catalog';
-  customerOrdersView.hidden = nombre !== 'orders';
-  customerCreditsView.hidden = nombre !== 'credits';
+  if (customerCatalogView) customerCatalogView.hidden = nombre !== 'catalog';
+  if (customerOrdersView) customerOrdersView.hidden = nombre !== 'orders';
+  if (customerCreditsView) customerCreditsView.hidden = nombre !== 'credits';
 
   document.querySelectorAll('[data-customer-view]').forEach(button => {
     button.classList.toggle(
@@ -1578,7 +1282,6 @@ function mostrarVistaCliente(nombre) {
   if (nombre === 'credits') cargarCreditosCliente();
 }
 
-
 document.querySelectorAll('[data-customer-view]').forEach(button => {
   button.addEventListener('click', () => {
     mostrarVistaCliente(button.dataset.customerView);
@@ -1586,18 +1289,18 @@ document.querySelectorAll('[data-customer-view]').forEach(button => {
 });
 
 document.getElementById('refreshCustomerOrdersBtn')
-  .addEventListener('click', cargarPedidosCliente);
+  ?.addEventListener('click', cargarPedidosCliente);
 
 // ==================================================
 // CAMBIAR ENTRE INICIO Y REGISTRO
 // ==================================================
 
 document.getElementById('showRegisterBtn')
-  .addEventListener('click', showRegister);
+  ?.addEventListener('click', showRegister);
 
 document.getElementById('backToLoginBtn')
-  .addEventListener('click', () => {
-    registerForm.reset();
+  ?.addEventListener('click', () => {
+    registerForm?.reset();
     showLogin();
   });
 
@@ -1605,11 +1308,11 @@ document.getElementById('backToLoginBtn')
 // REGISTRO DE CLIENTES
 // ==================================================
 
-registerForm.addEventListener('submit', async (event) => {
+registerForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
 
-  registerBtn.disabled = true;
-  registerMessage.textContent = 'Creando tu cuenta...';
+  if (registerBtn) registerBtn.disabled = true;
+  if (registerMessage) registerMessage.textContent = 'Creando tu cuenta...';
 
   try {
     const fullName = document.getElementById('registerName').value.trim();
@@ -1625,19 +1328,21 @@ registerForm.addEventListener('submit', async (event) => {
       !fullName || !cedula || !phone || !email ||
       !password || !address || !barrio || !city
     ) {
-      registerMessage.textContent = 'Completa todos los campos.';
+      if (registerMessage) registerMessage.textContent = 'Completa todos los campos.';
       return;
     }
 
     if (password.length < 6) {
-      registerMessage.textContent =
-        'La contraseña debe tener al menos 6 caracteres.';
+      if (registerMessage) {
+        registerMessage.textContent = 'La contraseña debe tener al menos 6 caracteres.';
+      }
       return;
     }
 
     if (!/^\d+$/.test(cedula)) {
-      registerMessage.textContent =
-        'Escribe la cédula solamente con números.';
+      if (registerMessage) {
+        registerMessage.textContent = 'Escribe la cédula solamente con números.';
+      }
       return;
     }
 
@@ -1688,10 +1393,10 @@ registerForm.addEventListener('submit', async (event) => {
       message = 'Este correo ya tiene una cuenta registrada.';
     }
 
-    registerMessage.textContent = 'Error: ' + message;
+    if (registerMessage) registerMessage.textContent = 'Error: ' + message;
 
   } finally {
-    registerBtn.disabled = false;
+    if (registerBtn) registerBtn.disabled = false;
   }
 });
 
@@ -1730,23 +1435,18 @@ async function dirigirSegunRol(user) {
   showLogin('Esta cuenta no tiene un rol autorizado para ingresar.');
 }
 
-
 // ==================================================
 // INICIAR SESIÓN
 // ==================================================
 
 if (loginForm) {
-alert('LOGIN: formulario conectado correctamente');
   loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
 
-    loginMessage.textContent = 'Verificando acceso...';
+    if (loginMessage) loginMessage.textContent = 'Verificando acceso...';
 
     const submitButton = loginForm.querySelector('button[type="submit"]');
-
-    if (submitButton) {
-      submitButton.disabled = true;
-    }
+    if (submitButton) submitButton.disabled = true;
 
     try {
       const email = document.getElementById('email').value.trim();
@@ -1758,8 +1458,10 @@ alert('LOGIN: formulario conectado correctamente');
       });
 
       if (error) {
-        loginMessage.textContent =
-          'No se pudo iniciar sesión. Verifica tu correo y contraseña. Si acabas de registrarte, confirma primero tu correo.';
+        if (loginMessage) {
+          loginMessage.textContent =
+            'No se pudo iniciar sesión. Verifica tu correo y contraseña. Si acabas de registrarte, confirma primero tu correo.';
+        }
         return;
       }
 
@@ -1767,18 +1469,18 @@ alert('LOGIN: formulario conectado correctamente');
 
     } catch (error) {
       console.error('Error al iniciar sesión:', error);
-      loginMessage.textContent =
-        'Ocurrió un error al iniciar sesión. Intenta nuevamente.';
+      if (loginMessage) {
+        loginMessage.textContent =
+          'Ocurrió un error al iniciar sesión. Intenta nuevamente.';
+      }
 
     } finally {
-      if (submitButton) {
-        submitButton.disabled = false;
-      }
+      if (submitButton) submitButton.disabled = false;
     }
   });
 }
 
-
+// ==================================================
 // RECUPERAR CONTRASEÑA
 // ==================================================
 
@@ -1789,13 +1491,17 @@ if (forgotPasswordBtn) {
     const email = document.getElementById('email').value.trim();
 
     if (!email) {
-      loginMessage.textContent =
-        'Escribe tu correo electrónico para recuperar tu contraseña.';
+      if (loginMessage) {
+        loginMessage.textContent =
+          'Escribe tu correo electrónico para recuperar tu contraseña.';
+      }
       return;
     }
 
     forgotPasswordBtn.disabled = true;
-    loginMessage.textContent = 'Enviando solicitud de recuperación...';
+    if (loginMessage) {
+      loginMessage.textContent = 'Enviando solicitud de recuperación...';
+    }
 
     try {
       const { error } = await supabaseClient.auth.resetPasswordForEmail(
@@ -1807,13 +1513,17 @@ if (forgotPasswordBtn) {
 
       if (error) throw error;
 
-      loginMessage.textContent =
-        'Si el correo está registrado, recibirás un enlace para recuperar tu contraseña. Revisa también la carpeta de spam.';
+      if (loginMessage) {
+        loginMessage.textContent =
+          'Si el correo está registrado, recibirás un enlace para recuperar tu contraseña. Revisa también la carpeta de spam.';
+      }
 
     } catch (error) {
       console.error('Error al recuperar contraseña:', error);
-      loginMessage.textContent =
-        'No se pudo enviar el correo. Intenta nuevamente.';
+      if (loginMessage) {
+        loginMessage.textContent =
+          'No se pudo enviar el correo. Intenta nuevamente.';
+      }
 
     } finally {
       forgotPasswordBtn.disabled = false;
@@ -1821,7 +1531,7 @@ if (forgotPasswordBtn) {
   });
 }
 
-
+// ==================================================
 // GUARDAR NUEVA CONTRASEÑA
 // ==================================================
 
@@ -1837,17 +1547,21 @@ if (resetPasswordForm) {
     const submitButton = resetPasswordForm.querySelector('button[type="submit"]');
 
     if (newPassword.length < 6) {
-      resetMessage.textContent = 'La contraseña debe tener mínimo 6 caracteres.';
+      if (resetMessage) {
+        resetMessage.textContent = 'La contraseña debe tener mínimo 6 caracteres.';
+      }
       return;
     }
 
     if (newPassword !== confirmNewPassword) {
-      resetMessage.textContent = 'Las contraseñas no coinciden.';
+      if (resetMessage) {
+        resetMessage.textContent = 'Las contraseñas no coinciden.';
+      }
       return;
     }
 
-    submitButton.disabled = true;
-    resetMessage.textContent = 'Actualizando contraseña...';
+    if (submitButton) submitButton.disabled = true;
+    if (resetMessage) resetMessage.textContent = 'Actualizando contraseña...';
 
     try {
       const { error } = await supabaseClient.auth.updateUser({
@@ -1856,24 +1570,22 @@ if (resetPasswordForm) {
 
       if (error) throw error;
 
-      resetMessage.textContent =
-        '¡Contraseña actualizada correctamente! Ya puedes iniciar sesión.';
-
       resetPasswordForm.reset();
-await supabaseClient.auth.signOut();
-showLogin('¡Contraseña actualizada correctamente! Ya puedes iniciar sesión.');
+      await supabaseClient.auth.signOut();
+      showLogin('¡Contraseña actualizada correctamente! Ya puedes iniciar sesión.');
 
     } catch (error) {
       console.error('Error al actualizar contraseña:', error);
-      resetMessage.textContent =
-        'No se pudo actualizar la contraseña. Solicita un nuevo enlace de recuperación.';
+      if (resetMessage) {
+        resetMessage.textContent =
+          'No se pudo actualizar la contraseña. Solicita un nuevo enlace de recuperación.';
+      }
 
     } finally {
-      submitButton.disabled = false;
+      if (submitButton) submitButton.disabled = false;
     }
   });
 }
-
 
 // ==================================================
 // CERRAR SESIÓN
@@ -1895,8 +1607,8 @@ async function cerrarSesion() {
   customerOrders = [];
   mediosPagoDisponibles = [];
 
-  customerCatalog.replaceChildren();
-  customerOrdersList.replaceChildren();
+  customerCatalog?.replaceChildren();
+  customerOrdersList?.replaceChildren();
 
   carrito.clear();
 
@@ -1915,16 +1627,18 @@ async function cerrarSesion() {
 }
 
 document.getElementById('logoutBtn')
-  .addEventListener('click', cerrarSesion);
+  ?.addEventListener('click', cerrarSesion);
 
 document.getElementById('customerLogoutBtn')
-  .addEventListener('click', cerrarSesion);
+  ?.addEventListener('click', cerrarSesion);
 
 // ==================================================
 // VISTA PREVIA DE IMAGEN
 // ==================================================
 
 function mostrarImagen(url) {
+  if (!imagePreview) return;
+
   if (previewObjectUrl) {
     URL.revokeObjectURL(previewObjectUrl);
     previewObjectUrl = null;
@@ -1932,12 +1646,13 @@ function mostrarImagen(url) {
 
   imagePreview.onerror = () => {
     imagePreview.hidden = true;
-    productMessage.textContent =
-      'No se pudo mostrar la fotografía guardada.';
+    if (productMessage) {
+      productMessage.textContent = 'No se pudo mostrar la fotografía guardada.';
+    }
   };
 
   imagePreview.onload = () => {
-    productMessage.textContent = '';
+    if (productMessage) productMessage.textContent = '';
   };
 
   if (url) {
@@ -1953,7 +1668,7 @@ function mostrarImagen(url) {
 // SELECCIONAR FOTOGRAFÍA
 // ==================================================
 
-productImage.addEventListener('change', () => {
+productImage?.addEventListener('change', () => {
   const file = productImage.files[0];
 
   if (!file) {
@@ -1963,15 +1678,16 @@ productImage.addEventListener('change', () => {
 
   if (!file.type.startsWith('image/')) {
     productImage.value = '';
-    productMessage.textContent = 'Selecciona una imagen válida.';
+    if (productMessage) productMessage.textContent = 'Selecciona una imagen válida.';
     mostrarImagen(currentImageUrl);
     return;
   }
 
   if (file.size > MAX_IMAGE_SIZE) {
     productImage.value = '';
-    productMessage.textContent =
-      'La imagen no puede superar los 5 MB.';
+    if (productMessage) {
+      productMessage.textContent = 'La imagen no puede superar los 5 MB.';
+    }
     mostrarImagen(currentImageUrl);
     return;
   }
@@ -1980,17 +1696,21 @@ productImage.addEventListener('change', () => {
 
   previewObjectUrl = URL.createObjectURL(file);
 
-  imagePreview.onerror = () => {
-    productMessage.textContent =
-      'No se pudo mostrar la imagen seleccionada.';
-  };
+  if (imagePreview) {
+    imagePreview.onerror = () => {
+      imagePreview.hidden = true;
+      if (productMessage) {
+        productMessage.textContent = 'No se pudo mostrar la imagen seleccionada.';
+      }
+    };
 
-  imagePreview.onload = () => {
-    productMessage.textContent = '';
-  };
+    imagePreview.onload = () => {
+      if (productMessage) productMessage.textContent = '';
+    };
 
-  imagePreview.src = previewObjectUrl;
-  imagePreview.hidden = false;
+    imagePreview.src = previewObjectUrl;
+    imagePreview.hidden = false;
+  }
 });
 
 // ==================================================
@@ -1998,7 +1718,17 @@ productImage.addEventListener('change', () => {
 // ==================================================
 
 async function subirImagen(file) {
-  const extension = file.name.split('.').pop().toLowerCase();
+  const extensiones = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp'
+  };
+
+  const extension =
+    extensiones[file.type] ||
+    file.name.split('.').pop().toLowerCase() ||
+    'jpg';
+
   const nombreArchivo = `${crypto.randomUUID()}.${extension}`;
 
   const { error } = await supabaseClient.storage
@@ -2027,32 +1757,34 @@ async function subirImagen(file) {
 // ==================================================
 
 function limpiarFormulario() {
-  productForm.reset();
+  productForm?.reset();
 
-  document.getElementById('productId').value = '';
-  document.getElementById('formTitle').textContent = 'Registrar producto';
+  const productIdInput = document.getElementById('productId');
+  const formTitle = document.getElementById('formTitle');
 
-  saveProductBtn.textContent = 'Guardar producto';
+  if (productIdInput) productIdInput.value = '';
+  if (formTitle) formTitle.textContent = 'Registrar producto';
+  if (saveProductBtn) saveProductBtn.textContent = 'Guardar producto';
 
   currentImageUrl = '';
-  productImage.value = '';
+  if (productImage) productImage.value = '';
 
   mostrarImagen('');
-  productMessage.textContent = '';
+  if (productMessage) productMessage.textContent = '';
 }
 
 document.getElementById('cancelEditBtn')
-  .addEventListener('click', limpiarFormulario);
+  ?.addEventListener('click', limpiarFormulario);
 
 // ==================================================
 // GUARDAR O ACTUALIZAR PRODUCTO
 // ==================================================
 
-productForm.addEventListener('submit', async (event) => {
+productForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
 
-  saveProductBtn.disabled = true;
-  productMessage.textContent = 'Guardando producto...';
+  if (saveProductBtn) saveProductBtn.disabled = true;
+  if (productMessage) productMessage.textContent = 'Guardando producto...';
 
   try {
     const id = document.getElementById('productId').value;
@@ -2084,22 +1816,23 @@ productForm.addEventListener('submit', async (event) => {
       product.sale_price < 0 ||
       product.stock < 0
     ) {
-      productMessage.textContent = 'Revisa los datos del producto.';
+      if (productMessage) productMessage.textContent = 'Revisa los datos del producto.';
       return;
     }
 
     if (file) {
       if (!file.type.startsWith('image/') || file.size > MAX_IMAGE_SIZE) {
-        productMessage.textContent =
-          'La imagen debe ser válida y no superar los 5 MB.';
+        if (productMessage) {
+          productMessage.textContent = 'La imagen debe ser válida y no superar los 5 MB.';
+        }
         return;
       }
 
-      productMessage.textContent = 'Subiendo fotografía...';
+      if (productMessage) productMessage.textContent = 'Subiendo fotografía...';
       product.image_url = await subirImagen(file);
     }
 
-    productMessage.textContent = 'Guardando información...';
+    if (productMessage) productMessage.textContent = 'Guardando información...';
 
     let result;
 
@@ -2140,10 +1873,10 @@ productForm.addEventListener('submit', async (event) => {
 
   } catch (error) {
     console.error('Error guardando producto:', error);
-    productMessage.textContent = 'Error: ' + error.message;
+    if (productMessage) productMessage.textContent = 'Error: ' + error.message;
 
   } finally {
-    saveProductBtn.disabled = false;
+    if (saveProductBtn) saveProductBtn.disabled = false;
   }
 });
 
@@ -2218,6 +1951,7 @@ function crearTarjeta(product) {
 
 function cargarCategoriasAdmin() {
   const container = document.getElementById('adminCategoryTabs');
+  if (!container) return;
 
   const categorias = [
     ...new Set(
@@ -2267,6 +2001,7 @@ function cargarCategoriasAdmin() {
 // ==================================================
 
 function mostrarProductosAdmin() {
+  if (!productList) return;
   productList.replaceChildren();
 
   document.querySelectorAll('#adminCategoryTabs button')
@@ -2283,8 +2018,7 @@ function mostrarProductosAdmin() {
   });
 
   const message = document.getElementById('adminProductsMessage');
-
-  message.textContent = `${filtrados.length} producto(s)`;
+  if (message) message.textContent = `${filtrados.length} producto(s)`;
 
   if (!filtrados.length) {
     const empty = document.createElement('p');
@@ -2307,6 +2041,7 @@ function mostrarProductosAdmin() {
 // ==================================================
 
 async function cargarProductos() {
+  if (!productList) return;
   productList.textContent = 'Cargando productos...';
 
   const { data, error } = await supabaseClient
@@ -2325,13 +2060,12 @@ async function cargarProductos() {
       new Date(a.created_at || 0);
   });
 
-  document.getElementById('productCount').textContent =
-    adminProducts.length;
+  const productCountEl = document.getElementById('productCount');
+  if (productCountEl) productCountEl.textContent = adminProducts.length;
 
   cargarCategoriasAdmin();
   mostrarProductosAdmin();
 }
-
 
 // ==================================================
 // CARGAR DIRECTORIO DE CLIENTES
@@ -2339,20 +2073,11 @@ async function cargarProductos() {
 
 async function cargarClientes() {
   const lista = document.getElementById('adminCustomersList');
+  if (!lista) return;
 
   lista.textContent = 'Cargando clientes...';
 
-  console.log('INICIANDO CARGA DE CLIENTES');
-
   try {
-    const { data: sesionData, error: sesionError } =
-      await supabaseClient.auth.getUser();
-
-    console.log('USUARIO ACTUAL:', {
-      user: sesionData?.user?.id,
-      error: sesionError
-    });
-
     const { data, error } = await supabaseClient
       .from('customers')
       .select(`
@@ -2370,20 +2095,12 @@ async function cargarClientes() {
       `)
       .order('created_at', { ascending: false });
 
-    console.log('RESULTADO CLIENTES:', {
-      data,
-      error
-    });
-
     if (error) {
       lista.textContent = 'Error: ' + error.message;
       return;
     }
 
     adminCustomers = data || [];
-
-    console.log('TOTAL CLIENTES:', adminCustomers.length);
-
     mostrarClientesAdmin();
 
   } catch (error) {
@@ -2410,15 +2127,16 @@ function escapeHTML(valor) {
   });
 }
 
-
 // ==================================================
 // MOSTRAR LISTADO DE CLIENTES
 // ==================================================
 
 function mostrarClientesAdmin() {
   const lista = document.getElementById('adminCustomersList');
+  if (!lista) return;
+
   const busqueda = (
-    document.getElementById('adminCustomerSearch').value || ''
+    document.getElementById('adminCustomerSearch')?.value || ''
   ).trim().toLowerCase();
 
   const filtrados = adminCustomers.filter(cliente => {
@@ -2454,7 +2172,7 @@ function mostrarClientesAdmin() {
       <button
         type="button"
         class="btn-secondary"
-        data-customer-detail="${cliente.id}"
+        data-customer-detail="${escapeHTML(cliente.id)}"
       >
         Ver ficha
       </button>
@@ -2468,37 +2186,31 @@ function mostrarClientesAdmin() {
 
 document
   .getElementById('adminCustomerSearch')
-  .addEventListener('input', mostrarClientesAdmin);
+  ?.addEventListener('input', mostrarClientesAdmin);
 
 // ==================================================
 // EDITAR PRODUCTO
 // ==================================================
 
 function editarProducto(product) {
-  document.getElementById('productId').value = product.id;
+  const productIdInput = document.getElementById('productId');
+  const formTitle = document.getElementById('formTitle');
+
+  if (productIdInput) productIdInput.value = product.id;
   document.getElementById('productName').value = product.name;
-  document.getElementById('productCategory').value =
-    product.category || '';
-
-  document.getElementById('productDescription').value =
-    product.description || '';
-
-  document.getElementById('purchasePrice').value =
-    product.purchase_price;
-
-  document.getElementById('salePrice').value =
-    product.sale_price;
-
-  document.getElementById('productStock').value =
-    product.stock;
+  document.getElementById('productCategory').value = product.category || '';
+  document.getElementById('productDescription').value = product.description || '';
+  document.getElementById('purchasePrice').value = product.purchase_price;
+  document.getElementById('salePrice').value = product.sale_price;
+  document.getElementById('productStock').value = product.stock;
 
   currentImageUrl = product.image_url || '';
-  productImage.value = '';
+  if (productImage) productImage.value = '';
 
   mostrarImagen(currentImageUrl);
 
-  document.getElementById('formTitle').textContent = 'Editar producto';
-  saveProductBtn.textContent = 'Actualizar producto';
+  if (formTitle) formTitle.textContent = 'Editar producto';
+  if (saveProductBtn) saveProductBtn.textContent = 'Actualizar producto';
 
   mostrarVistaAdmin('register');
 }
@@ -2530,7 +2242,7 @@ async function desactivarProducto(product) {
 // ==================================================
 
 document.getElementById('refreshProductsBtn')
-  .addEventListener('click', cargarProductos);
+  ?.addEventListener('click', cargarProductos);
 
 // ==================================================
 // ADMINISTRACIÓN DE PEDIDOS
@@ -2786,26 +2498,16 @@ function crearTarjetaPedido(order) {
     order.payment_type === 'contado' &&
     order.payment_mode === 'transferencia'
   ) {
-const proofData = order.sale_payment_proofs;
-
-console.log('DIAGNÓSTICO COMPROBANTE:', {
-  pedido: order.id,
-  tipoPago: order.payment_type,
-  modalidad: order.payment_mode,
-  comprobantes: proofData
-});
-
-const proof = Array.isArray(proofData)
-  ? proofData[0] || null
-  : proofData || null;
+    const proofData = order.sale_payment_proofs;
+    const proof = Array.isArray(proofData)
+      ? proofData[0] || null
+      : proofData || null;
 
     const proofTitle = document.createElement('strong');
     proofTitle.textContent = 'Comprobante de pago';
-
     card.appendChild(proofTitle);
 
     const proofStatus = document.createElement('p');
-
     const proofLabels = {
       pending: 'Pendiente de revisión',
       approved: 'Aprobado',
@@ -2813,9 +2515,7 @@ const proof = Array.isArray(proofData)
     };
 
     proofStatus.textContent = proof
-      ? 'Estado: ' + (
-          proofLabels[proof.status] || proof.status
-        )
+      ? 'Estado: ' + (proofLabels[proof.status] || proof.status)
       : 'No se encontró el comprobante.';
 
     card.appendChild(proofStatus);
@@ -2963,15 +2663,11 @@ const proof = Array.isArray(proofData)
 
     const select = document.createElement('select');
     select.className = 'order-status-select';
-    select.setAttribute(
-      'aria-label',
-      'Nuevo estado del pedido'
-    );
+    select.setAttribute('aria-label', 'Nuevo estado del pedido');
 
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent =
-      'Selecciona el siguiente estado';
+    placeholder.textContent = 'Selecciona el siguiente estado';
 
     select.appendChild(placeholder);
 
@@ -3095,10 +2791,10 @@ async function actualizarEstadoPedido(saleId, nuevoEstado, button) {
 // ==================================================
 
 document.getElementById('refreshOrdersBtn')
-  .addEventListener('click', cargarPedidos);
+  ?.addEventListener('click', cargarPedidos);
 
 document.getElementById('ordersFilter')
-  .addEventListener('change', mostrarPedidosAdmin);
+  ?.addEventListener('change', mostrarPedidosAdmin);
 
 // ==================================================
 // PEDIDOS DEL CLIENTE
@@ -3109,11 +2805,11 @@ async function cargarPedidosCliente() {
 
   cargandoPedidosCliente = true;
 
-  customerOrdersMessage.textContent =
-    'Consultando tus pedidos...';
-
-  customerOrdersCount.textContent = 'Consultando...';
-  customerOrdersList.replaceChildren();
+  if (customerOrdersMessage) {
+    customerOrdersMessage.textContent = 'Consultando tus pedidos...';
+  }
+  if (customerOrdersCount) customerOrdersCount.textContent = 'Consultando...';
+  customerOrdersList?.replaceChildren();
 
   try {
     const { data: userData, error: userError } =
@@ -3188,10 +2884,12 @@ async function cargarPedidosCliente() {
 
     mostrarPedidosCliente();
 
-    customerOrdersMessage.textContent =
-      customerOrders.length
-        ? 'Tus pedidos están actualizados.'
-        : 'Todavía no has realizado pedidos.';
+    if (customerOrdersMessage) {
+      customerOrdersMessage.textContent =
+        customerOrders.length
+          ? 'Tus pedidos están actualizados.'
+          : 'Todavía no has realizado pedidos.';
+    }
 
   } catch (error) {
     console.error(
@@ -3201,19 +2899,23 @@ async function cargarPedidosCliente() {
 
     customerOrders = [];
 
-    customerOrdersCount.textContent = '0 pedidos';
+    if (customerOrdersCount) customerOrdersCount.textContent = '0 pedidos';
 
-    customerOrdersMessage.textContent =
-      error.message || 'No se pudieron consultar tus pedidos.';
+    if (customerOrdersMessage) {
+      customerOrdersMessage.textContent =
+        error.message || 'No se pudieron consultar tus pedidos.';
+    }
 
-    customerOrdersList.replaceChildren();
+    customerOrdersList?.replaceChildren();
 
-    const message = document.createElement('p');
-    message.className = 'customer-empty';
-    message.textContent =
-      'No fue posible cargar tus pedidos. Intenta nuevamente.';
+    if (customerOrdersList) {
+      const message = document.createElement('p');
+      message.className = 'customer-empty';
+      message.textContent =
+        'No fue posible cargar tus pedidos. Intenta nuevamente.';
 
-    customerOrdersList.appendChild(message);
+      customerOrdersList.appendChild(message);
+    }
 
   } finally {
     cargandoPedidosCliente = false;
@@ -3225,10 +2927,12 @@ async function cargarPedidosCliente() {
 // ==================================================
 
 function mostrarPedidosCliente() {
+  if (!customerOrdersList) return;
   customerOrdersList.replaceChildren();
 
-  customerOrdersCount.textContent =
-    `${customerOrders.length} pedido(s)`;
+  if (customerOrdersCount) {
+    customerOrdersCount.textContent = `${customerOrders.length} pedido(s)`;
+  }
 
   if (!customerOrders.length) {
     const empty = document.createElement('p');
@@ -3248,316 +2952,446 @@ function mostrarPedidosCliente() {
   });
 }
 
+// ==================================================
+// CRÉDITOS DEL CLIENTE Y CONSULTA DESDE ADMIN
+// ==================================================
 
-
-async function cargarCreditosCliente() {
+async function cargarCreditosCliente(targetCustomerId = null, targetContainerId = null) {
   if (cargandoCreditosCliente) return;
 
+  const contenedor = targetContainerId
+    ? document.getElementById(targetContainerId)
+    : customerCreditsContent;
+
+  if (!contenedor) return;
+
   cargandoCreditosCliente = true;
-  customerCreditsContent.textContent = 'Consultando tus créditos...';
-  console.log('PRUEBA: NUEVO FORMULARIO DE CRÉDITOS');
+  contenedor.textContent = 'Consultando información de créditos...';
 
   try {
+    let customerId = targetCustomerId;
+    let authUserId = null;
+
     const { data: userData, error: userError } =
       await supabaseClient.auth.getUser();
 
     if (userError) throw userError;
 
     const user = userData.user;
-
     if (!user) {
       throw new Error('Tu sesión no está activa. Inicia sesión nuevamente.');
     }
 
-    const { data: customer, error: customerError } =
-      await supabaseClient
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
+    authUserId = user.id;
 
-    if (customerError) throw customerError;
+    if (!customerId) {
+      const { data: customer, error: customerError } =
+        await supabaseClient
+          .from('customers')
+          .select('id')
+          .eq('user_id', user.id)
+          .single();
+
+      if (customerError) throw customerError;
+      customerId = customer.id;
+    }
 
     const { data: account, error: accountError } =
       await supabaseClient
         .from('credit_accounts')
-        .select('approved_limit, used_balance, available_balance, account_status')
-        .eq('customer_id', customer.id)
+        .select('approved_limit, used_balance, available_balance, account_status, total_verified_payments')
+        .eq('customer_id', customerId)
         .maybeSingle();
 
     if (accountError) throw accountError;
 
-    // ACTUALIZAR INDICADOR DE CUPO EN EL PERFIL
-    const elementoDisponible = document.getElementById('customerCreditAvailable');
-    const elementoTotal = document.getElementById('customerCreditTotal');
-    const elementoPorcentaje = document.getElementById('customerCreditPercentage');
-    const elementoBarra = document.getElementById('customerCreditProgress');
-    const elementoEstado = document.getElementById('customerCreditStatus');
+    const { data: creditos, error: creditosError } =
+      await supabaseClient
+        .from('credits')
+        .select(`
+          id,
+          principal,
+          interest_rate,
+          interest_amount,
+          total_amount,
+          paid_amount,
+          status,
+          created_at,
+          repayment_frequency,
+          installment_count,
+          installments (
+            id,
+            installment_number,
+            due_date,
+            amount,
+            paid_amount,
+            status
+          )
+        `)
+        .eq('customer_id', customerId)
+        .order('created_at', { ascending: false });
 
-    if (elementoDisponible && elementoTotal &&
-        elementoPorcentaje && elementoBarra && elementoEstado) {
+    if (creditosError) throw creditosError;
+
+    // Si es la vista propia del cliente, actualizamos indicadores y solicitud
+    if (!targetCustomerId) {
+      const elementoDisponible = document.getElementById('customerCreditAvailable');
+      const elementoTotal = document.getElementById('customerCreditTotal');
+      const elementoPorcentaje = document.getElementById('customerCreditPercentage');
+      const elementoBarra = document.getElementById('customerCreditProgress');
+      const elementoEstado = document.getElementById('customerCreditStatus');
 
       const total = Number(account?.approved_limit || 0);
       const disponible = Number(account?.available_balance || 0);
-
       const porcentaje = total > 0
         ? Math.max(0, Math.min(100, (disponible / total) * 100))
         : 0;
 
-      elementoDisponible.textContent = formatoCOP(disponible);
-      elementoTotal.textContent = formatoCOP(total);
-      elementoPorcentaje.textContent = `${Math.round(porcentaje)}%`;
+      if (elementoDisponible && elementoTotal &&
+          elementoPorcentaje && elementoBarra && elementoEstado) {
+        elementoDisponible.textContent = money(disponible);
+        elementoTotal.textContent = money(total);
+        elementoPorcentaje.textContent = `${Math.round(porcentaje)}%`;
+        elementoBarra.style.width = `${porcentaje}%`;
 
-      elementoBarra.style.width = `${porcentaje}%`;
+        const intensidad = 1 - (porcentaje / 100);
+        const dorado = { r: 214, g: 173, b: 85 };
+        const rojo = { r: 220, g: 53, b: 53 };
 
-      // Transición gradual de dorado a rojo
-      const intensidad = 1 - (porcentaje / 100);
+        const r = Math.round(dorado.r + (rojo.r - dorado.r) * intensidad);
+        const g = Math.round(dorado.g + (rojo.g - dorado.g) * intensidad);
+        const b = Math.round(dorado.b + (rojo.b - dorado.b) * intensidad);
 
-      const dorado = { r: 214, g: 173, b: 85 };
-      const rojo = { r: 220, g: 53, b: 53 };
+        elementoBarra.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+        elementoEstado.textContent = total > 0
+          ? `${Math.round(porcentaje)}% de tu cupo disponible`
+          : 'Aún no tienes un cupo aprobado.';
+      }
 
-      const r = Math.round(dorado.r + (rojo.r - dorado.r) * intensidad);
-      const g = Math.round(dorado.g + (rojo.g - dorado.g) * intensidad);
-      const b = Math.round(dorado.b + (rojo.b - dorado.b) * intensidad);
+      const { data: applications, error: applicationsError } =
+        await supabaseClient
+          .from('credit_applications')
+          .select('requested_limit, status, admin_observations, created_at')
+          .eq('customer_id', customerId)
+          .order('created_at', { ascending: false })
+          .limit(1);
 
-      elementoBarra.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+      if (applicationsError) throw applicationsError;
 
-      elementoEstado.textContent = total > 0
-        ? `${Math.round(porcentaje)}% de tu cupo disponible`
-        : 'Aún no tienes un cupo aprobado.';
+      const solicitud = applications?.[0] || null;
+
+      let contenido = '';
+
+      if (account) {
+        contenido += `
+          <div class="customer-detail-section">
+            <h3>Mi cupo de crédito</h3>
+            <p>Cupo aprobado: <strong>${money(account.approved_limit)}</strong></p>
+            <p>Crédito utilizado: <strong>${money(account.used_balance)}</strong></p>
+            <p>Saldo disponible: <strong>${money(account.available_balance)}</strong></p>
+            <p>Estado de la cuenta: <strong>${escapeHTML(account.account_status)}</strong></p>
+          </div>
+        `;
+      } else {
+        contenido += `
+          <div class="customer-detail-section">
+            <h3>Mi cupo de crédito</h3>
+            <p>Aún no tienes una cuenta de crédito aprobada.</p>
+          </div>
+        `;
+      }
+
+      if (solicitud) {
+        const estados = {
+          pending: 'Pendiente de revisión',
+          approved: 'Aprobada',
+          rejected: 'Rechazada',
+          correction_required: 'Requiere correcciones'
+        };
+
+        contenido += `
+          <div class="customer-detail-section">
+            <h3>Mi solicitud</h3>
+            <p>Cupo solicitado: <strong>${money(solicitud.requested_limit)}</strong></p>
+            <p>Estado: <strong>${escapeHTML(estados[solicitud.status] || solicitud.status)}</strong></p>
+            ${
+              solicitud.admin_observations
+                ? `<p>Observaciones: ${escapeHTML(solicitud.admin_observations)}</p>`
+                : ''
+            }
+          </div>
+        `;
+      } else {
+        contenido += `
+          <div class="customer-detail-section">
+            <h3>Solicitar crédito</h3>
+            <p>Solicita tu cupo inicial de <strong>${money(100000)}</strong>.</p>
+
+            <form id="creditApplicationForm" class="metric">
+
+              <label for="creditDocumentFront">Cédula - parte frontal</label>
+              <input
+                type="file"
+                id="creditDocumentFront"
+                accept="image/jpeg,image/png,image/webp"
+                required
+              >
+
+              <label for="creditDocumentBack">Cédula - parte posterior</label>
+              <input
+                type="file"
+                id="creditDocumentBack"
+                accept="image/jpeg,image/png,image/webp"
+                required
+              >
+
+              <label for="creditDocumentSelfie">Foto tipo selfie</label>
+              <input
+                type="file"
+                id="creditDocumentSelfie"
+                accept="image/jpeg,image/png,image/webp"
+                required
+              >
+
+              <p class="muted">
+                Formatos permitidos: JPG, PNG y WEBP. Tamaño máximo: 5 MB por imagen.
+              </p>
+
+              <button type="submit" class="primary-btn">
+                Enviar solicitud de crédito
+              </button>
+
+              <p id="creditApplicationMessage" class="message" aria-live="polite"></p>
+            </form>
+          </div>
+        `;
+      }
+
+      contenedor.innerHTML = contenido;
+
+      const creditForm = document.getElementById('creditApplicationForm');
+
+      if (creditForm) {
+        creditForm.addEventListener('submit', async event => {
+          event.preventDefault();
+
+          const message = document.getElementById('creditApplicationMessage');
+          const button = creditForm.querySelector('button[type="submit"]');
+
+          const files = [
+            { input: 'creditDocumentFront', column: 'document_front_path' },
+            { input: 'creditDocumentBack', column: 'document_back_path' },
+            { input: 'creditDocumentSelfie', column: 'selfie_path' }
+          ];
+
+          const imagenes = files.map(item => ({
+            ...item,
+            file: document.getElementById(item.input).files[0]
+          }));
+
+          const tiposPermitidos = [
+            'image/jpeg',
+            'image/png',
+            'image/webp'
+          ];
+
+          for (const imagen of imagenes) {
+            if (!imagen.file) {
+              message.textContent = 'Debes seleccionar las tres fotografías.';
+              return;
+            }
+
+            if (!tiposPermitidos.includes(imagen.file.type)) {
+              message.textContent = 'Solo se permiten imágenes JPG, PNG o WEBP.';
+              return;
+            }
+
+            if (imagen.file.size > 5 * 1024 * 1024) {
+              message.textContent = 'Cada imagen debe pesar máximo 5 MB.';
+              return;
+            }
+          }
+
+          if (button) button.disabled = true;
+          if (message) message.textContent = 'Subiendo documentos y enviando solicitud...';
+
+          try {
+            const rutas = {};
+
+            for (const imagen of imagenes) {
+              const extension = imagen.file.type === 'image/jpeg'
+                ? 'jpg'
+                : imagen.file.type.split('/')[1];
+
+              const ruta = `${authUserId}/${crypto.randomUUID()}.${extension}`;
+
+              const { error: uploadError } =
+                await supabaseClient.storage
+                  .from('documentos_credito')
+                  .upload(ruta, imagen.file, {
+                    cacheControl: '3600',
+                    upsert: false,
+                    contentType: imagen.file.type
+                  });
+
+              if (uploadError) throw uploadError;
+
+              rutas[imagen.column] = ruta;
+            }
+
+            const { error: insertError } =
+              await supabaseClient
+                .from('credit_applications')
+                .insert({
+                  customer_id: customerId,
+                  requested_limit: 100000,
+                  status: 'pending',
+                  document_front_path: rutas.document_front_path,
+                  document_back_path: rutas.document_back_path,
+                  selfie_path: rutas.selfie_path
+                });
+
+            if (insertError) throw insertError;
+
+            contenedor.innerHTML = `
+              <div class="customer-detail-section">
+                <h3>Solicitud enviada</h3>
+                <p>Tu solicitud de crédito por ${money(100000)} fue enviada correctamente.</p>
+                <p>Estado: <strong>Pendiente de revisión</strong></p>
+                <p>Te informaremos cuando sea revisada por el administrador.</p>
+              </div>
+            `;
+
+          } catch (error) {
+            console.error('ERROR AL ENVIAR SOLICITUD DE CRÉDITO:', error);
+            if (message) {
+              message.textContent =
+                error.message || 'No fue posible enviar tu solicitud. Intenta nuevamente.';
+            }
+            if (button) button.disabled = false;
+          }
+        });
+      }
+
+      return;
     }
 
-    const { data: applications, error: applicationsError } =
-      await supabaseClient
-        .from('credit_applications')
-        .select('requested_limit, status, admin_observations, created_at')
-        .eq('customer_id', customer.id)
-        .order('created_at', { ascending: false })
-        .limit(1);
-
-    if (applicationsError) throw applicationsError;
-
-    const solicitud = applications?.[0] || null;
-
-    const formatoCOP = valor =>
-      new Intl.NumberFormat('es-CO', {
-        style: 'currency',
-        currency: 'COP',
-        maximumFractionDigits: 0
-      }).format(Number(valor || 0));
-
-    let contenido = '';
+    // Vista detallada para el administrador en la ficha del cliente
+    const listaCreditos = creditos || [];
+    let html = '';
 
     if (account) {
-      contenido += `
-        <div class="customer-detail-section">
-          <h3>Mi cupo de crédito</h3>
-          <p>Cupo aprobado: <strong>${formatoCOP(account.approved_limit)}</strong></p>
-          <p>Crédito utilizado: <strong>${formatoCOP(account.used_balance)}</strong></p>
-          <p>Saldo disponible: <strong>${formatoCOP(account.available_balance)}</strong></p>
-          <p>Estado de la cuenta: <strong>${escapeHTML(account.account_status)}</strong></p>
+      html += `
+        <div class="customer-credit-summary">
+          <div class="customer-credit-metric">
+            <span>Cupo aprobado</span>
+            <strong>${money(account.approved_limit)}</strong>
+          </div>
+
+          <div class="customer-credit-metric">
+            <span>Crédito utilizado</span>
+            <strong>${money(account.used_balance)}</strong>
+          </div>
+
+          <div class="customer-credit-metric">
+            <span>Saldo disponible</span>
+            <strong>${money(account.available_balance)}</strong>
+          </div>
+
+          <div class="customer-credit-metric">
+            <span>Pagos verificados</span>
+            <strong>${money(account.total_verified_payments)}</strong>
+          </div>
+
+          <p class="muted">
+            Estado de la cuenta:
+            ${escapeHTML(account.account_status || 'Sin estado')}
+          </p>
         </div>
       `;
     } else {
-      contenido += `
-        <div class="customer-detail-section">
-          <h3>Mi cupo de crédito</h3>
-          <p>Aún no tienes una cuenta de crédito aprobada.</p>
-        </div>
+      html += `
+        <p class="muted">
+          Este cliente todavía no tiene una cuenta de crédito registrada.
+        </p>
       `;
     }
 
-    if (solicitud) {
-      const estados = {
-        pending: 'Pendiente de revisión',
-        approved: 'Aprobada',
-        rejected: 'Rechazada',
-        correction_required: 'Requiere correcciones'
-      };
+    if (!listaCreditos.length) {
+      html += `
+        <p class="muted">
+          No hay créditos registrados para este cliente.
+        </p>
+      `;
+    }
 
-      contenido += `
-        <div class="customer-detail-section">
-          <h3>Mi solicitud</h3>
-          <p>Cupo solicitado: <strong>${formatoCOP(solicitud.requested_limit)}</strong></p>
-          <p>Estado: <strong>${escapeHTML(estados[solicitud.status] || solicitud.status)}</strong></p>
+    html += listaCreditos.map(credito => {
+      const cuotas = credito.installments || [];
+      const saldoCredito =
+        Number(credito.total_amount || 0) -
+        Number(credito.paid_amount || 0);
+
+      return `
+        <article class="customer-credit-card">
+          <div class="customer-credit-card-header">
+            <strong>Crédito</strong>
+            <span>${escapeHTML(credito.status || 'Sin estado')}</span>
+          </div>
+
+          <div class="customer-credit-data">
+            <p>Fecha: ${escapeHTML(new Date(credito.created_at).toLocaleDateString('es-CO'))}</p>
+            <p>Capital: ${money(credito.principal)}</p>
+            <p>Intereses: ${money(credito.interest_amount)}</p>
+            <p>Total: ${money(credito.total_amount)}</p>
+            <p>Pagado: ${money(credito.paid_amount)}</p>
+            <p>Saldo pendiente: ${money(saldoCredito)}</p>
+            <p>Frecuencia: ${escapeHTML(
+              (credito.repayment_frequency || 'No definida').replace(/_/g, ' ')
+            )}</p>
+            <p>Número de cuotas: ${Number(credito.installment_count) || cuotas.length}</p>
+          </div>
+
+          <h4>Cuotas</h4>
+
           ${
-            solicitud.admin_observations
-              ? `<p>Observaciones: ${escapeHTML(solicitud.admin_observations)}</p>`
-              : ''
+            cuotas.length
+              ? `
+                <div class="customer-installments">
+                  ${cuotas
+                    .sort((a, b) =>
+                      Number(a.installment_number) - Number(b.installment_number)
+                    )
+                    .map(cuota => `
+                      <div class="customer-installment">
+                        <strong>Cuota ${Number(cuota.installment_number) || '-'}</strong>
+                        <span>Vence: ${escapeHTML(new Date(cuota.due_date).toLocaleDateString('es-CO'))}</span>
+                        <span>Valor: ${money(cuota.amount)}</span>
+                        <span>Pagado: ${money(cuota.paid_amount)}</span>
+                        <span>Saldo: ${money(
+                          Number(cuota.amount || 0) -
+                          Number(cuota.paid_amount || 0)
+                        )}</span>
+                        <span>Estado: ${escapeHTML(cuota.status || 'Sin estado')}</span>
+                      </div>
+                    `).join('')}
+                </div>
+              `
+              : '<p class="muted">Este crédito no tiene cuotas registradas.</p>'
           }
-        </div>
+        </article>
       `;
-    }
+    }).join('');
 
-    if (!solicitud) {
-      contenido += `
-        <div class="customer-detail-section">
-          <h3>Solicitar crédito</h3>
-          <p>Solicita tu cupo inicial de <strong>${formatoCOP(100000)}</strong>.</p>
-
-          <form id="creditApplicationForm" class="metric">
-
-            <label for="creditDocumentFront">Cédula - parte frontal</label>
-            <input
-              type="file"
-              id="creditDocumentFront"
-              accept="image/jpeg,image/png,image/webp"
-              required
-            >
-
-            <label for="creditDocumentBack">Cédula - parte posterior</label>
-            <input
-              type="file"
-              id="creditDocumentBack"
-              accept="image/jpeg,image/png,image/webp"
-              required
-            >
-
-<label for="creditDocumentSelfie">Foto tipo selfie</label>
-<input
-              type="file"
-              id="creditDocumentSelfie"
-              accept="image/jpeg,image/png,image/webp"
-              required
-            >
-
-            <p class="muted">
-              Formatos permitidos: JPG, PNG y WEBP. Tamaño máximo: 5 MB por imagen.
-            </p>
-
-            <button type="submit" class="primary-btn">
-              Enviar solicitud de crédito
-            </button>
-
-            <p id="creditApplicationMessage" class="message" aria-live="polite"></p>
-          </form>
-        </div>
-      `;
-    }
-
-    customerCreditsContent.innerHTML = contenido;
-
-    const creditForm = document.getElementById('creditApplicationForm');
-
-    if (creditForm) {
-      creditForm.addEventListener('submit', async event => {
-        event.preventDefault();
-
-        const message = document.getElementById('creditApplicationMessage');
-        const button = creditForm.querySelector('button[type="submit"]');
-
-        const files = [
-          {
-            input: 'creditDocumentFront',
-            column: 'document_front_path'
-          },
-          {
-            input: 'creditDocumentBack',
-            column: 'document_back_path'
-          },
-          {
-            input: 'creditDocumentSelfie',
-            column: 'selfie_path'
-          }
-        ];
-
-        const imagenes = files.map(item => ({
-          ...item,
-          file: document.getElementById(item.input).files[0]
-        }));
-
-        const tiposPermitidos = [
-          'image/jpeg',
-          'image/png',
-          'image/webp'
-        ];
-
-        for (const imagen of imagenes) {
-          if (!imagen.file) {
-            message.textContent = 'Debes seleccionar las tres fotografías.';
-            return;
-          }
-
-          if (!tiposPermitidos.includes(imagen.file.type)) {
-            message.textContent = 'Solo se permiten imágenes JPG, PNG o WEBP.';
-            return;
-          }
-
-          if (imagen.file.size > 5 * 1024 * 1024) {
-            message.textContent = 'Cada imagen debe pesar máximo 5 MB.';
-            return;
-          }
-        }
-
-        button.disabled = true;
-        message.textContent = 'Subiendo documentos y enviando solicitud...';
-
-        try {
-          const rutas = {};
-
-          for (const imagen of imagenes) {
-            const extension = imagen.file.type === 'image/jpeg'
-              ? 'jpg'
-              : imagen.file.type.split('/')[1];
-
-            const ruta = `${user.id}/${crypto.randomUUID()}.${extension}`;
-
-            const { error: uploadError } =
-              await supabaseClient.storage
-                .from('documentos_credito')
-                .upload(ruta, imagen.file, {
-                  cacheControl: '3600',
-                  upsert: false,
-                  contentType: imagen.file.type
-                });
-
-            if (uploadError) throw uploadError;
-
-            rutas[imagen.column] = ruta;
-          }
-
-          const { error: insertError } =
-            await supabaseClient
-              .from('credit_applications')
-              .insert({
-                customer_id: customer.id,
-                requested_limit: 100000,
-                status: 'pending',
-                document_front_path: rutas.document_front_path,
-                document_back_path: rutas.document_back_path,
-                selfie_path: rutas.selfie_path
-              });
-
-          if (insertError) throw insertError;
-
-          customerCreditsContent.innerHTML = `
-            <div class="customer-detail-section">
-              <h3>Solicitud enviada</h3>
-              <p>Tu solicitud de crédito por ${formatoCOP(100000)} fue enviada correctamente.</p>
-              <p>Estado: <strong>Pendiente de revisión</strong></p>
-              <p>Te informaremos cuando sea revisada por el administrador.</p>
-            </div>
-          `;
-
-        } catch (error) {
-          console.error('ERROR AL ENVIAR SOLICITUD DE CRÉDITO:', error);
-          message.textContent =
-            error.message || 'No fue posible enviar tu solicitud. Intenta nuevamente.';
-          button.disabled = false;
-        }
-      });
-    }
+    contenedor.innerHTML = html;
 
   } catch (error) {
     console.error('ERROR AL CARGAR CRÉDITOS:', error);
-    customerCreditsContent.textContent =
-      error.message || 'No fue posible consultar tus créditos.';
+    contenedor.textContent =
+      error.message || 'No fue posible consultar los créditos.';
   } finally {
     cargandoCreditosCliente = false;
   }
 }
-
-
 
 // ==================================================
 // CONFIRMAR RECEPCIÓN DEL PEDIDO
@@ -3575,7 +3409,6 @@ async function confirmarRecepcionPedido(saleId, button) {
   button.textContent = 'Confirmando recepción...';
 
   try {
-    // Reemplaza 'confirmar_entrega_pedido_cliente' por el nombre exacto de tu RPC en Supabase
     const { data, error } = await supabaseClient.rpc(
       'confirmar_entrega_pedido_cliente',
       {
@@ -3785,7 +3618,8 @@ function crearTarjetaPedidoCliente(order) {
 
 function prepararInterfazCarrito() {
   if (document.getElementById('customerCartModal')) {
-    document.getElementById('customerCartFab').hidden = false;
+    const fabExisting = document.getElementById('customerCartFab');
+    if (fabExisting) fabExisting.hidden = false;
     return;
   }
 
@@ -3908,14 +3742,14 @@ function prepararInterfazCarrito() {
   fab.addEventListener('click', abrirCarrito);
 
   document.getElementById('closeCustomerCart')
-    .addEventListener('click', cerrarCarrito);
+    ?.addEventListener('click', cerrarCarrito);
 
   modal.addEventListener('click', event => {
     if (event.target === modal) cerrarCarrito();
   });
 
   document.getElementById('cartItems')
-    .addEventListener('click', event => {
+    ?.addEventListener('click', event => {
       const button = event.target.closest('button[data-action]');
       if (!button) return;
 
@@ -3928,13 +3762,13 @@ function prepararInterfazCarrito() {
     });
 
   document.getElementById('confirmOrderBtn')
-    .addEventListener('click', abrirCheckout);
+    ?.addEventListener('click', abrirCheckout);
 
   document.getElementById('checkoutBackBtn')
-    .addEventListener('click', volverAlCarrito);
+    ?.addEventListener('click', volverAlCarrito);
 
   document.getElementById('checkoutSubmitBtn')
-    .addEventListener('click', confirmarPedido);
+    ?.addEventListener('click', confirmarPedido);
 
   document.querySelectorAll(
     'input[name="checkoutPaymentType"]'
@@ -4065,7 +3899,9 @@ function renderizarCarrito() {
       const image = document.createElement('img');
       image.src = product.image_url;
       image.alt = product.name;
-      image.onerror = () => image.hidden = true;
+      image.onerror = () => {
+        image.hidden = true;
+      };
 
       row.appendChild(image);
     }
@@ -4140,12 +3976,17 @@ async function abrirCheckout() {
     input.checked = input.value === 'contado';
   });
 
-  document.getElementById('cartItems').hidden = true;
-  document.querySelector('.cart-total').hidden = true;
-  document.getElementById('confirmOrderBtn').hidden = true;
-  document.getElementById('checkoutArea').hidden = false;
+  const cartItemsEl = document.getElementById('cartItems');
+  const cartTotalEl = document.querySelector('.cart-total');
+  const confirmOrderBtnEl = document.getElementById('confirmOrderBtn');
+  const checkoutAreaEl = document.getElementById('checkoutArea');
+  const cartMessageEl = document.getElementById('cartMessage');
 
-  document.getElementById('cartMessage').textContent = '';
+  if (cartItemsEl) cartItemsEl.hidden = true;
+  if (cartTotalEl) cartTotalEl.hidden = true;
+  if (confirmOrderBtnEl) confirmOrderBtnEl.hidden = true;
+  if (checkoutAreaEl) checkoutAreaEl.hidden = false;
+  if (cartMessageEl) cartMessageEl.textContent = '';
 
   actualizarResumenCheckout();
 
@@ -4159,12 +4000,17 @@ async function abrirCheckout() {
 function volverAlCarrito() {
   checkoutAbierto = false;
 
-  document.getElementById('cartItems').hidden = false;
-  document.querySelector('.cart-total').hidden = false;
-  document.getElementById('confirmOrderBtn').hidden = false;
-  document.getElementById('checkoutArea').hidden = true;
+  const cartItemsEl = document.getElementById('cartItems');
+  const cartTotalEl = document.querySelector('.cart-total');
+  const confirmOrderBtnEl = document.getElementById('confirmOrderBtn');
+  const checkoutAreaEl = document.getElementById('checkoutArea');
+  const checkoutMessageEl = document.getElementById('checkoutMessage');
 
-  document.getElementById('checkoutMessage').textContent = '';
+  if (cartItemsEl) cartItemsEl.hidden = false;
+  if (cartTotalEl) cartTotalEl.hidden = false;
+  if (confirmOrderBtnEl) confirmOrderBtnEl.hidden = false;
+  if (checkoutAreaEl) checkoutAreaEl.hidden = true;
+  if (checkoutMessageEl) checkoutMessageEl.textContent = '';
 }
 
 // ==================================================
@@ -4697,8 +4543,6 @@ async function confirmarPedido() {
       );
     }
 
-    console.log('Pedido registrado. Identificador:', data);
-
     carrito.clear();
 
     checkoutAbierto = false;
@@ -4710,13 +4554,20 @@ async function confirmarPedido() {
 
     renderizarCarrito();
 
-    document.getElementById('checkoutArea').hidden = true;
-    document.getElementById('cartItems').hidden = false;
-    document.querySelector('.cart-total').hidden = false;
-    document.getElementById('confirmOrderBtn').hidden = false;
+    const checkoutAreaEl = document.getElementById('checkoutArea');
+    const cartItemsEl = document.getElementById('cartItems');
+    const cartTotalEl = document.querySelector('.cart-total');
+    const confirmOrderBtnEl = document.getElementById('confirmOrderBtn');
+    const cartMessageEl = document.getElementById('cartMessage');
 
-    document.getElementById('cartMessage').textContent =
-      '¡Tu pedido fue registrado correctamente!';
+    if (checkoutAreaEl) checkoutAreaEl.hidden = true;
+    if (cartItemsEl) cartItemsEl.hidden = false;
+    if (cartTotalEl) cartTotalEl.hidden = false;
+    if (confirmOrderBtnEl) confirmOrderBtnEl.hidden = false;
+
+    if (cartMessageEl) {
+      cartMessageEl.textContent = '¡Tu pedido fue registrado correctamente!';
+    }
 
     message.textContent = '';
 
@@ -4804,7 +4655,9 @@ async function confirmarPedido() {
 // ==================================================
 
 async function cargarCatalogoClientes() {
-  customerMessage.textContent = 'Cargando catálogo...';
+  if (!customerCatalog) return;
+
+  if (customerMessage) customerMessage.textContent = 'Cargando catálogo...';
   customerCatalog.replaceChildren();
 
   const { data, error } = await supabaseClient
@@ -4815,8 +4668,10 @@ async function cargarCatalogoClientes() {
   if (error) {
     console.error('Error cargando catálogo:', error);
 
-    customerMessage.textContent =
-      'No se pudo cargar el catálogo. Intenta nuevamente.';
+    if (customerMessage) {
+      customerMessage.textContent =
+        'No se pudo cargar el catálogo. Intenta nuevamente.';
+    }
 
     customerCatalog.textContent =
       'No fue posible consultar los productos.';
@@ -4840,8 +4695,10 @@ async function cargarCatalogoClientes() {
   mostrarProductosClientes();
   renderizarCarrito();
 
-  customerMessage.textContent =
-    `${customerProducts.length} producto(s) en nuestro catálogo.`;
+  if (customerMessage) {
+    customerMessage.textContent =
+      `${customerProducts.length} producto(s) en nuestro catálogo.`;
+  }
 }
 
 // ==================================================
@@ -4849,6 +4706,8 @@ async function cargarCatalogoClientes() {
 // ==================================================
 
 function cargarCategoriasClientes() {
+  if (!customerCategory) return;
+
   const categoriaActual = customerCategory.value;
 
   customerCategory.replaceChildren();
@@ -4896,7 +4755,9 @@ function crearTarjetaCliente(product) {
     image.loading = 'lazy';
     image.decoding = 'async';
 
-    image.onerror = () => image.hidden = true;
+    image.onerror = () => {
+      image.hidden = true;
+    };
 
     card.appendChild(image);
   }
@@ -4942,8 +4803,10 @@ function crearTarjetaCliente(product) {
 // ==================================================
 
 function mostrarProductosClientes() {
-  const search = customerSearch.value.trim().toLowerCase();
-  const category = customerCategory.value;
+  if (!customerCatalog) return;
+
+  const search = (customerSearch?.value || '').trim().toLowerCase();
+  const category = customerCategory?.value || '';
 
   const filtrados = customerProducts.filter(product => {
     const name = (product.name || '').toLowerCase();
@@ -4982,12 +4845,12 @@ function mostrarProductosClientes() {
   });
 }
 
-customerSearch.addEventListener(
+customerSearch?.addEventListener(
   'input',
   mostrarProductosClientes
 );
 
-customerCategory.addEventListener(
+customerCategory?.addEventListener(
   'change',
   mostrarProductosClientes
 );
@@ -4997,24 +4860,22 @@ customerCategory.addEventListener(
 // ==================================================
 
 document.getElementById('themeBtn')
-  .addEventListener('click', () => {
+  ?.addEventListener('click', () => {
     document.body.classList.toggle('light');
   });
 
-
+// ==================================================
 // DETECTAR RECUPERACIÓN DE CONTRASEÑA
 // ==================================================
 
-supabaseClient.auth.onAuthStateChange((event, session) => {
+supabaseClient.auth.onAuthStateChange((event) => {
   if (event === 'PASSWORD_RECOVERY') {
     showResetPassword();
   }
 });
 
-
 // ==================================================
-// 
- // COMPROBAR SESIÓN EXISTENTE
+// COMPROBAR SESIÓN EXISTENTE
 // ==================================================
 
 async function iniciarAplicacion() {
@@ -5038,7 +4899,6 @@ async function iniciarAplicacion() {
 }
 
 iniciarAplicacion();
-
 
 // ==================================================
 // SERVICE WORKER
