@@ -573,6 +573,7 @@ document.getElementById('adminCustomersList')
 // ==================================================
 
 async function cargarSolicitudesCreditoAdmin() {
+  console.log('FUNCIÓN DE CRÉDITOS EJECUTADA');
   const contenedor = document.getElementById('adminCreditApplications');
 
   if (!contenedor) return;
