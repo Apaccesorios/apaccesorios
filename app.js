@@ -1730,47 +1730,53 @@ async function dirigirSegunRol(user) {
   showLogin('Esta cuenta no tiene un rol autorizado para ingresar.');
 }
 
+
 // ==================================================
-// 
- // INICIAR SESIÓN
+// INICIAR SESIÓN
 // ==================================================
 
-console.log('PRUEBA: evento de login conectado', loginForm);
+if (loginForm) {
+  loginForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
 
-loginForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
+    loginMessage.textContent = 'Verificando acceso...';
 
-  loginMessage.textContent = 'Verificando acceso...';
+    const submitButton = loginForm.querySelector('button[type="submit"]');
 
-  const submitButton = loginForm.querySelector('button[type="submit"]');
-  submitButton.disabled = true;
-
-  try {
-    const email = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value;
-
-    const { data, error } = await supabaseClient.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if (error) {
-      loginMessage.textContent =
-        'No se pudo iniciar sesión. Verifica tu correo y contraseña. Si acabas de registrarte, confirma primero tu correo.';
-      return;
+    if (submitButton) {
+      submitButton.disabled = true;
     }
 
-    await dirigirSegunRol(data.user);
+    try {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
 
-  } catch (error) {
-    console.error('Error al iniciar sesión:', error);
-    loginMessage.textContent =
-      'Ocurrió un error al iniciar sesión. Intenta nuevamente.';
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
 
-  } finally {
-    submitButton.disabled = false;
-  }
-});
+      if (error) {
+        loginMessage.textContent =
+          'No se pudo iniciar sesión. Verifica tu correo y contraseña. Si acabas de registrarte, confirma primero tu correo.';
+        return;
+      }
+
+      await dirigirSegunRol(data.user);
+
+    } catch (error) {
+      console.error('Error al iniciar sesión:', error);
+      loginMessage.textContent =
+        'Ocurrió un error al iniciar sesión. Intenta nuevamente.';
+
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+      }
+    }
+  });
+}
+
 
 // RECUPERAR CONTRASEÑA
 // ==================================================
