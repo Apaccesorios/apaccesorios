@@ -85,14 +85,17 @@ let checkoutAbierto = false;
 // NAVEGACIÓN ADMINISTRATIVA
 // ==================================================
 
+
 const adminViews = {
   home: document.getElementById('adminHomeView'),
   products: document.getElementById('adminProductsView'),
   register: document.getElementById('adminRegisterView'),
   orders: document.getElementById('adminOrdersView'),
   customers: document.getElementById('adminCustomersView'),
-  more: document.getElementById('adminMoreView')
+  more: document.getElementById('adminMoreView'),
+  credits: document.getElementById('adminCreditsView')
 };
+
 
 // ==================================================
 // MENSAJES
@@ -517,7 +520,7 @@ function mostrarVistaAdmin(nombre) {
   if (nombre === 'products') cargarProductos();
   if (nombre === 'orders') cargarPedidos();
   if (nombre === 'customers') cargarClientes();
-
+if (nombre === 'credits') cargarSolicitudesCreditoAdmin();
   if (nombre === 'register') {
     setTimeout(() => {
       document.getElementById('productName').focus({
