@@ -228,6 +228,7 @@ main {
   background: transparent;
   color: var(--gold2);
   border: 1px solid var(--gold);
+
 }
 
 button:disabled {
@@ -379,6 +380,7 @@ form input:focus, form textarea:focus,
 
 
 /* BARRA INFERIOR ADMINISTRATIVA PREMIUM */
+
 #adminBottomNav {
   background: #090909 !important;
   border-top: 1px solid rgba(214, 173, 85, 0.35);
@@ -648,6 +650,7 @@ form input:focus, form textarea:focus,
   margin: 0 0 10px;
   font-size: 11px;
   line-height: 1.4;
+
   color: var(--muted);
 }
 
@@ -837,7 +840,7 @@ form input:focus, form textarea:focus,
 }
 
 .cart-remove {
-  color: #ff7777;
+  color: var(--gold2);
   padding: 5px 8px;
   font-size: 11px;
 }
@@ -861,6 +864,7 @@ form input:focus, form textarea:focus,
   font-size: 14px;
   font-weight: 800;
 }
+
 
 #cartMessage {
   font-size: 12px;
@@ -975,6 +979,7 @@ form input:focus, form textarea:focus,
   color: var(--gold2);
 }
 
+
 .customer-view {
   width: 100%;
   animation: customerViewAppear .25s ease;
@@ -1088,8 +1093,8 @@ form input:focus, form textarea:focus,
 .customer-order-cancelled {
   padding: 12px;
   border-radius: 10px;
-  background: rgba(220,50,50,.12);
-  color: #e66;
+  background: rgba(214,173,85,.12);
+  color: var(--gold2);
   font-weight: 700;
 }
 
@@ -1142,6 +1147,10 @@ form input:focus, form textarea:focus,
 .more-card {
   cursor: default;
   user-select: none;
+}
+
+button.more-card {
+  cursor: pointer;
 }
 
 .more-card em {
@@ -1493,6 +1502,7 @@ body.light .customer-order-card {
   color: #090909;
 }
 
+
 /* ENCABEZADO DE LA FICHA */
 
 #adminCustomerDetail {
@@ -1696,6 +1706,7 @@ body.light .customer-order-card {
 }
 
 /* ENLACES DE DOCUMENTOS DE CRÉDITO */
+
 .credit-document-link {
   color: #d6ad55;
   text-decoration: none;
@@ -1809,6 +1820,7 @@ body.light .customer-order-card {
 }
 
 /* VALORES DE LA BARRA DE CUPO */
+
 .credit-progress-labels {
   display: flex;
   justify-content: space-between;
@@ -1825,6 +1837,7 @@ body.light .customer-order-card {
 }
 
 /* INFORMACIÓN INFERIOR DE LA BARRA DE CRÉDITO */
+
 .credit-progress-footer {
   display: flex;
   justify-content: space-between;
@@ -1838,7 +1851,6 @@ body.light .customer-order-card {
 .credit-progress-footer span:last-child {
   color: #f1d58c;
   font-weight: 600;
-  text-align: right;
 }
 
 /* ==================================================
@@ -1957,6 +1969,413 @@ textarea {
 
 /* FIN DEL BLOQUEO DE ZOOM */
 
+/* ==================================================
+   APEOPLE — INTERFAZ INTEGRADA
+================================================== */
 
+.apeople-brand {
+  font-size: 30px;
+  letter-spacing: -1px;
+  color: var(--gold);
+  margin: 0 0 6px;
+}
 
+.apeople-header {
+  padding: 18px 0;
+}
+
+.apeople-navigation,
+.apeople-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 0 14px;
+}
+
+.apeople-tab,
+.apeople-filter,
+.apeople-like-btn,
+.apeople-comment-btn,
+.apeople-close-btn,
+.apeople-photo-remove,
+.apeople-viewer-controls button,
+.apeople-viewer-header button {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px;
+  min-height: 40px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.apeople-tab,
+.apeople-filter {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.apeople-tab.active,
+.apeople-filter.active {
+  background: var(--gold);
+  color: #17130a;
+  border-color: var(--gold);
+  font-weight: 700;
+}
+
+/* PUBLICACIONES Y EXPERIENCIAS */
+
+#apeopleFeed,
+#apeopleExperiencesList,
+#apeoplePublicationsList,
+#adminAPeopleReviewsList,
+#adminAPeopleCommentsList {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0;
+}
+
+.apeople-post,
+.apeople-own-post,
+.apeople-experience-card,
+.apeople-admin-post,
+.apeople-admin-comment {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.apeople-post-header,
+.apeople-own-header,
+.apeople-admin-post-header,
+.apeople-admin-comment-header,
+.apeople-comment-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.apeople-post-header,
+.apeople-own-header {
+  justify-content: flex-start;
+}
+
+.apeople-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #17130a;
+  font-weight: 800;
+}
+
+.apeople-author small,
+.apeople-own-product-info small {
+  display: block;
+  margin-top: 4px;
+}
+
+.apeople-verified,
+.apeople-stars,
+.apeople-own-status,
+.apeople-experience-status {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.apeople-stars {
+  font-size: 20px;
+  letter-spacing: 2px;
+  margin: 8px 0;
+}
+
+.apeople-product-name {
+  font-weight: 800;
+  margin-top: 16px;
+}
+
+.apeople-review-text,
+.apeople-own-description,
+.apeople-admin-comment-text {
+  white-space: pre-wrap;
+  line-height: 1.55;
+  margin: 12px 0;
+}
+
+.apeople-experience-details,
+.apeople-admin-customer {
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.apeople-experience-details p {
+  margin: 5px 0;
+}
+
+.apeople-post-actions,
+.apeople-own-actions,
+.apeople-admin-actions,
+.apeople-own-statistics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.apeople-like-btn.liked {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+/* FOTOGRAFÍAS DE PUBLICACIONES */
+
+.apeople-post-photos,
+.apeople-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.apeople-post-photos.apeople-single-photo {
+  grid-template-columns: 1fr;
+}
+
+.apeople-feed-photo {
+  border: 0;
+  padding: 0;
+  background: var(--bg);
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.apeople-feed-photo img {
+  display: block;
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+}
+
+/* COMENTARIOS */
+
+.apeople-comments-panel {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+
+.apeople-comment {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.apeople-comment-form button {
+  margin-top: 8px;
+}
+
+/* EXPERIENCIAS DE COMPRA */
+
+.apeople-experience-card {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.apeople-experience-image,
+.apeople-own-image,
+.apeople-own-product-image {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  border-radius: 9px;
+  background: var(--bg);
+}
+
+.apeople-rate-btn {
+  grid-column: 1 / -1;
+}
+
+.apeople-product-reviews-btn,
+.apeople-order-review-btn {
+  width: 100%;
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+/* ADMINISTRACIÓN DE APEOPLE */
+
+.apeople-admin-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+#adminAPeopleView select,
+#apeopleSurveyForm select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+/* VENTANAS DE ENCUESTAS Y FOTOGRAFÍAS */
+
+.apeople-survey-modal,
+.apeople-gallery-modal,
+.apeople-photo-viewer {
+  width: min(94vw, 560px);
+  max-height: 88dvh;
+  overflow: auto;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--gold);
+  border-radius: 18px;
+  padding: 18px;
+}
+
+.apeople-survey-modal::backdrop,
+.apeople-gallery-modal::backdrop,
+.apeople-photo-viewer::backdrop {
+  background: rgba(0, 0, 0, .82);
+}
+
+.apeople-survey-header,
+.apeople-gallery-header,
+.apeople-viewer-header,
+.apeople-viewer-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.apeople-survey-header h2,
+.apeople-gallery-header h2 {
+  font-size: 20px;
+  margin: 0;
+}
+
+/* CALIFICACIÓN POR ESTRELLAS */
+
+.apeople-rating-selector {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+
+.apeople-rating-star {
+  background: transparent;
+  border: 0;
+  color: var(--gold);
+  font-size: 32px;
+  padding: 4px;
+  min-width: 36px;
+}
+
+#apeopleSurveyForm .apeople-anonymous-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#apeopleSurveyForm #apeopleAnonymous {
+  width: 20px;
+  min-height: 20px;
+  accent-color: var(--gold);
+}
+
+#apeopleSaveSurvey,
+#apeopleAddPhoto,
+#apeopleFinishGallery,
+#apeoplePublishExperience {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* GALERÍA DE FOTOGRAFÍAS */
+
+.apeople-photo-slot {
+  position: relative;
+  min-height: 110px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  color: var(--muted);
+}
+
+.apeople-gallery-image {
+  width: 100%;
+  height: 150px;
+  object-fit: contain;
+}
+
+.apeople-photo-remove {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+}
+
+/* VISOR DE FOTOGRAFÍAS */
+
+.apeople-viewer-image-area {
+  overflow: auto;
+  max-height: 60dvh;
+  min-height: 180px;
+  background: var(--bg);
+  margin: 12px 0;
+}
+
+.apeople-viewer-image-area img {
+  display: block;
+  width: 100%;
+  max-height: 55dvh;
+  object-fit: contain;
+  transform-origin: top left;
+}
+
+/* AJUSTES DE NAVEGACIÓN */
+
+#customerSection .customer-tabs {
+  gap: 4px;
+}
+
+#customerSection .customer-tab {
+  min-width: 0;
+  padding: 10px 3px;
+  font-size: 11px;
+}
+
+#customerSection .customer-tab svg {
+  display: block;
+  margin: auto auto 4px;
+}
+
+#adminAPeopleBtn,
+.more-card[data-admin-go="customers"] {
+  color: var(--text);
+  text-align: left;
+}
+
+/* ==================================================
+   FIN DE STYLES.CSS — AP ACCESORIOS
+================================================== */
 
