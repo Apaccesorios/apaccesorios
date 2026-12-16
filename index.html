@@ -1,14 +1,15 @@
+
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#090909">
   <meta name="description" content="AP ACCESORIOS">
 
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 
   <title>AP ACCESORIOS</title>
 
@@ -379,6 +380,7 @@
 
       </form>
 
+
       <button
         type="button"
         id="backToLoginBtn"
@@ -645,6 +647,7 @@
 
           </div>
 
+
           <p
             id="productMessage"
             class="message"
@@ -750,12 +753,12 @@
 
         <div class="more-grid">
 
-          <article class="more-card">
+          <button type="button" class="more-card" data-admin-go="customers">
             <span>♙</span>
             <b>Clientes</b>
             <small>Directorio e información de clientes</small>
-            <em>Próximamente</em>
-          </article>
+            <em>Ver módulo</em>
+          </button>
 
           <button
             type="button"
@@ -776,250 +779,250 @@
           </article>
 
           <article class="more-card">
-  <span>▥</span>
-  <b>Estadísticas</b>
-  <small>Indicadores y analítica comercial</small>
-  <em>Próximamente</em>
-</article>
+            <span>▥</span>
+            <b>Estadísticas</b>
+            <small>Indicadores y analítica comercial</small>
+            <em>Próximamente</em>
+          </article>
 
-<button
-  type="button"
-  class="more-card"
-  data-admin-go="apeople"
-  id="adminAPeopleBtn"
-  hidden
->
-  <span>
-    <svg
-      width="30"
-      height="30"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.7"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-      <circle cx="9" cy="7" r="4"/>
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-      <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-    </svg>
-  </span>
+          <button
+            type="button"
+            class="more-card"
+            data-admin-go="apeople"
+            id="adminAPeopleBtn"
+          >
+            <span>
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </span>
 
-  <b>APeople</b>
+            <b>APeople</b>
 
-  <small>
-    Comunidad, opiniones y moderación
-  </small>
+            <small>
+              Comunidad, opiniones y moderación
+            </small>
 
-  <em>Ver módulo</em>
+            <em>Ver módulo</em>
 
-</button>
+          </button>
 
         </div>
 
       </section>
 
-<!-- ======================================= -->
-<!-- APEOPLE ADMINISTRATIVO -->
-<!-- ======================================= -->
+      <!-- ======================================= -->
+      <!-- APEOPLE ADMINISTRATIVO -->
+      <!-- ======================================= -->
 
-<section
-  id="adminAPeopleView"
-  class="admin-view"
-  hidden
->
-
-  <div class="page-heading">
-
-    <div>
-
-      <p class="eyebrow">
-        GESTIÓN DE LA COMUNIDAD
-      </p>
-
-      <h1 class="apeople-brand">APeople</h1>
-
-      <p class="muted">
-        Administración y moderación de contenido.
-      </p>
-
-    </div>
-
-    <button
-      type="button"
-      class="secondary-btn"
-      data-admin-go="more"
-    >
-      Volver
-    </button>
-
-  </div>
-
-  <div class="apeople-admin-metrics">
-
-    <article class="metric">
-
-      <span>Publicaciones visibles</span>
-
-      <strong id="adminAPeoplePublishedCount">
-        0
-      </strong>
-
-    </article>
-
-    <article class="metric">
-
-      <span>Publicaciones ocultas</span>
-
-      <strong id="adminAPeopleHiddenCount">
-        0
-      </strong>
-
-    </article>
-
-    <article class="metric">
-
-      <span>Publicaciones rechazadas</span>
-
-      <strong id="adminAPeopleRejectedCount">
-        0
-      </strong>
-
-    </article>
-
-    <article class="metric">
-
-      <span>Comentarios registrados</span>
-
-      <strong id="adminAPeopleCommentsCount">
-        0
-      </strong>
-
-    </article>
-
-  </div>
-
-  <!-- NAVEGACIÓN ADMINISTRATIVA -->
-
-  <nav
-    class="apeople-navigation"
-    aria-label="Administración de APeople"
-  >
-
-    <button
-      type="button"
-      class="apeople-tab active"
-      data-admin-apeople-view="reviews"
-    >
-      Publicaciones
-    </button>
-
-    <button
-      type="button"
-      class="apeople-tab"
-      data-admin-apeople-view="comments"
-    >
-      Comentarios
-    </button>
-
-  </nav>
-
-  <!-- MODERACIÓN DE PUBLICACIONES -->
-
-  <section id="adminAPeopleReviewsView">
-
-    <div class="section-heading">
-
-      <h2>Publicaciones</h2>
-
-      <button
-        type="button"
-        class="secondary-btn"
-        id="adminAPeopleRefreshBtn"
+      <section
+        id="adminAPeopleView"
+        class="admin-view"
+        hidden
       >
-        Actualizar
-      </button>
 
-    </div>
+        <div class="page-heading">
 
-    <select
-      id="adminAPeopleReviewsFilter"
-      aria-label="Filtrar publicaciones"
-    >
+          <div>
 
-      <option value="">
-        Todas las publicaciones
-      </option>
+            <p class="eyebrow">
+              GESTIÓN DE LA COMUNIDAD
+            </p>
 
-      <option value="published">
-        Publicadas
-      </option>
+            <h1 class="apeople-brand">APeople</h1>
 
-      <option value="hidden">
-        Ocultas
-      </option>
+            <p class="muted">
+              Administración y moderación de contenido.
+            </p>
 
-      <option value="rejected">
-        Rechazadas
-      </option>
+          </div>
 
-    </select>
+          <button
+            type="button"
+            class="secondary-btn"
+            data-admin-go="more"
+          >
+            Volver
+          </button>
 
-    <p
-      id="adminAPeopleReviewsMessage"
-      class="message"
-      aria-live="polite"
-    ></p>
+        </div>
 
-    <div id="adminAPeopleReviewsList"></div>
+        <div class="apeople-admin-metrics">
 
-  </section>
+          <article class="metric">
 
-  <!-- MODERACIÓN DE COMENTARIOS -->
+            <span>Publicaciones visibles</span>
 
-  <section id="adminAPeopleCommentsView" hidden>
+            <strong id="adminAPeoplePublishedCount">
+              0
+            </strong>
 
-    <div class="section-heading">
-      <h2>Comentarios</h2>
-    </div>
+          </article>
 
-    <select
-      id="adminAPeopleCommentsFilter"
-      aria-label="Filtrar comentarios"
-    >
+          <article class="metric">
 
-      <option value="">
-        Todos los comentarios
-      </option>
+            <span>Publicaciones ocultas</span>
 
-      <option value="published">
-        Visibles
-      </option>
+            <strong id="adminAPeopleHiddenCount">
+              0
+            </strong>
 
-      <option value="hidden">
-        Ocultos
-      </option>
+          </article>
 
-      <option value="rejected">
-        Rechazados
-      </option>
+          <article class="metric">
 
-    </select>
+            <span>Publicaciones rechazadas</span>
 
-    <p
-      id="adminAPeopleCommentsMessage"
-      class="message"
-      aria-live="polite"
-    ></p>
+            <strong id="adminAPeopleRejectedCount">
+              0
+            </strong>
 
-    <div id="adminAPeopleCommentsList"></div>
+          </article>
 
-  </section>
+          <article class="metric">
 
-</section>
+            <span>Comentarios registrados</span>
+
+            <strong id="adminAPeopleCommentsCount">
+              0
+            </strong>
+
+          </article>
+
+        </div>
+
+        <!-- NAVEGACIÓN ADMINISTRATIVA -->
+
+        <nav
+          class="apeople-navigation"
+          aria-label="Administración de APeople"
+        >
+
+          <button
+            type="button"
+            class="apeople-tab active"
+            data-admin-apeople-view="reviews"
+          >
+            Publicaciones
+          </button>
+
+          <button
+            type="button"
+            class="apeople-tab"
+            data-admin-apeople-view="comments"
+          >
+            Comentarios
+          </button>
+
+        </nav>
+
+        <!-- MODERACIÓN DE PUBLICACIONES -->
+
+        <section id="adminAPeopleReviewsView">
+
+          <div class="section-heading">
+
+            <h2>Publicaciones</h2>
+
+            <button
+              type="button"
+              class="secondary-btn"
+              id="adminAPeopleRefreshBtn"
+            >
+              Actualizar
+            </button>
+
+          </div>
+
+          <select
+            id="adminAPeopleReviewsFilter"
+            aria-label="Filtrar publicaciones"
+          >
+
+            <option value="">
+              Todas las publicaciones
+            </option>
+
+            <option value="published">
+              Publicadas
+            </option>
+
+            <option value="hidden">
+              Ocultas
+            </option>
+
+
+            <option value="rejected">
+              Rechazadas
+            </option>
+
+          </select>
+
+          <p
+            id="adminAPeopleReviewsMessage"
+            class="message"
+            aria-live="polite"
+          ></p>
+
+          <div id="adminAPeopleReviewsList"></div>
+
+        </section>
+
+        <!-- MODERACIÓN DE COMENTARIOS -->
+
+        <section id="adminAPeopleCommentsView" hidden>
+
+          <div class="section-heading">
+            <h2>Comentarios</h2>
+          </div>
+
+          <select
+            id="adminAPeopleCommentsFilter"
+            aria-label="Filtrar comentarios"
+          >
+
+            <option value="">
+              Todos los comentarios
+            </option>
+
+            <option value="published">
+              Visibles
+            </option>
+
+            <option value="hidden">
+              Ocultos
+            </option>
+
+            <option value="rejected">
+              Rechazados
+            </option>
+
+          </select>
+
+          <p
+            id="adminAPeopleCommentsMessage"
+            class="message"
+            aria-live="polite"
+          ></p>
+
+          <div id="adminAPeopleCommentsList"></div>
+
+        </section>
+
+      </section>
 
       <!-- ======================================= -->
       <!-- CRÉDITOS ADMINISTRATIVOS -->
@@ -1147,14 +1150,6 @@
 
         <button
           type="button"
-          data-admin-view="customers"
-        >
-          <span>♙</span>
-          <small>Clientes</small>
-        </button>
-
-        <button
-          type="button"
           data-admin-view="more"
         >
           <span>⋯</span>
@@ -1197,6 +1192,7 @@
         </button>
 
       </section>
+
 
       <!-- ======================================= -->
       <!-- BARRA VISUAL DE CUPO -->
@@ -1266,64 +1262,41 @@
           Mis pedidos
         </button>
 
-       <button
-  type="button"
-  class="customer-tab"
-  data-customer-view="credits"
->
-  <span>♙</span>
-  Créditos
-</button>
+        <button
+          type="button"
+          class="customer-tab"
+          data-customer-view="credits"
+        >
+          <span>♙</span>
+          Créditos
+        </button>
 
-          <span class="apeople-nav-icon">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="9" cy="7" r="3"></circle>
-              <path d="M3 21v-3a6 6 0 0 1 12 0v3"></path>
-              <path d="M16 4a3 3 0 0 1 0 6"></path>
-              <path d="M18 14a5 5 0 0 1 3 5v2"></path>
-            </svg>
-          </span>
+        <button
+          type="button"
+          class="customer-tab"
+          data-customer-view="apeople"
+          id="customerAPeopleTab"
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
           APeople
         </button>
 
-
-<button
-  type="button"
-  class="customer-tab"
-  data-customer-view="apeople"
-  id="customerAPeopleTab"
-  hidden
->
-  <svg
-    width="22"
-    height="22"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.7"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-    <circle cx="9" cy="7" r="4"/>
-    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-  </svg>
-  APeople
-</button>
-
-</nav>
+      </nav>
 
       <!-- ======================================= -->
       <!-- CATÁLOGO DEL CLIENTE -->
@@ -1433,194 +1406,199 @@
 
       </section>
 
-<!-- ======================================= -->
-<!-- APEOPLE - COMUNIDAD DEL CLIENTE -->
-<!-- ======================================= -->
+      <!-- ======================================= -->
+      <!-- APEOPLE - COMUNIDAD DEL CLIENTE -->
+      <!-- ======================================= -->
 
-<section
-  id="customerAPeopleView"
-  class="customer-view"
-  hidden
->
-
-  <div class="apeople-header">
-
-    <p class="eyebrow">NUESTRA COMUNIDAD</p>
-
-    <h1 class="apeople-brand">APeople</h1>
-
-    <p class="muted">
-      Compra, comparte y conecta.
-    </p>
-
-  </div>
-
-  <!-- NAVEGACIÓN INTERNA -->
-
-  <nav
-    class="apeople-navigation"
-    aria-label="Menú de APeople"
-  >
-
-    <button
-      type="button"
-      class="apeople-tab active"
-      data-apeople-view="community"
-    >
-      Comunidad
-    </button>
-
-    <button
-      type="button"
-      class="apeople-tab"
-      data-apeople-view="experiences"
-    >
-      Mis experiencias
-      <span
-        id="apeoplePendingCount"
+      <section
+        id="customerAPeopleView"
+        class="customer-view"
         hidden
-      >0</span>
-    </button>
-
-    <button
-      type="button"
-      class="apeople-tab"
-      data-apeople-view="publications"
-    >
-      Mis publicaciones
-    </button>
-
-  </nav>
-
-  <!-- COMUNIDAD -->
-
-  <section id="apeopleCommunityView">
-
-    <div class="section-heading">
-
-      <h2>Comunidad</h2>
-
-      <button
-        type="button"
-        id="apeopleRefreshBtn"
-        class="secondary-btn"
       >
-        Actualizar
-      </button>
 
-    </div>
+        <div class="apeople-header">
 
-    <p
-      id="apeopleCommunityMessage"
-      class="message"
-      aria-live="polite"
-    ></p>
+          <p class="eyebrow">NUESTRA COMUNIDAD</p>
 
-    <div id="apeopleFeed">
+          <h1 class="apeople-brand">APeople</h1>
 
-      <p class="customer-empty">
-        Las experiencias de nuestros compradores
-        aparecerán aquí.
-      </p>
+          <p class="muted">
+            Compra, comparte y conecta.
+          </p>
 
-    </div>
+        </div>
 
-    <button
-      type="button"
-      id="apeopleLoadMoreBtn"
-      class="secondary-btn"
-      hidden
-    >
-      Ver más publicaciones
-    </button>
+        <!-- NAVEGACIÓN INTERNA -->
 
-  </section>
+        <nav
+          class="apeople-navigation"
+          aria-label="Menú de APeople"
+        >
 
-  <!-- MIS EXPERIENCIAS -->
+          <button
+            type="button"
+            class="apeople-tab active"
+            data-apeople-view="community"
+          >
+            Comunidad
+          </button>
 
-  <section id="apeopleExperiencesView" hidden>
+          <button
+            type="button"
+            class="apeople-tab"
+            data-apeople-view="experiences"
+          >
+            Mis experiencias
+            <span
+              id="apeoplePendingCount"
+              hidden
+            >0</span>
+          </button>
 
-    <div class="section-heading">
-      <h2>Mis experiencias</h2>
-    </div>
+          <button
+            type="button"
+            class="apeople-tab"
+            data-apeople-view="publications"
+          >
+            Mis publicaciones
+          </button>
 
-    <p class="muted">
-      Califica los productos que has recibido.
-    </p>
+        </nav>
 
-    <p
-      id="apeopleExperiencesMessage"
-      class="message"
-      aria-live="polite"
-    ></p>
+        <!-- COMUNIDAD -->
 
-    <div id="apeopleExperiencesList"></div>
+        <section id="apeopleCommunityView">
 
-  </section>
+          <div class="section-heading">
 
-  <!-- MIS PUBLICACIONES -->
+            <h2>Comunidad</h2>
 
-  <section id="apeoplePublicationsView" hidden>
+            <button
+              type="button"
+              id="apeopleRefreshBtn"
+              class="secondary-btn"
+            >
+              Actualizar
+            </button>
 
-    <div class="section-heading">
-      <h2>Mis publicaciones</h2>
-    </div>
+          </div>
 
-    <div class="apeople-filters">
 
-      <button
-        type="button"
-        class="apeople-filter active"
-        data-apeople-status=""
-      >
-        Todas
-      </button>
+          <p
+            id="apeopleCommunityMessage"
+            class="message"
+            aria-live="polite"
+          ></p>
 
-      <button
-        type="button"
-        class="apeople-filter"
-        data-apeople-status="draft"
-      >
-        Borradores
-      </button>
+          <div id="apeopleFeed">
 
-      <button
-        type="button"
-        class="apeople-filter"
-        data-apeople-status="published"
-      >
-        Publicadas
-      </button>
+            <p class="customer-empty">
+              Las experiencias de nuestros compradores
+              aparecerán aquí.
+            </p>
 
-      <button
-        type="button"
-        class="apeople-filter"
-        data-apeople-status="hidden"
-      >
-        Ocultas
-      </button>
+          </div>
 
-      <button
-        type="button"
-        class="apeople-filter"
-        data-apeople-status="rejected"
-      >
-        Rechazadas
-      </button>
+          <button
+            type="button"
+            id="apeopleLoadMoreBtn"
+            class="secondary-btn"
+            hidden
+          >
+            Ver más publicaciones
+          </button>
 
-    </div>
+        </section>
 
-    <p
-      id="apeoplePublicationsMessage"
-      class="message"
-      aria-live="polite"
-    ></p>
+        <!-- ===================================== -->
+        <!-- MIS EXPERIENCIAS -->
+        <!-- ===================================== -->
 
-    <div id="apeoplePublicationsList"></div>
+        <section id="apeopleExperiencesView" hidden>
 
-  </section>
+          <div class="section-heading">
+            <h2>Mis experiencias</h2>
+          </div>
 
-</section>
+          <p class="muted">
+            Califica los productos que has recibido.
+          </p>
+
+          <p
+            id="apeopleExperiencesMessage"
+            class="message"
+            aria-live="polite"
+          ></p>
+
+          <div id="apeopleExperiencesList"></div>
+
+        </section>
+
+        <!-- ===================================== -->
+        <!-- MIS PUBLICACIONES -->
+        <!-- ===================================== -->
+
+        <section id="apeoplePublicationsView" hidden>
+
+          <div class="section-heading">
+            <h2>Mis publicaciones</h2>
+          </div>
+
+          <div class="apeople-filters">
+
+            <button
+              type="button"
+              class="apeople-filter active"
+              data-apeople-status=""
+            >
+              Todas
+            </button>
+
+            <button
+              type="button"
+              class="apeople-filter"
+              data-apeople-status="draft"
+            >
+              Borradores
+            </button>
+
+            <button
+              type="button"
+              class="apeople-filter"
+              data-apeople-status="published"
+            >
+              Publicadas
+            </button>
+
+            <button
+              type="button"
+              class="apeople-filter"
+              data-apeople-status="hidden"
+            >
+              Ocultas
+            </button>
+
+            <button
+              type="button"
+              class="apeople-filter"
+              data-apeople-status="rejected"
+            >
+              Rechazadas
+            </button>
+
+          </div>
+
+          <p
+            id="apeoplePublicationsMessage"
+            class="message"
+            aria-live="polite"
+          ></p>
+
+          <div id="apeoplePublicationsList"></div>
+
+        </section>
+
+      </section>
 
       <!-- ======================================= -->
       <!-- CRÉDITOS DEL CLIENTE -->
@@ -1678,6 +1656,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+
 <!-- =========================================== -->
 <!-- DETECTOR TEMPORAL DE ERRORES -->
 <!-- =========================================== -->
@@ -1706,7 +1685,7 @@
 <!-- =========================================== -->
 
 <script
-  src="app.js?v=9"
+  src="app.js?v=10"
   onerror="alert('No se pudo cargar app.js')">
 </script>
 
@@ -1775,3 +1754,4 @@
 
 </body>
 </html>
+
