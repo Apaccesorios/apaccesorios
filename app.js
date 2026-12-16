@@ -1479,7 +1479,7 @@ if (elementoValor) {
     style: 'currency',
     currency: 'COP',
     maximumFractionDigits: 0
-  }).format(total);
+  }).format(disponible);
 }
     const porcentaje = total > 0
       ? Math.max(0, Math.min(100, (disponible / total) * 100))
