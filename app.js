@@ -1,3 +1,5 @@
+App 
+
 const SUPABASE_URL = 'https://edazffbsoslkwprogdiv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_5BYHRIsSwOUJ0mm_O6HLIw_qJPDg5r2';
 
