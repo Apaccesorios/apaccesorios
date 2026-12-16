@@ -433,12 +433,14 @@
             <em>Próximamente</em>
           </article>
 
-          <article class="more-card">
-            <span>▤</span>
-            <b>Créditos</b>
-            <small>Créditos y cuotas</small>
-            <em>Próximamente</em>
-          </article>
+         
+<button type="button" class="more-card" data-admin-go="credits">
+  <span>▤</span>
+  <b>Créditos</b>
+  <small>Solicitudes, cupos y cuotas</small>
+  <em>Ver módulo</em>
+</button>
+
 
           <article class="more-card">
             <span>$</span>
@@ -455,6 +457,32 @@
           </article>
         </div>
       </section>
+      
+      
+<!-- VISTA CRÉDITOS ADMINISTRATIVOS -->
+<section id="adminCreditsView" class="admin-view" hidden>
+
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">GESTIÓN FINANCIERA</p>
+      <h1>Créditos</h1>
+      <p class="muted">Solicitudes, aprobación de cupos y seguimiento.</p>
+    </div>
+  </div>
+
+  <div class="customer-detail-section">
+    <h3>Solicitudes de crédito</h3>
+    <p class="muted">
+      Revisa las solicitudes recibidas y verifica los documentos de cada cliente.
+    </p>
+
+    <div id="adminCreditApplications">
+      <p class="muted">Cargando solicitudes...</p>
+    </div>
+  </div>
+
+</section>
+
 
 
 <!-- VISTA CLIENTES ADMINISTRATIVOS -->
