@@ -2748,24 +2748,26 @@ function crearTarjetaPedido(order) {
 
   const phone = document.createElement('p');
   phone.textContent =
-    'Teléfono: ' + (customer?.phone || 'No registrado');
+    'Teléfono actual: ' + (customer?.phone || 'No registrado');
 
   const email = document.createElement('p');
   email.textContent =
-    'Correo: ' + (customer?.email || 'No registrado');
+    'Correo actual: ' + (customer?.email || 'No registrado');
 
   const address = document.createElement('p');
-
-  const addressParts = [
-    customer?.address,
-    customer?.barrio,
-    customer?.city
-  ].filter(Boolean);
-
-  address.textContent = 'Dirección: ' +
-    (addressParts.length
-      ? addressParts.join(', ')
-      : 'No registrada');
+  const snapshot = [order.shipping_address,order.shipping_barrio,order.shipping_city].filter(Boolean);
+  if (snapshot.length) {
+    address.textContent = 'Dirección al hacer el pedido: ' + snapshot.join(', ');
+  } else {
+    address.textContent = 'Este pedido no tiene una dirección histórica guardada. Confirma el destino con el cliente antes de despachar.';
+    const currentAddress = [customer?.address,customer?.barrio,customer?.city].filter(Boolean);
+    if (currentAddress.length) {
+      const current = document.createElement('small');
+      const lineBreak = document.createElement('br');
+      current.textContent = 'Dirección actual del perfil (referencia): ' + currentAddress.join(', ');
+      address.append(lineBreak,current);
+    }
+  }
 
   const productsTitle = document.createElement('strong');
   productsTitle.textContent = 'Productos del pedido';

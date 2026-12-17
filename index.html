@@ -67,6 +67,7 @@
   <link rel="stylesheet" href="admin-stats.css?v=1">
   <link rel="stylesheet" href="ap-support.css?v=3">
   <link rel="stylesheet" href="shipping-ui.css?v=2">
+  <link rel="stylesheet" href="ap-profile.css?v=1">
 </head>
 
 <body>
@@ -1321,12 +1322,43 @@
           </p>
         </div>
 
-        <button
-          id="customerLogoutBtn"
-          class="secondary-btn"
-        >
-          Cerrar sesión
-        </button>
+        <div class="ap-profile-buttons">
+          <button id="apProfileOpen" class="secondary-btn" type="button">Editar mi perfil</button>
+          <button id="customerLogoutBtn" class="secondary-btn" type="button">Cerrar sesión</button>
+        </div>
+
+        <dialog id="apProfileDialog" class="ap-profile-dialog" aria-labelledby="apProfileTitle">
+          <header class="ap-profile-head">
+            <h2 id="apProfileTitle">Editar mi perfil</h2>
+            <button class="secondary-btn ap-profile-close" id="apProfileClose" type="button" aria-label="Cerrar perfil">✕</button>
+          </header>
+          <p class="muted">El teléfono y la dirección guardados se usarán en nuevos pedidos. Los pedidos anteriores no cambian.</p>
+          <form id="apProfileContactForm">
+            <fieldset id="apProfileContact" disabled>
+              <label for="apProfilePhone">Teléfono</label>
+              <input type="tel" id="apProfilePhone" autocomplete="tel" maxlength="27" required>
+              <label for="apProfileAddress">Dirección</label>
+              <input id="apProfileAddress" autocomplete="street-address" maxlength="300" required>
+              <label for="apProfileBarrio">Barrio</label>
+              <input id="apProfileBarrio" maxlength="120" required>
+              <label for="apProfileCity">Ciudad</label>
+              <input id="apProfileCity" autocomplete="address-level2" maxlength="120" required>
+              <button id="apProfileSave" class="primary-btn" type="submit">Guardar datos</button>
+            </fieldset>
+            <p id="apProfileContactStatus" class="muted" role="status"></p>
+          </form>
+          <form class="ap-profile-email" id="apProfileEmailForm">
+            <h3>Correo de ingreso</h3>
+            <p id="apProfileCurrentEmail"></p>
+            <p class="muted">El correo de ingreso solo cambia cuando confirmas los enlaces que recibas.</p>
+            <fieldset id="apProfileEmail" disabled>
+              <label for="apProfileNewEmail">Correo nuevo</label>
+              <input type="email" id="apProfileNewEmail" autocomplete="email" maxlength="254" required>
+              <button id="apProfileEmailSend" class="secondary-btn" type="submit">Solicitar cambio de correo</button>
+            </fieldset>
+            <p id="apProfileEmailStatus" class="muted" role="status"></p>
+          </form>
+        </dialog>
 
       </section>
 
@@ -1850,7 +1882,7 @@
 <!-- =========================================== -->
 
 <script
-  src="app.js?v=14-recipient-1"
+  src="app.js?v=15-profile-recipient-1"
   onerror="alert('No se pudo cargar app.js')">
 </script>
 
@@ -1933,6 +1965,7 @@
 <script src="ap-push.js?v=5"></script>
 <script src="ap-support.js?v=3"></script>
 <script src="shipping-ui.js?v=2"></script>
+<script src="ap-profile.js?v=1"></script>
 </body>
 </html>
 

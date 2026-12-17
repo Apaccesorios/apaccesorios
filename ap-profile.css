@@ -1,0 +1,17 @@
+.ap-profile-buttons{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;justify-content:flex-end}
+.ap-profile-dialog{width:min(34rem,calc(100% - 1.5rem));max-width:100%;max-height:min(85dvh,44rem);overflow:auto;padding:1rem 1.15rem;border-radius:1rem;color:var(--text);background:var(--panel);border:1px solid var(--line)}
+.ap-profile-dialog:not([open]){display:none}
+.ap-profile-dialog::backdrop{background:#0009}
+.ap-profile-head{display:flex;align-items:start;justify-content:space-between;gap:.7rem}
+.ap-profile-head h2{font-size:1.35rem;margin:.3rem 0;color:var(--text)}
+.ap-profile-close{min-width:44px;min-height:44px}
+.ap-profile-dialog p{margin:.4rem 0 .65rem}
+.ap-profile-dialog form{display:block;margin-top:.6rem}
+.ap-profile-dialog fieldset{min-width:0;border:0;padding:0;margin:0}
+.ap-profile-dialog label{display:block;margin:.45rem 0 .18rem;font-weight:700}
+.ap-profile-dialog input{width:100%;min-width:0;font-size:1rem}
+.ap-profile-dialog [role=status]{min-height:1.3rem;overflow-wrap:anywhere}
+.ap-profile-dialog form button{margin-top:.55rem}
+.ap-profile-dialog .ap-profile-email{margin-top:1rem;padding-top:.9rem;border-top:1px solid var(--line)}
+.ap-profile-email h3{margin:.2rem 0 .45rem}
+@media(max-width:650px){.ap-profile-buttons{justify-content:flex-start}}
