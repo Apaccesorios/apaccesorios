@@ -104,6 +104,21 @@ with sync_playwright() as pw:
    expect(modal).to_have_count(0)
    assert page.evaluate("visualViewport.scale")==viewport_before
    assert frame.evaluate("e=>getComputedStyle(e).touchAction")!='none'
+   frame.click(position={'x':35,'y':24})
+   expect(modal).to_be_visible()
+   bounds=modal.bounding_box()
+   # An inside tap and a drag from inside to the backdrop must not dismiss.
+   area.tap()
+   expect(modal).to_be_visible()
+   page.mouse.move(bounds['x']+bounds['width']/2,bounds['y']+bounds['height']/2)
+   page.mouse.down()
+   page.mouse.move(1,2,steps=5)
+   page.mouse.up()
+   expect(modal).to_be_visible()
+   # The real touch event on the dark backdrop dismisses only the viewer.
+   page.touchscreen.tap(1,2)
+   expect(modal).to_have_count(0)
+   expect(card).to_be_visible()
   single=page.locator('.product-card').filter(has_text='Foto única').first
   single.locator('.ap-gallery-frame').first.click()
   expect(page.locator('.apeople-viewer-controls')).to_be_hidden()

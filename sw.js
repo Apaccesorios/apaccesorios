@@ -1,11 +1,11 @@
 
-const CACHE = 'ap-accesorios-v24-campana-admin';
+const CACHE = 'ap-accesorios-v25-encabezado-visor';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=14-pellizcar-foto-1',
-  './app.js?v=20-pellizcar-foto-1',
+  './styles.css?v=15-encabezado-nitido',
+  './app.js?v=21-cerrar-foto',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
   './ap-support.js?v=4-menu',

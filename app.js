@@ -10098,6 +10098,35 @@ function abrirVisorFotosAPeople(
 
   });
 
+  if (esProducto) {
+    const enFondo = e => {
+      if (e.target !== modal) return false;
+      const caja = modal.getBoundingClientRect();
+      return e.clientX < caja.left || e.clientX >= caja.right ||
+        e.clientY < caja.top || e.clientY >= caja.bottom;
+    };
+    let inicioEnFondo = null;
+    let toqueEnFondo = false;
+    modal.addEventListener('pointerdown', e => {
+      toqueEnFondo = false;
+      inicioEnFondo = e.isPrimary && e.button === 0 && enFondo(e)
+        ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+    });
+    modal.addEventListener('pointerup', e => {
+      toqueEnFondo = inicioEnFondo?.id === e.pointerId && enFondo(e) &&
+        Math.hypot(e.clientX - inicioEnFondo.x, e.clientY - inicioEnFondo.y) <= 10;
+      inicioEnFondo = null;
+    });
+    modal.addEventListener('pointercancel', () => {
+      inicioEnFondo = null;
+      toqueEnFondo = false;
+    });
+    modal.addEventListener('click', e => {
+      if (toqueEnFondo && enFondo(e)) modal.close();
+      toqueEnFondo = false;
+    });
+  }
+
   // ==================================================
   // NAVEGACIÓN MEDIANTE TECLADO
   // ==================================================

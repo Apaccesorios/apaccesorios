@@ -74,6 +74,27 @@ button {
   background: var(--bg);
 }
 
+/* On installed iOS web apps, WebKit can replace its top scroll blur with
+   the solid color of a full-width fixed header. Reserve its exact height. */
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    html { scroll-padding-top: calc(70px + env(safe-area-inset-top) + 8px); }
+    .app { padding-top: calc(70px + env(safe-area-inset-top)); }
+    .app > .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      height: calc(70px + env(safe-area-inset-top));
+      padding-top: calc(12px + env(safe-area-inset-top));
+      padding-left: max(20px, env(safe-area-inset-left), calc((100% - 960px) / 2));
+      padding-right: max(20px, env(safe-area-inset-right), calc((100% - 960px) / 2));
+      background-color: var(--bg);
+    }
+  }
+}
+
 .brand {
   display: flex;
   align-items: center;
