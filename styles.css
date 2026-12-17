@@ -634,6 +634,8 @@ body.light #productCategory { color-scheme: light; }
 }
 
 .customer-product {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -650,6 +652,9 @@ body.light #productCategory { color-scheme: light; }
 }
 
 .customer-product-info {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   padding: 11px;
 }
 
@@ -673,8 +678,9 @@ body.light #productCategory { color-scheme: light; }
   color: var(--muted);
 }
 
+/* Keep the price and buttons together at the bottom of each grid row. */
 .customer-product-price {
-  margin: 0;
+  margin: auto 0 0;
   font-size: 15px;
   font-weight: 800;
   color: var(--gold2);
