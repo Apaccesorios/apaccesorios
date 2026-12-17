@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v28-barra-mas-baja';
+const CACHE = 'ap-accesorios-v29-prestamos-piloto';
 
 const FILES = [
   './',
@@ -18,6 +18,8 @@ const FILES = [
   './ap-profile.css?v=1',
   './ap-notices.js?v=1',
   './ap-notices.css?v=1',
+  './ap-loan-pilot.css?v=1',
+  './ap-loan-pilot.js?v=1',
   './admin-stats.js?v=1',
   './admin-stats.css?v=1',
   './manifest.webmanifest',

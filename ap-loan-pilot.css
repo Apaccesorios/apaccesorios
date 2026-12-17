@@ -1,0 +1,21 @@
+#apLoanPilot {
+  color:var(--text);background:var(--panel);border:1px solid var(--line);
+  max-width:820px;width:min(96vw,820px);max-height:none;
+  height:min(92dvh,900px);padding:0;border-radius:18px;overflow:hidden;
+}
+#apLoanPilot::backdrop {background:rgba(0,0,0,.76)}
+#apLoanPilot .ap-loan-shell {height:100%;display:flex;flex-direction:column}
+#apLoanPilot header {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+#apLoanPilot h2,#apLoanPilot p {margin:0}
+#apLoanPilot header p {color:var(--muted);font-size:14px;margin-top:2px}
+#apLoanClose {min-height:44px;min-width:44px;font-size:22px}
+#apLoanPilot .ap-loan-tools {padding:9px 16px;border-bottom:1px solid var(--line)}
+#apLoanPilot .ap-loan-tools button {min-height:44px}
+#apLoanPilot .ap-loan-tools p {font-size:14px;margin-top:5px}
+#apLoanFrameSlot {flex:1;min-height:0}
+#apLoanFrameSlot iframe {display:block;width:100%;height:100%;border:0}
+#apLoanCustomerCard {margin:0 0 16px}
+@media(max-width:600px){
+  #apLoanPilot {width:100vw;margin:auto auto 0;height:min(93dvh,calc(100dvh - env(safe-area-inset-top)));border-radius:18px 18px 0 0}
+  #apLoanPilot .ap-loan-shell {padding-bottom:env(safe-area-inset-bottom)}
+}

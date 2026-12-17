@@ -11,6 +11,8 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=17-barra-mas-baja">
 
+  <link rel="stylesheet" href="ap-loan-pilot.css?v=1">
+
   <title>AP ACCESORIOS</title>
 
   <style>
@@ -823,6 +825,18 @@
             <b>Créditos</b>
             <small>Solicitudes, cupos y cuotas</small>
             <em>Ver módulo</em>
+          </button>
+
+          <button type="button" class="more-card" id="apLoanAdminEntry">
+            <span class="more-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>
+              </svg>
+            </span>
+            <b>Préstamos</b>
+            <small>Flujo de cliente y administrador</small>
+            <em>Piloto</em>
           </button>
 
           <button type="button" class="more-card" data-admin-go="payments">
@@ -1813,6 +1827,12 @@
 
         </div>
 
+        <section id="apLoanCustomerCard" class="customer-detail-section" hidden>
+          <h3>Préstamos · Piloto</h3>
+          <p class="muted">Prueba habilitada en este navegador. No genera un préstamo real.</p>
+          <button type="button" class="secondary-btn" id="apLoanCustomerEntry">Abrir Préstamos</button>
+        </section>
+
         <section id="customerPaymentPanel" class="customer-detail-section ap-pay-card" aria-label="Pagos de crédito" hidden></section>
 
         <div id="customerCreditsContent">
@@ -1976,6 +1996,20 @@
 <script src="shipping-ui.js?v=3"></script>
 <script src="ap-profile.js?v=1"></script>
 <script src="ap-notices.js?v=1"></script>
+<dialog id="apLoanPilot" aria-labelledby="apLoanPilotTitle">
+  <div class="ap-loan-shell">
+    <header>
+      <div><h2 id="apLoanPilotTitle">Préstamos</h2><p>Piloto sin dinero real</p></div>
+      <button type="button" class="secondary-btn" id="apLoanClose" aria-label="Cerrar Préstamos" autofocus>×</button>
+    </header>
+    <div class="ap-loan-tools" id="apLoanTools" hidden>
+      <button type="button" class="secondary-btn" id="apLoanEnable" aria-pressed="false">Mostrar prueba en Créditos de cliente</button>
+      <p class="muted" id="apLoanEnableStatus" role="status">Solo en esta pestaña. Luego puedes entrar con tu perfil de cliente.</p>
+    </div>
+    <div id="apLoanFrameSlot"></div>
+  </div>
+</dialog>
+<script src="ap-loan-pilot.js?v=1"></script>
 </body>
 </html>
 
