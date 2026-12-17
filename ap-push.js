@@ -94,7 +94,7 @@
         }
         canTest = out.data.canTest === true;
         buttons(enabled);
-        if (enabled) {say('Notificaciones activadas en este dispositivo.');return;}
+        if (enabled) {say('Permiso activado en este dispositivo.');return;}
         config=keyBytes(out.data.publicKey);
         on.disabled=false;
         say('Activa los avisos en este dispositivo.');
@@ -123,7 +123,7 @@
               openActions={key:k,section,enable:enableDevice};
               welcomeText.textContent=section.id==='adminSection'
                 ? 'Recibe avisos de pedidos, pagos por revisar y solicitudes de crédito.'
-                : 'Entérate cuando cambie el estado de tu pedido o haya novedades de tu cuenta.';
+                : 'Deja listo el permiso de este celular. Los avisos de pedidos para clientes todavía no están activos.';
               welcomeStatus.textContent=on.disabled ? status.textContent : '';
               welcomeOn.hidden=on.disabled;
               welcomeOn.disabled=on.disabled;
@@ -158,7 +158,7 @@
           ? await api.from('ap_push_devices').update(fields).eq('endpoint',sub.endpoint)
           : await api.from('ap_push_devices').insert({...fields,endpoint:sub.endpoint});
         if (saved.error) throw saved.error;
-        buttons(true); say('Notificaciones activadas en este dispositivo.');
+        buttons(true); say('Permiso activado en este dispositivo.');
         if (openActions) closeWelcome(true);
       } catch {
         if (sub) await sub.unsubscribe().catch(()=>{});
