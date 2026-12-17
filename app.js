@@ -6615,7 +6615,7 @@ async function cargarMuestraComentariosAPeople(publicaciones) {
   if (!ids.length) return muestras;
   try {
     const {data,error} = await supabaseClient.from('comunidad_comentarios')
-      .select('review_id, nombre_publico, comment_text, created_at')
+      .select('id, review_id, nombre_publico, comment_text, created_at')
       .in('review_id', ids).is('parent_comment_id', null).order('created_at', {ascending:false}).limit(60);
     if (error) return muestras;
     for (const comentario of data || []) {
@@ -6879,6 +6879,7 @@ function crearTarjetaAPeople(publicacion) {
     lista.setAttribute('aria-label','Comentarios recientes');
     for (const comentario of previas) {
       const linea = document.createElement('p');
+      linea.dataset.commentId = comentario.id;
       const nombre = document.createElement('strong');
       nombre.textContent = nombrePublicoAPeople(comentario.nombre_publico);
       const texto = String(comentario.comment_text || '');
@@ -6998,7 +6999,7 @@ function abrirComentariosAPeople(publicacion, tarjeta, boton) {
     panel.hidden = !panel.hidden;
     boton.setAttribute('aria-expanded', String(!panel.hidden));
     if (previa) previa.hidden = !panel.hidden;
-    if (!panel.hidden) void cargarComentariosAPeople(publicacion.id,panel);
+    if (!panel.hidden) void cargarComentariosAPeople(publicacion,panel,boton);
     return;
   }
 
@@ -7031,7 +7032,7 @@ function abrirComentariosAPeople(publicacion, tarjeta, boton) {
     event.preventDefault();
     void enviarComentarioAPeople(publicacion,panel,boton);
   });
-  void cargarComentariosAPeople(publicacion.id,panel);
+  void cargarComentariosAPeople(publicacion,panel,boton);
 }
 
 function seleccionarRespuestaAPeople(panel,comentario) {
@@ -7045,7 +7046,7 @@ function seleccionarRespuestaAPeople(panel,comentario) {
   campo.placeholder = comentario ? 'Escribe tu respuesta...' : 'Comparte tu opinión...';
 }
 
-function dibujarComentarioAPeople(comentario,panel,principal) {
+function dibujarComentarioAPeople(comentario,panel,principal,eliminar) {
   const tarjeta = document.createElement('article');
   tarjeta.className = 'apeople-comment' + (principal ? '' : ' apeople-comment-reply');
   const cabecera = document.createElement('div');
@@ -7066,6 +7067,8 @@ function dibujarComentarioAPeople(comentario,panel,principal) {
     tarjeta.append(insignia);
   }
   tarjeta.append(cuerpo);
+  const acciones = document.createElement('div');
+  acciones.className = 'apeople-own-actions';
   if (principal) {
     const responder = document.createElement('button');
     responder.type = 'button';
@@ -7077,18 +7080,69 @@ function dibujarComentarioAPeople(comentario,panel,principal) {
       seleccionarRespuestaAPeople(panel,comentario);
       panel.querySelector('.apeople-comment-input').focus();
     });
-    tarjeta.append(responder);
+    acciones.append(responder);
   }
+  if (comentario.es_mio === true) {
+    const borrar = document.createElement('button');
+    borrar.type = 'button';
+    borrar.className = 'apeople-reply-btn';
+    borrar.textContent = 'Eliminar';
+    borrar.setAttribute('aria-label',principal ? 'Eliminar mi comentario' : 'Eliminar mi respuesta');
+    borrar.addEventListener('click',()=>void eliminar(comentario,borrar));
+    acciones.append(borrar);
+  }
+  if (acciones.childElementCount) tarjeta.append(acciones);
   return tarjeta;
 }
 
-async function cargarComentariosAPeople(reviewId,panel) {
+async function eliminarComentarioAPeople(publicacion,panel,botonComentarios,comentario,control) {
+  if (control.disabled) return;
+  const contexto = comentario.parent_comment_id ? 'esta respuesta' : 'este comentario';
+  if (!window.confirm('¿Eliminar '+contexto+'? No podrás deshacerlo. Las demás respuestas se conservan.')) return;
+  control.disabled = true;
+  try {
+    const {data,error} = await supabaseClient.rpc('apeople_eliminar_comentario_propio',{p_comment_id:comentario.id});
+    if (error) throw error;
+    if (data !== true) {
+      notify('El comentario ya no está disponible para eliminar.');
+      if (panel.isConnected) await cargarComentariosAPeople(publicacion,panel,botonComentarios);
+      return;
+    }
+    if (!panel.isConnected) return;
+    if (panel.dataset.replyTo === comentario.id) seleccionarRespuestaAPeople(panel,null);
+    publicacion.total_comments = Math.max(0,(Number(publicacion.total_comments)||0)-1);
+    botonComentarios.textContent = 'Comentarios '+publicacion.total_comments;
+    publicacion.comentariosPrevios = (publicacion.comentariosPrevios || []).filter(c=>c.id!==comentario.id);
+    const previa = panel.parentElement?.querySelector('.apeople-interacciones-previas');
+    for (const linea of previa?.querySelectorAll('p[data-comment-id]') || []) {
+      if (linea.dataset.commentId === comentario.id) linea.remove();
+    }
+    if (previa && !previa.childElementCount) previa.remove();
+    const recuperarFoco = document.activeElement === control;
+    // Immediately remove the deleted body, even when the refresh fails.
+    control.closest('.apeople-comment')?.remove();
+    if (recuperarFoco) {
+      const titulo=panel.querySelector('.apeople-comments-heading');
+      titulo.tabIndex=-1; titulo.focus({preventScroll:true});
+    }
+    notify(comentario.parent_comment_id ? 'Respuesta eliminada.' : 'Comentario eliminado.');
+    await cargarComentariosAPeople(publicacion,panel,botonComentarios);
+  } catch {
+    notify('No se pudo eliminar. Inténtalo nuevamente.');
+  } finally {
+    control.disabled = false;
+  }
+}
+
+async function cargarComentariosAPeople(publicacion,panel,botonComentarios) {
+  const reviewId=publicacion.id;
+  const eliminar=(comentario,control)=>eliminarComentarioAPeople(publicacion,panel,botonComentarios,comentario,control);
   const lista = panel.querySelector('.apeople-comments-list');
   const mensaje = panel.querySelector('.apeople-comments-message');
   const consulta = String(Number(panel.dataset.commentsQuery || 0) + 1);
   panel.dataset.commentsQuery = consulta;
   mensaje.textContent = 'Consultando comentarios...';
-  const campos = 'id, nombre_publico, comment_text, created_at, parent_comment_id, autor_administrador';
+  const campos = 'id, nombre_publico, comment_text, created_at, parent_comment_id, autor_administrador, es_mio';
   try {
     const {data:principales,error} = await supabaseClient.from('comunidad_comentarios')
       .select(campos).eq('review_id',reviewId).is('parent_comment_id',null)
@@ -7109,13 +7163,13 @@ async function cargarComentariosAPeople(reviewId,panel) {
     if (!panel.isConnected || panel.dataset.commentsQuery !== consulta) return;
     const fragmento = document.createDocumentFragment();
     for (const comentario of principales || []) {
-      const raiz = dibujarComentarioAPeople(comentario,panel,true);
+      const raiz = dibujarComentarioAPeople(comentario,panel,true,eliminar);
       const respuestas = hilos.get(comentario.id);
       if (respuestas?.length) {
         const hilo = document.createElement('div');
         hilo.className = 'apeople-replies';
         hilo.setAttribute('aria-label','Respuestas a '+nombrePublicoAPeople(comentario.nombre_publico));
-        for (const respuesta of respuestas) hilo.append(dibujarComentarioAPeople(respuesta,panel,false));
+        for (const respuesta of respuestas) hilo.append(dibujarComentarioAPeople(respuesta,panel,false,eliminar));
         raiz.append(hilo);
       }
       fragmento.append(raiz);
@@ -7153,7 +7207,7 @@ async function enviarComentarioAPeople(publicacion,panel,botonComentarios) {
     publicacion.total_comments = (Number(publicacion.total_comments) || 0) + 1;
     botonComentarios.textContent = 'Comentarios '+publicacion.total_comments;
     notify(padre ? 'Respuesta publicada.' : 'Comentario publicado.');
-    await cargarComentariosAPeople(publicacion.id,panel);
+    await cargarComentariosAPeople(publicacion,panel,botonComentarios);
   } catch (error) {
     console.error('Error publicando comentario:',error);
     notify(error?.code === '22023'

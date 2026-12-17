@@ -1,11 +1,11 @@
 
-const CACHE = 'ap-accesorios-v15-profile-recipient-1';
+const CACHE = 'ap-accesorios-v16-apeople-comment-1';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=11-credit-payments-2',
-  './app.js?v=15-profile-recipient-1',
+  './app.js?v=16-apeople-comment-1',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
   './ap-support.js?v=3',
