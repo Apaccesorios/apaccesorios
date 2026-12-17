@@ -104,6 +104,7 @@ let comprobanteCompraSeleccionado = null;
 let frecuenciaSeleccionada = '';
 let checkoutAbierto = false;
 let checkoutShippingGeneration = 0;
+let checkoutPaymentRender = 0;
 
 // ==================================================
 // NAVEGACIÓN ADMINISTRATIVA
@@ -2555,7 +2556,7 @@ async function cargarPedidos() {
     if (error) throw error;
 
     adminOrders = data || [];
-    await cargarDestinatariosPedidos(adminOrders);
+    await Promise.all([cargarDestinatariosPedidos(adminOrders), window.apShipping?.loadDeliveryDetails(adminOrders)]);
     await cargarFotosHistoricasPedidosAdmin(adminOrders);
     mostrarPedidosAdmin();
 
@@ -2797,7 +2798,10 @@ function crearTarjetaPedido(order) {
   contact.className = 'order-delivery-details';
   const contactToggle = document.createElement('summary');
   contactToggle.textContent = 'Datos de entrega y contacto';
-  contact.append(contactToggle, address, phone, email);
+  contact.append(contactToggle);
+  if(order.entregaDireccion)window.apShipping?.renderDeliveryDetails(contact,order);
+  else contact.append(address,phone,email);
+  mostrarDestinatarioPedido(contact,order);
 
   card.append(
     title,
@@ -3110,7 +3114,7 @@ function crearTarjetaPedido(order) {
 // ACTUALIZACIÓN DE ESTADOS
 // ==================================================
 
-  mostrarDestinatarioPedido(card, order);
+
   void window.apShipping?.guideBox(card,order,true);
 
   const nextStates = siguientesEstadosPedido[order.status] || [];
@@ -3356,7 +3360,7 @@ async function cargarPedidosCliente() {
     if (error) throw error;
 
     customerOrders = data || [];
-    await cargarDestinatariosPedidos(customerOrders);
+    await Promise.all([cargarDestinatariosPedidos(customerOrders), window.apShipping?.loadDeliveryDetails(customerOrders)]);
 
     mostrarPedidosCliente();
 
@@ -4311,6 +4315,7 @@ card.append(
 );
 
 // ==================================================
+window.apShipping?.renderDeliveryDetails(card,order);
 mostrarDestinatarioPedido(card, order);
 void window.apShipping?.guideBox(card,order);
 
@@ -4479,16 +4484,52 @@ function prepararInterfazCarrito() {
         id="confirmOrderBtn"
         disabled
       >
-        Continuar al pago
+        Continuar con la entrega
       </button>
 
       <div id="checkoutArea" hidden>
 
         <h3>Finalizar compra</h3>
 
-        <p>Selecciona cómo deseas pagar tu pedido.</p>
-        <div id="apShippingCheckout" class="ap-shipping-box" hidden role="status"></div>
-
+        <div id="checkoutDeliveryStep">
+          <fieldset class="ap-delivery-fields">
+            <legend><strong>Datos de entrega</strong></legend>
+            <p class="muted">Escribe adónde enviamos este pedido. No cambiaremos los datos de tu perfil.</p>
+            <label for="checkoutDeliveryCity">Ciudad o municipio en Colombia</label>
+            <input id="checkoutDeliveryCity" autocomplete="off" maxlength="120" required placeholder="Ej.: Cartago, Valle del Cauca">
+            <label for="checkoutDeliveryAddress">Dirección de entrega</label>
+            <input id="checkoutDeliveryAddress" autocomplete="off" maxlength="300" required>
+            <label for="checkoutDeliveryBarrio">Barrio</label>
+            <input id="checkoutDeliveryBarrio" autocomplete="off" maxlength="120" required>
+            <label for="checkoutDeliveryPhone">Teléfono de contacto para la entrega</label>
+            <input id="checkoutDeliveryPhone" autocomplete="off" type="tel" maxlength="30" required>
+            <label for="checkoutDeliveryReference">Punto de referencia (opcional)</label>
+            <input id="checkoutDeliveryReference" autocomplete="off" maxlength="300">
+            <label for="checkoutDeliveryInstructions">Instrucciones de entrega (opcional)</label>
+            <textarea id="checkoutDeliveryInstructions" autocomplete="off" maxlength="300" rows="2"></textarea>
+          </fieldset>
+        <fieldset id="checkoutRecipient" class="ap-delivery-recipient">
+          <legend><strong>¿Quién recibirá el pedido?</strong></legend>
+          <label class="checkout-option">
+            <input type="radio" name="checkoutRecipientMode" value="anyone">
+            <span>Puede recibirlo cualquier persona en la dirección de entrega</span>
+          </label>
+          <label class="checkout-option">
+            <input type="radio" name="checkoutRecipientMode" value="named">
+            <span>Lo recibirá una persona específica</span>
+          </label>
+          <div id="checkoutRecipientNameArea" hidden>
+            <label for="checkoutRecipientName">Nombre de quien recibe</label>
+            <input type="text" id="checkoutRecipientName" autocomplete="off" maxlength="100">
+          </div>
+        </fieldset>
+          <button id="checkoutConfirmDelivery" type="button">Confirmar datos y continuar al pago</button>
+        </div>
+        <div id="checkoutPaymentStep" hidden>
+          <div id="apShippingCheckout" class="ap-shipping-box" role="status"></div>
+          <button id="checkoutEditDelivery" class="secondary-btn" type="button">Cambiar datos de entrega</button>
+          <p>Selecciona cómo deseas pagar tu pedido.</p>
+          <p id="checkoutCreditAvailability" class="muted" role="status" hidden></p>
         <div id="checkoutPaymentOptions">
 
           <label class="checkout-option">
@@ -4526,21 +4567,7 @@ function prepararInterfazCarrito() {
 
         <div id="checkoutMethodArea"></div>
 
-        <fieldset id="checkoutRecipient" style="margin:14px 0;padding:12px;border:1px solid var(--gold);border-radius:12px">
-          <legend><strong>¿Quién recibirá el pedido?</strong></legend>
-          <label class="checkout-option">
-            <input type="radio" name="checkoutRecipientMode" value="anyone">
-            <span>Puede recibirlo cualquier persona en la dirección de entrega</span>
-          </label>
-          <label class="checkout-option">
-            <input type="radio" name="checkoutRecipientMode" value="named">
-            <span>Lo recibirá una persona específica</span>
-          </label>
-          <div id="checkoutRecipientNameArea" hidden>
-            <label for="checkoutRecipientName">Nombre de quien recibe</label>
-            <input type="text" id="checkoutRecipientName" autocomplete="off" maxlength="100">
-          </div>
-        </fieldset>
+
 
         <div class="checkout-summary">
           <span>Resumen de tu compra</span>
@@ -4559,14 +4586,14 @@ function prepararInterfazCarrito() {
             Confirmar pedido
           </button>
 
+        </div>
+        </div>
           <button
             type="button"
             id="checkoutBackBtn"
           >
             Volver al carrito
           </button>
-
-        </div>
 
         <p
           id="checkoutMessage"
@@ -4875,7 +4902,7 @@ async function abrirCheckout() {
   if (carrito.size === 0 || enviandoPedido) return;
 
   checkoutAbierto = true;
-  const generation=++checkoutShippingGeneration;
+  checkoutShippingGeneration++;
 
   tipoPagoSeleccionado = 'contado';
 medioPagoSeleccionado = '';
@@ -4923,17 +4950,115 @@ frecuenciaSeleccionada = '';
       if(named)name?.focus();
     };
   }
-  const shipping=await window.apShipping?.checkout();
-  if(!checkoutAbierto||generation!==checkoutShippingGeneration)return;
-  const national=shipping?.shipping_scope==='national';
-  const credit=document.querySelector('input[name="checkoutPaymentType"][value="credito"]');
-  if(credit){const option=credit.closest('label');if(option)option.hidden=national;}
-  if(national && shipping.national_enabled)modalidadContadoSeleccionada='transferencia';
-  const canCheckout=!(shipping?.shipping_scope==='unknown'||(national&&!shipping.national_enabled));
-  paymentOptions.forEach(option=>{option.disabled=!canCheckout||(national&&option.value==='credito');});
-  if(checkoutSubmit)checkoutSubmit.disabled=!canCheckout;
-  if(canCheckout)await actualizarOpcionesCheckout();
-  else document.getElementById('checkoutMethodArea')?.replaceChildren();
+  resetCheckoutDeliveryInputs();
+  document.getElementById('checkoutConfirmDelivery').onclick=()=>void prepararPagoConDestino();
+  document.getElementById('checkoutEditDelivery').onclick=()=>editarEntregaCheckout();
+  editarEntregaCheckout();
+
+}
+
+function resetCheckoutDeliveryInputs(){
+  for(const suffix of ['City','Address','Barrio','Phone','Reference','Instructions']){
+    const field=document.getElementById('checkoutDelivery'+suffix);
+    if(field)field.value='';
+  }
+  for(const option of document.querySelectorAll('input[name="checkoutRecipientMode"]'))option.checked=false;
+  const name=document.getElementById('checkoutRecipientName');
+  if(name){name.value='';name.disabled=true;}
+  const nameArea=document.getElementById('checkoutRecipientNameArea');
+  if(nameArea)nameArea.hidden=true;
+}
+
+function editarEntregaCheckout(){
+  if(enviandoPedido)return;
+  checkoutShippingGeneration++;
+  window.apShipping?.reset();
+  document.getElementById('checkoutPaymentStep').hidden=true;
+  document.getElementById('checkoutDeliveryStep').hidden=false;
+  document.getElementById('checkoutConfirmDelivery').disabled=false;
+  document.querySelectorAll('#checkoutDeliveryStep fieldset').forEach(field=>{field.disabled=false;});
+  document.getElementById('checkoutSubmitBtn').disabled=true;
+  document.getElementById('checkoutCreditAvailability').hidden=true;
+  document.getElementById('checkoutMethodArea')?.replaceChildren();
+  document.getElementById('checkoutMessage').textContent='';
+  tipoPagoSeleccionado='contado';
+  modalidadContadoSeleccionada='';
+  medioPagoSeleccionado='';
+  comprobanteCompraSeleccionado=null;
+  frecuenciaSeleccionada='';
+  for(const option of document.querySelectorAll('input[name="checkoutPaymentType"]')){
+    option.disabled=true;
+    option.checked=option.value==='contado';
+  }
+}
+
+function leerDatosEntregaCheckout(){
+  const field=id=>(document.getElementById('checkoutDelivery'+id)?.value||'').trim();
+  const datos={city:field('City'),address:field('Address'),barrio:field('Barrio'),phone:field('Phone'),reference:field('Reference'),instructions:field('Instructions')};
+  if(datos.city.length<2||datos.city.length>120||datos.address.length<3||datos.address.length>300||
+     datos.barrio.length<2||datos.barrio.length>120||datos.reference.length>300||datos.instructions.length>300){
+    throw new Error('Completa la ciudad, la dirección y el barrio para este pedido.');
+  }
+  const digits=datos.phone.replace(/\D/g,'');
+  if(datos.phone.length>30||!/^[+0-9(). -]+$/.test(datos.phone)||digits.length<7||digits.length>15){
+    throw new Error('Escribe un teléfono de contacto válido para esta entrega.');
+  }
+  return datos;
+}
+
+async function prepararPagoConDestino(){
+  if(!checkoutAbierto||enviandoPedido)return;
+  const message=document.getElementById('checkoutMessage');
+  const next=document.getElementById('checkoutConfirmDelivery');
+  if(next.disabled)return;
+  let delivery,receiver;
+  try{delivery=leerDatosEntregaCheckout();receiver=leerDestinatarioCheckout();}
+  catch(error){message.textContent=error.message;return;}
+  const generation=++checkoutShippingGeneration;
+  next.disabled=true;
+  document.querySelectorAll('#checkoutDeliveryStep fieldset').forEach(field=>{field.disabled=true;});
+  message.textContent='Validando la ciudad de entrega…';
+  try{
+    if(!window.apShipping?.checkout) throw new Error('Vuelve a abrir la app para comprobar tu destino.');
+    const shipping=await window.apShipping.checkout(delivery,receiver);
+    if(!checkoutAbierto||generation!==checkoutShippingGeneration)return;
+    if(!shipping||shipping.shipping_scope==='unknown')throw new Error('No se pudo confirmar la ciudad de entrega. Revisa los datos e intenta de nuevo.');
+    const national=shipping.shipping_scope==='national';
+    let credit={eligible:false,reason:'unavailable'};
+    if(!national){
+      try{
+        const out=await supabaseClient.rpc('ap_checkout_credit_status');
+        if(!out.error&&out.data&&typeof out.data.eligible==='boolean')credit=out.data;
+      }catch{/* El pago de contado sigue disponible. */}
+    }
+    if(!checkoutAbierto||generation!==checkoutShippingGeneration)return;
+    const available=credit.available_balance!=null?Number(credit.available_balance):null;
+    const insufficient=Number.isFinite(available)&&available<calcularTotalCarrito();
+    const canCredit=credit.eligible&&!insufficient;
+    window.apShipping.approveCheckout(delivery,receiver,canCredit);
+    const canCheckout=!national||shipping.national_enabled===true;
+    if(national&&canCheckout)modalidadContadoSeleccionada='transferencia';
+    for(const option of document.querySelectorAll('input[name="checkoutPaymentType"]')){
+      option.disabled=!canCheckout||(option.value==='credito'&&(national||!canCredit));
+      if(option.value==='credito')option.closest('label').hidden=national;
+    }
+    const info=document.getElementById('checkoutCreditAvailability');
+    const reasons={
+      overdue:'No puedes comprar a crédito mientras tengas cuotas vencidas. Puedes pagar de contado o ponerte al día en Créditos.',
+      no_active_credit:'Para comprar a crédito necesitas una cuenta aprobada y activa.',
+      no_available_credit:'No tienes cupo disponible para comprar a crédito.',
+      unavailable:'No pudimos verificar el crédito. El pago de contado sigue disponible.'
+    };
+    info.hidden=national||canCredit;
+    info.textContent=insufficient&&credit.eligible?'El total supera tu cupo disponible. Puedes pagar de contado.':reasons[credit.reason]||reasons.unavailable;
+    document.getElementById('checkoutPaymentStep').hidden=false;
+    document.getElementById('checkoutDeliveryStep').hidden=true;
+    document.getElementById('checkoutSubmitBtn').disabled=!canCheckout;
+    message.textContent=canCheckout?'':'El envío nacional no está disponible para este pedido.';
+    if(canCheckout)await actualizarOpcionesCheckout();
+    document.getElementById('apShippingCheckout').scrollIntoView({block:'nearest'});
+  }catch(error){if(checkoutAbierto&&generation===checkoutShippingGeneration)message.textContent=error.message;}
+  finally{if(generation===checkoutShippingGeneration){next.disabled=false;document.querySelectorAll('#checkoutDeliveryStep fieldset').forEach(field=>{field.disabled=false;});}}
 }
 
 // ==================================================
@@ -4944,6 +5069,7 @@ function volverAlCarrito() {
   checkoutAbierto = false;
   checkoutShippingGeneration++;
   window.apShipping?.reset();
+  resetCheckoutDeliveryInputs();
 
   const cartItemsEl = document.getElementById('cartItems');
   const cartTotalEl = document.querySelector('.cart-total');
@@ -5049,6 +5175,9 @@ async function actualizarOpcionesCheckout() {
 
   if (!area) return;
 
+  const generation=checkoutShippingGeneration;
+  const turn=++checkoutPaymentRender;
+  const stillCurrent=()=>generation===checkoutShippingGeneration&&turn===checkoutPaymentRender&&checkoutAbierto;
   area.replaceChildren();
 
   if (message) message.textContent = '';
@@ -5171,6 +5300,7 @@ async function actualizarOpcionesCheckout() {
     try {
 
       await cargarMediosPagoClientes();
+      if(!stillCurrent())return;
 
       area.querySelectorAll('p').forEach(p => {
 
@@ -5307,6 +5437,7 @@ async function actualizarOpcionesCheckout() {
       medioPagoSeleccionado = '';
 
     } catch (error) {
+      if(!stillCurrent())return;
 
       area.replaceChildren();
 
@@ -5450,6 +5581,8 @@ function leerDestinatarioCheckout(){
 
 function validarCheckout() {
   const shipping=window.apShipping?.get();
+  if(!window.apShipping?.confirmed())throw new Error('Primero confirma los datos de entrega de este pedido.');
+  if(tipoPagoSeleccionado==='credito'&&window.apShipping?.confirmed()?.canCredit!==true)throw new Error('Esta compra no está habilitada a crédito.');
   if(shipping?.shipping_scope==='unknown')throw new Error('No se pudo confirmar la ciudad de entrega. Vuelve al carrito e intenta de nuevo.');
   if(shipping?.shipping_scope==='national'){
     if(!shipping.national_enabled)throw new Error('El envío nacional aún no está habilitado para tu destino.');
@@ -5593,7 +5726,7 @@ async function confirmarPedido() {
     // VALIDAR CHECKOUT
 
     validarCheckout();
-    const destinatario=leerDestinatarioCheckout();
+    const {delivery,receiver:destinatario}=window.apShipping.confirmed();
 
     // PREPARAR PRODUCTOS
 
@@ -5668,6 +5801,8 @@ async function confirmarPedido() {
       `Productos diferentes: ${productosParaEnviar.length}\n` +
       `Total estimado: ${money(totalEstimado)}\n\n` +
       `${detallePago}\n\n` +
+      `Entrega: ${delivery.address}, ${delivery.barrio}, ${delivery.city}.\n` +
+      `Teléfono de entrega: ${delivery.phone}.\n` +
       `Recibe: ${destinatario.name || 'Cualquier persona en la dirección de entrega'}.\n\n` +
       `El pedido será enviado al administrador para su gestión.`;
 
@@ -5740,7 +5875,7 @@ async function confirmarPedido() {
     message.textContent = 'Registrando tu pedido...';
 
     const { data, error } = await supabaseClient.rpc(
-      'confirmar_pedido_cliente_v4',
+      'confirmar_pedido_cliente_v5',
       {
         p_productos: productosParaEnviar,
 
@@ -5764,7 +5899,9 @@ async function confirmarPedido() {
 
         p_proof_path: proofPath,
         p_recipient_mode: destinatario.mode,
-        p_recipient_name: destinatario.name
+        p_recipient_name: destinatario.name,
+        p_delivery: delivery,
+        p_confirm_delivery: true
       }
     );
 
@@ -5781,6 +5918,8 @@ async function confirmarPedido() {
     // ==================================================
 
     carrito.clear();
+    window.apShipping?.reset();
+    resetCheckoutDeliveryInputs();
 
     checkoutAbierto = false;
     medioPagoSeleccionado = '';

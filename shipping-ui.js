@@ -3,25 +3,30 @@
   if (typeof supabaseClient === 'undefined') return;
   const api=supabaseClient;
   const mime={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
-  let context=null, generation=0;
+  let context=null, confirmed=null, generation=0;
   function el(tag, cls, text){
     const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n
   }
   function button(label, primary=false){
     const b=el('button',primary?'primary-btn':'secondary-btn',label);b.type='button';return b
   }
-  async function checkout(){
+  async function checkout(delivery,receiver){
     const node=document.querySelector('#apShippingCheckout');if(!node)return null;
-    const token=++generation;context=null;node.hidden=false;
+    const token=++generation;context=null;confirmed=null;node.hidden=false;
     node.textContent='Consultando el destino del pedido…';
     try{
-      const r=await api.rpc('ap_shipping_checkout_context');
+      const r=await api.rpc('ap_shipping_destination_context',{p_city:delivery.city});
       if(token!==generation)return null;
       if(r.error||!r.data?.shipping_scope)throw r.error||Error('destino no disponible');
       context=r.data;
       const city=context.shipping_city || 'Ciudad no registrada';
       node.replaceChildren(el('strong','',context.shipping_scope==='national'?'Envío nacional':'Domicilio en Cartago'),
-        el('p','', 'Destino: '+city));
+        el('p','', 'Destino: '+city),
+        el('p','','Dirección: '+delivery.address+' · Barrio: '+delivery.barrio),
+        el('p','','Teléfono: '+delivery.phone),
+        el('p','','Recibe: '+(receiver.name || 'Cualquier persona en la dirección de entrega')));
+      if(delivery.reference)node.append(el('p','', 'Punto de referencia: '+delivery.reference));
+      if(delivery.instructions)node.append(el('p','ap-delivery-note','Instrucciones: '+delivery.instructions));
       if(context.shipping_scope==='national'){
         node.append(el('p','muted',context.national_enabled
           ? 'Paga el producto por transferencia o consignación. Despachamos después de verificar el comprobante. El flete no está incluido: se lo pagas a la transportadora al recibir.'
@@ -37,14 +42,14 @@
     }
   }
   function reset(){
-    generation++;context=null;
+    generation++;context=null;confirmed=null;
     const node=document.querySelector('#apShippingCheckout');if(node){node.hidden=true;node.replaceChildren()}
   }
   async function guideBox(card,order,admin=false){
     if(order.shipping_scope!=='national'||!order.id)return;
     const section=el('section','ap-shipping-box ap-shipping-guide'); 
     section.append(el('strong','', 'Envío nacional · '+(order.shipping_city||'Colombia')));
-    if(admin&&(order.shipping_address||order.shipping_barrio)){
+    if(admin&&!order.entregaDireccion&&(order.shipping_address||order.shipping_barrio)){
       section.append(el('p','muted',[order.shipping_address,order.shipping_barrio].filter(Boolean).join(' · ')));
     }
     if(order.status==='cancelled'){card.append(section);return}
@@ -242,9 +247,37 @@
       d.showModal();
     });
   }
-  window.apShipping={checkout,reset,guideBox,confirmReceipt,get:()=>context};
-
-  for(const id of ['customerSection','adminSection']){
-    const section=document.getElementById(id);if(section)new MutationObserver(()=>{if(section.hidden&&id==='customerSection')reset()}).observe(section,{attributes:true,attributeFilter:['hidden']});
+  async function loadDeliveryDetails(orders){
+    const byId=new Map(orders.map(order=>[order.id,order]));
+    const ids=[...byId.keys()];
+    for(let start=0;start<ids.length;start+=100){
+      try{
+        const {data,error}=await api.rpc('ap_order_delivery_details',{p_sale_ids:ids.slice(start,start+100)});
+        if(error||!Array.isArray(data))continue;
+        for(const row of data){const order=byId.get(row.sale_id);if(order)order.entregaDireccion=row;}
+      }catch{/* The order remains visible if its address snapshot could not load. */}
+    }
   }
+  function renderDeliveryDetails(card,order){
+    const details=order.entregaDireccion;
+    if(!details||!details.shipping_address)return;
+    const box=el('section','ap-shipping-box ap-delivery-summary');
+    box.append(el('strong','','Entrega de este pedido'));
+    const lines=[['Ciudad',details.shipping_city],['Dirección',details.shipping_address],['Barrio',details.shipping_barrio],
+      ['Teléfono de entrega',details.delivery_phone],['Punto de referencia',details.delivery_reference],['Instrucciones',details.delivery_instructions]];
+    for(const [title,value] of lines){if(value)box.append(el('p','ap-delivery-note',title+': '+value));}
+    card.append(box);
+  }
+  function approveCheckout(delivery,receiver,canCredit){
+    confirmed={delivery:{...delivery},receiver:{...receiver},canCredit};
+  }
+  window.apShipping={checkout,reset,guideBox,confirmReceipt,loadDeliveryDetails,renderDeliveryDetails,approveCheckout,get:()=>context,confirmed:()=>confirmed};
+
+  const section=document.getElementById('customerSection');
+  if(section)new MutationObserver(()=>{
+    if(!section.hidden)return;
+    reset();
+    if(typeof volverAlCarrito==='function')volverAlCarrito();
+    if(typeof cerrarCarrito==='function')cerrarCarrito();
+  }).observe(section,{attributes:true,attributeFilter:['hidden']});
 })();

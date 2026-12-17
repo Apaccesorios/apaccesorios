@@ -21,3 +21,31 @@
 .ap-receipt-issue-fields textarea,.ap-receipt-issue-fields input{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:9px;width:100%;min-width:0;padding:9px;margin:0}
 .ap-receipt-issue-fields p,.ap-receipt-report p{margin:0}
 .ap-receipt-observation{white-space:pre-wrap;overflow-wrap:anywhere}
+
+#checkoutDeliveryStep .ap-delivery-fields,
+#checkoutDeliveryStep .ap-delivery-recipient {
+  margin: 12px 0;
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#checkoutDeliveryStep .ap-delivery-fields p { margin: 0 0 8px; }
+#checkoutDeliveryStep .ap-delivery-fields label,
+#checkoutDeliveryStep #checkoutRecipientNameArea label { display: block; margin-top: 8px; font-weight: 700; }
+#checkoutDeliveryStep .ap-delivery-fields input,
+#checkoutDeliveryStep .ap-delivery-fields textarea,
+#checkoutDeliveryStep #checkoutRecipientName {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+}
+#checkoutConfirmDelivery { margin: 6px 0; min-height: 44px; }
+#checkoutCreditAvailability { margin: 8px 0; }
+.ap-delivery-note { white-space: pre-wrap; }

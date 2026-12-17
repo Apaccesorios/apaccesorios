@@ -1,17 +1,17 @@
 
-const CACHE = 'ap-accesorios-v16-apeople-comment-1';
+const CACHE = 'ap-accesorios-v17-checkout-entrega-1';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=11-credit-payments-2',
-  './app.js?v=16-apeople-comment-1',
+  './app.js?v=17-checkout-entrega-1',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
   './ap-support.js?v=3',
   './ap-support.css?v=3',
-  './shipping-ui.js?v=2',
-  './shipping-ui.css?v=2',
+  './shipping-ui.js?v=3',
+  './shipping-ui.css?v=3',
   './ap-profile.js?v=1',
   './ap-profile.css?v=1',
   './admin-stats.js?v=1',
