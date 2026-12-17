@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v23-menu-centrado';
+const CACHE = 'ap-accesorios-v24-campana-admin';
 
 const FILES = [
   './',
@@ -16,6 +16,8 @@ const FILES = [
   './product-gallery.css?v=1',
   './ap-profile.js?v=1',
   './ap-profile.css?v=1',
+  './ap-notices.js?v=1',
+  './ap-notices.css?v=1',
   './admin-stats.js?v=1',
   './admin-stats.css?v=1',
   './manifest.webmanifest',

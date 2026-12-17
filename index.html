@@ -69,6 +69,7 @@
   <link rel="stylesheet" href="shipping-ui.css?v=3">
   <link rel="stylesheet" href="product-gallery.css?v=1">
   <link rel="stylesheet" href="ap-profile.css?v=1">
+  <link rel="stylesheet" href="ap-notices.css?v=1">
 </head>
 
 <body>
@@ -89,11 +90,13 @@
       </div>
     </div>
 
-    <button
-      class="icon-btn"
-      id="themeBtn"
-      aria-label="Cambiar tema"
-    >◐</button>
+    <div class="ap-header-actions">
+      <button type="button" class="icon-btn ap-notice-bell" id="apNoticeBell" aria-label="Notificaciones" aria-haspopup="dialog" hidden>
+        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
+        <span id="apNoticeCount" aria-hidden="true" hidden></span>
+      </button>
+      <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema">◐</button>
+    </div>
   </header>
 
   <main>
@@ -1954,12 +1957,25 @@
   </div>
 </dialog>
 
+<dialog id="apNoticeDialog" aria-labelledby="apNoticeTitle">
+  <div class="ap-notice-sheet">
+    <header><h2 id="apNoticeTitle">Notificaciones</h2><button type="button" class="icon-btn" data-apn-close aria-label="Cerrar notificaciones" autofocus>×</button></header>
+    <div class="ap-notice-tools">
+      <button type="button" class="secondary-btn" data-apn-refresh>Actualizar</button>
+      <button type="button" class="secondary-btn" data-apn-all>Marcar todas como leídas</button>
+    </div>
+    <p class="muted ap-notice-status" role="status"></p>
+    <ul class="ap-notice-list"></ul>
+  </div>
+</dialog>
+
 <script src="credit-payments.js?v=3"></script>
 <script src="admin-stats.js?v=1"></script>
 <script src="ap-push.js?v=5"></script>
 <script src="ap-support.js?v=4-menu"></script>
 <script src="shipping-ui.js?v=3"></script>
 <script src="ap-profile.js?v=1"></script>
+<script src="ap-notices.js?v=1"></script>
 </body>
 </html>
 
