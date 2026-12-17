@@ -9,7 +9,7 @@
 
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=10-admin-1">
+  <link rel="stylesheet" href="styles.css?v=10-notif-1">
 
   <title>AP ACCESORIOS</title>
 
@@ -414,6 +414,16 @@
           </button>
 
         </div>
+
+        <details class="metric ap-push" data-ap-push>
+          <summary>Notificaciones</summary>
+          <p class="muted" data-ap-push-status aria-live="polite">Configura los avisos en este dispositivo.</p>
+          <div class="ap-push-actions">
+            <button type="button" class="secondary-btn" data-ap-push-enable disabled>Activar notificaciones</button>
+            <button type="button" class="secondary-btn" data-ap-push-disable hidden>Desactivar en este dispositivo</button>
+            <button type="button" class="secondary-btn" data-ap-push-test hidden>Enviar aviso de prueba</button>
+          </div>
+        </details>
 
         <div class="metrics">
 
@@ -1262,6 +1272,16 @@
 
       </section>
 
+        <details class="metric ap-push" data-ap-push>
+          <summary>Notificaciones</summary>
+          <p class="muted" data-ap-push-status aria-live="polite">Configura los avisos en este dispositivo.</p>
+          <div class="ap-push-actions">
+            <button type="button" class="secondary-btn" data-ap-push-enable disabled>Activar notificaciones</button>
+            <button type="button" class="secondary-btn" data-ap-push-disable hidden>Desactivar en este dispositivo</button>
+            <button type="button" class="secondary-btn" data-ap-push-test hidden>Enviar aviso de prueba</button>
+          </div>
+        </details>
+
 
       <!-- ======================================= -->
       <!-- BARRA VISUAL DE CUPO -->
@@ -1766,7 +1786,7 @@
 <!-- =========================================== -->
 
 <script
-  src="app.js?v=10"
+  src="app.js?v=10-notif-1"
   onerror="alert('No se pudo cargar app.js')">
 </script>
 
@@ -1833,6 +1853,7 @@
 
 </script>
 
+<script src="ap-push.js?v=1"></script>
 </body>
 </html>
 

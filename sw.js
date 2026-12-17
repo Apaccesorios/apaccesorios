@@ -1,11 +1,12 @@
 
-const CACHE = 'ap-accesorios-v10';
+const CACHE = 'ap-accesorios-v10-notif-1';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=10',
-  './app.js?v=10',
+  './styles.css?v=10-notif-1',
+  './app.js?v=10-notif-1',
+  './ap-push.js?v=1',
   './manifest.webmanifest',
   './icon.svg'
 ];
@@ -104,4 +105,25 @@ self.addEventListener('fetch', event => {
       }
     })()
   );
+});
+
+// Payload and click destinations are intentionally limited to this app.
+self.addEventListener('push', event => {
+  let data;
+  try { data = event.data?.json(); } catch {}
+  const body = typeof data?.body === 'string' ? data.body.slice(0, 120) : 'Tienes una novedad en la app.';
+  const tag = typeof data?.tag === 'string' && /^[a-f0-9-]{36}$/i.test(data.tag) ? data.tag : undefined;
+  event.waitUntil(self.registration.showNotification('AP ACCESORIOS', {
+    body, tag, icon: new URL('./icon.svg', self.registration.scope).href
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const app = new URL('./', self.registration.scope);
+    const clients = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const existing = clients.find(client => client.url.startsWith(app.href));
+    return existing ? existing.focus() : self.clients.openWindow(app.href);
+  })());
 });

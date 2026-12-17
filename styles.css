@@ -2520,3 +2520,8 @@ textarea {
 #adminCreditsView .page-heading h1 {
   color: var(--gold);
 }
+
+.ap-push { margin: 12px 0; }
+.ap-push summary { color: var(--gold); font-weight: 700; cursor: pointer; }
+.ap-push p { margin-top: 10px; }
+.ap-push-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

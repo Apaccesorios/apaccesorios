@@ -1468,7 +1468,7 @@ async function dirigirSegunRol(user) {
     .single();
 
   if (profileError || !profile) {
-    await supabaseClient.auth.signOut();
+    await cerrarSesionConAvisos();
     showLogin(
       'No se encontró el perfil de esta cuenta. Contacta al administrador.'
     );
@@ -1487,7 +1487,7 @@ async function dirigirSegunRol(user) {
     return;
   }
 
-  await supabaseClient.auth.signOut();
+  await cerrarSesionConAvisos();
   showLogin('Esta cuenta no tiene un rol autorizado para ingresar.');
 }
 
@@ -1627,7 +1627,7 @@ if (resetPasswordForm) {
       if (error) throw error;
 
       resetPasswordForm.reset();
-      await supabaseClient.auth.signOut();
+      await cerrarSesionConAvisos();
       showLogin('¡Contraseña actualizada correctamente! Ya puedes iniciar sesión.');
 
     } catch (error) {
@@ -1648,7 +1648,7 @@ if (resetPasswordForm) {
 // ==================================================
 
 async function cerrarSesion() {
-  const { error } = await supabaseClient.auth.signOut();
+  const { error } = await cerrarSesionConAvisos();
 
   if (error) {
     notify('No se pudo cerrar la sesión.');
@@ -10574,3 +10574,9 @@ if ('serviceWorker' in navigator) {
     
 
 
+
+
+async function cerrarSesionConAvisos() {
+  try { await window.apPushBeforeSignOut?.(); } catch {}
+  return supabaseClient.auth.signOut();
+}
