@@ -72,7 +72,13 @@ Deno.serve(async request => {
   if (!url || !key) return reply({},503);
   try {
     const db=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
-    if (secretMatches(request.headers.get('x-ap-push-tick')??'')) {
+    const tick=request.headers.get('x-ap-push-tick')??'';
+    let tickAllowed=secretMatches(tick);
+    if (!tickAllowed && /^[a-f0-9]{64}$/.test(tick)) {
+      const check=await db.rpc('ap_push_verify_dispatch',{token:tick});
+      tickAllowed=!check.error && check.data===true;
+    }
+    if (tickAllowed) {
       const vapid=await getKeys(db);
       if (!vapid) return reply({},503);
       const out=await db.rpc('ap_push_claim');
@@ -97,7 +103,7 @@ Deno.serve(async request => {
       const config=await db.rpc('ap_push_config_state',{target_user:data.user.id});
       if (config.error) return reply({},500);
       const canTest=config.data?.tester===true;
-      if (!canTest && !config.data?.business_enabled) return reply({available:false});
+      if (!canTest && !config.data?.business_enabled && !config.data?.enrollment_enabled) return reply({available:false});
       const vapid=await getKeys(db,canTest);
       return vapid ? reply({publicKey:vapid.publicKey,canTest}) : reply({},503);
     }

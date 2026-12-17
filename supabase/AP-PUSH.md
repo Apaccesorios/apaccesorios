@@ -27,3 +27,9 @@
 - `node --check ap-push.js`, `node --check sw.js`, `node --check app.js`, `node tests/service-worker.test.mjs`.
 - Instalar para las pruebas aisladas `@electric-sql/pglite@0.3.15` y `web-push@3.6.7` con npm en un directorio temporal. Usar `AP_TEST_DEPS=/ruta/pruebas node tests/notificaciones.test.mjs`.
 - El esquema de pruebas con PGlite usa solo cuentas de ejemplo. No solicita permisos en teléfonos, no toca la base real ni envía avisos externos.
+
+## Avisos en tiempo real para el dueño y primer ingreso
+
+- `sql/ap-push-owner.sql` agrega el canal de avisos del dueño, apagado hasta elegir un único administrador verificado. El despliegue del canal no activa los avisos a clientes ni vuelve a enviar compras anteriores. Los eventos despiertan al servidor al confirmar la transacción; si un intento falla, la cola puede reintentarlo. El banner depende también del permiso y el modo de concentración del teléfono.
+- `sql/ap-push-enrollment.sql` agrega un interruptor independiente para permitir la suscripción voluntaria al entrar por primera vez. Instalarlo no enciende la suscripción ni los avisos comerciales. Publicar el flujo del cliente y encender ese interruptor requieren aprobación separada.
+- El diálogo de primer ingreso no abre permisos por sí solo ni impide comprar. Si el usuario no concede permiso, puede seguir y volver a activar los avisos desde su panel más adelante.

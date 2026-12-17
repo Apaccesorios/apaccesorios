@@ -93,6 +93,40 @@ assert.equal(business.filter(j=>j.endpoint===ep('other')).length,0);
 assert.equal(business.filter(j=>j.message.includes('despachado')).length,1);
 await db.exec('reset role');
 
+// Owner-only mode runs in a separate fixture extension; no outbound requests.
+await db.exec(`
+create schema extensions; create schema net; create schema cron;
+create view vault.secrets as select id,name from vault.decrypted_secrets;
+create table net.fixture_requests(url text,body jsonb,headers jsonb);
+create function net.http_post(url text,body jsonb default '{}'::jsonb,
+  params jsonb default '{}'::jsonb,headers jsonb default '{}'::jsonb,
+  timeout_milliseconds integer default 2000) returns bigint language sql as $$
+  insert into net.fixture_requests values ($1,$2,$4) returning 1::bigint
+$$;
+create function cron.schedule(job text,schedule text,command text) returns bigint language sql as $$select 1::bigint$$;
+`);
+const ownerSql=(await readFile(new URL('../supabase/sql/ap-push-owner.sql',import.meta.url),'utf8')).replace(/^create extension .*;$/mg,'');
+await db.exec(ownerSql);
+await db.query("update ap_push_private.settings set business_enabled=false,owner_enabled=true,owner_recipient=$1,dispatch_url='https://test.invalid/push'",[ids.admin]);
+await db.query("update profiles set role='admin' where id=$1",[ids.other]);
+const ownerSale='00000000-0000-4000-8000-000000000008';
+await db.query("insert into sales values ($1,$2,'pending')",[ownerSale,cid]);
+await db.query("update sales set status='cancelled' where id=$1",[ownerSale]);
+assert.equal(Number(await scalar('select count(*) from net.fixture_requests')),2);
+const tick=await scalar("select headers->>'x-ap-push-tick' from net.fixture_requests limit 1");
+await db.exec('set role service_role');
+assert.equal(await scalar('select ap_push_verify_dispatch($1)',[tick]),true);
+assert.equal(await scalar('select ap_push_verify_dispatch($1)',[tick.replace(/^./,tick.startsWith('0')?'1':'0')]),false);
+const ownerJobs=(await db.query('select * from ap_push_claim()')).rows;
+assert.equal(ownerJobs.length,2);
+assert(ownerJobs.every(j=>j.endpoint===ep('admin')));
+assert(ownerJobs.some(j=>j.message.includes('canceló')));
+await db.exec('reset role');
+await db.exec('set role authenticated');
+await assert.rejects(db.query('select ap_push_verify_dispatch($1)',[tick]));
+await db.exec('reset role');
+console.log('OK: compra y cancelación despiertan el envío solo al dueño; cliente y otro administrador excluidos.');
+
 for(const provider of [ep('admin'),'https://updates.push.services.mozilla.com/wpush/v2/x','https://web.push.apple.com/Q']) assert(pushEndpoint(provider));
 for(const bad of ['http://fcm.googleapis.com/a','https://localhost/a','https://fcm.googleapis.com.ejemplo.org/a','https://fcm.googleapis.com:4000/a','https://fcm.googleapis.com@evil.test/a','https://web.push.apple.com./Q','https://169.254.169.254/a']) assert(!pushEndpoint(bad));
 assert.equal(resultForError({statusCode:410}),'gone');

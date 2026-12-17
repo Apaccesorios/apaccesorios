@@ -2525,3 +2525,11 @@ textarea {
 .ap-push summary { color: var(--gold); font-weight: 700; cursor: pointer; }
 .ap-push p { margin-top: 10px; }
 .ap-push-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+.ap-push-welcome { box-sizing: border-box; width: min(92vw, 420px); max-height: 90dvh; padding: 22px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); }
+.ap-push-welcome:not([open]) { display: none; }
+.ap-push-welcome::backdrop { background: rgba(0, 0, 0, .7); }
+.ap-push-welcome h2 { margin: 0 0 10px; }
+.ap-push-welcome .ap-push-actions { margin-top: 16px; }
+.ap-push-welcome .ap-push-actions button { min-height: 44px; }

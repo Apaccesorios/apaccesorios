@@ -10,6 +10,23 @@
   const keyBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4-s.length%4)%4)), c=>c.charCodeAt(0));
   const api = typeof supabaseClient === 'undefined' ? null : supabaseClient;
   if (!api) return;
+  const welcome=document.querySelector('#apPushWelcome');
+  const welcomeOn=welcome?.querySelector('[data-ap-welcome-enable]');
+  const welcomeSkip=welcome?.querySelector('[data-ap-welcome-skip]');
+  const welcomeText=welcome?.querySelector('#apPushWelcomeText');
+  const welcomeStatus=welcome?.querySelector('[data-ap-welcome-status]');
+  let openActions=null;
+  const seenOnce=new Set();
+  const seen=(key)=>{try{return seenOnce.has(key)||localStorage.getItem(key)==='1';}catch{return seenOnce.has(key);}};
+  function record(key) {seenOnce.add(key);try{localStorage.setItem(key,'1');}catch{}}
+  function closeWelcome(remember) {
+    if (remember && openActions) record(openActions.key);
+    openActions=null;
+    if (welcome?.open) welcome.close();
+  }
+  welcomeSkip?.addEventListener('click',()=>closeWelcome(true));
+  welcome?.addEventListener('cancel',event=>{event.preventDefault();closeWelcome(true);});
+  welcomeOn?.addEventListener('click',()=>{if (openActions?.enable) void openActions.enable();});
 
   async function session() { return (await api.auth.getSession()).data?.session; }
   async function activeRegistration() {
@@ -47,7 +64,7 @@
     let config, reg, canTest = false;
     const say = (text) => {status.textContent=text;};
     const buttons = enabled => {on.hidden=enabled; off.hidden=!enabled;test.hidden=!enabled||!canTest;};
-    async function prepare() {
+    async function prepare(prefetched) {
       on.disabled=true; off.disabled=false; test.hidden=true;
       if (isIOS() && !installed()) {
         say('En iPhone: abre Compartir → Agregar a inicio. Luego abre AP ACCESORIOS desde su icono.');
@@ -70,7 +87,7 @@
         }
         const enabled=!!sub && marker?.uid===auth.user.id && marker.endpoint===sub.endpoint;
         buttons(enabled);
-        const out=await api.functions.invoke('ap-push',{body:{mode:'config'}});
+        const out=prefetched || await api.functions.invoke('ap-push',{body:{mode:'config'}});
         if (out.error || !out.data?.publicKey) {
           say(enabled ? 'Puedes desactivar los avisos de este dispositivo.' : 'Los avisos aún no están disponibles.');
           return;
@@ -86,7 +103,7 @@
     const section = panel.closest('#adminSection, #customerSection');
     let checking = false;
     async function loadAccess() {
-      if (!section || section.hidden) { panel.hidden=true; panel.open=false; return; }
+      if (!section || section.hidden) { panel.hidden=true; panel.open=false; if(openActions?.section===section) closeWelcome(false); return; }
       if (checking) return;
       checking=true;
       try {
@@ -96,6 +113,24 @@
         const current=(await session())?.user;
         if (!section.hidden && current?.id===user.id) {
           panel.hidden=!!out.error||!out.data?.publicKey;
+          if (!panel.hidden && welcome?.showModal && !welcome.open) {
+            const k='ap-push-welcome-v1:'+user.id+':'+(isIOS() && !installed()?'safari':'app');
+            if (!seen(k)) {
+              await prepare(out);
+              const now=(await session())?.user;
+              if (section.hidden || now?.id!==user.id || welcome.open) return;
+              if (!off.hidden) {record(k);return;}
+              openActions={key:k,section,enable:enableDevice};
+              welcomeText.textContent=section.id==='adminSection'
+                ? 'Recibe avisos de pedidos, pagos por revisar y solicitudes de crédito.'
+                : 'Entérate cuando cambie el estado de tu pedido o haya novedades de tu cuenta.';
+              welcomeStatus.textContent=on.disabled ? status.textContent : '';
+              welcomeOn.hidden=on.disabled;
+              welcomeOn.disabled=on.disabled;
+              welcomeSkip.textContent=on.disabled?'Continuar':'Ahora no';
+              welcome.showModal();
+            }
+          }
         }
       } catch { panel.hidden=true; }
       finally {checking=false;}
@@ -105,9 +140,10 @@
       void loadAccess();
     }
     panel.addEventListener('toggle',()=>{if(panel.open) void prepare();});
-    on.addEventListener('click',async()=>{
+    async function enableDevice(){
       if (!reg || !config) return;
       on.disabled=true;
+      if (openActions && welcomeOn) welcomeOn.disabled=true;
       let sub;
       try {
         sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:config});
@@ -123,14 +159,21 @@
           : await api.from('ap_push_devices').insert({...fields,endpoint:sub.endpoint});
         if (saved.error) throw saved.error;
         buttons(true); say('Notificaciones activadas en este dispositivo.');
+        if (openActions) closeWelcome(true);
       } catch {
         if (sub) await sub.unsubscribe().catch(()=>{});
         localStorage.removeItem(deviceMarker);
         if (Notification.permission==='denied') say('No diste permiso. Puedes cambiarlo desde los ajustes.');
         else say('No se pudieron activar los avisos. Intenta de nuevo.');
-        on.disabled=false;
+        on.disabled=Notification.permission==='denied';
+        if (openActions && welcomeOn) {
+          welcomeStatus.textContent=status.textContent;
+          welcomeOn.disabled=on.disabled;
+          welcomeOn.hidden=on.disabled;
+        }
       }
-    });
+    }
+    on.addEventListener('click',()=>void enableDevice());
     off.addEventListener('click',async()=>{
       off.disabled=true;
       try {await unsubscribe(); buttons(false); await prepare(); say('Notificaciones desactivadas en este dispositivo.');}

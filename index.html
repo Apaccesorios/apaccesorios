@@ -9,7 +9,7 @@
 
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=10-notif-pilot-2">
+  <link rel="stylesheet" href="styles.css?v=10-notif-enroll-3">
 
   <title>AP ACCESORIOS</title>
 
@@ -1853,7 +1853,18 @@
 
 </script>
 
-<script src="ap-push.js?v=2"></script>
+<dialog class="ap-push-welcome" id="apPushWelcome" aria-labelledby="apPushWelcomeTitle" aria-describedby="apPushWelcomeText">
+  <p class="eyebrow">AP ACCESORIOS</p>
+  <h2 id="apPushWelcomeTitle">Activa tus avisos</h2>
+  <p id="apPushWelcomeText"></p>
+  <p class="muted" data-ap-welcome-status aria-live="polite"></p>
+  <div class="ap-push-actions">
+    <button type="button" class="primary-btn" data-ap-welcome-enable>Activar notificaciones</button>
+    <button type="button" class="secondary-btn" data-ap-welcome-skip>Ahora no</button>
+  </div>
+</dialog>
+
+<script src="ap-push.js?v=3"></script>
 </body>
 </html>
 
