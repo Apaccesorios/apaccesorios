@@ -2555,6 +2555,7 @@ async function cargarPedidos() {
     if (error) throw error;
 
     adminOrders = data || [];
+    await cargarDestinatariosPedidos(adminOrders);
     await cargarFotosHistoricasPedidosAdmin(adminOrders);
     mostrarPedidosAdmin();
 
@@ -3107,6 +3108,7 @@ function crearTarjetaPedido(order) {
 // ACTUALIZACIÓN DE ESTADOS
 // ==================================================
 
+  mostrarDestinatarioPedido(card, order);
   void window.apShipping?.guideBox(card,order,true);
 
   const nextStates = siguientesEstadosPedido[order.status] || [];
@@ -3352,6 +3354,7 @@ async function cargarPedidosCliente() {
     if (error) throw error;
 
     customerOrders = data || [];
+    await cargarDestinatariosPedidos(customerOrders);
 
     mostrarPedidosCliente();
 
@@ -4306,6 +4309,7 @@ card.append(
 );
 
 // ==================================================
+mostrarDestinatarioPedido(card, order);
 void window.apShipping?.guideBox(card,order);
 
 // CONFIRMAR RECEPCIÓN DEL PEDIDO
@@ -4519,6 +4523,22 @@ function prepararInterfazCarrito() {
         </div>
 
         <div id="checkoutMethodArea"></div>
+
+        <fieldset id="checkoutRecipient" style="margin:14px 0;padding:12px;border:1px solid var(--gold);border-radius:12px">
+          <legend><strong>¿Quién recibirá el pedido?</strong></legend>
+          <label class="checkout-option">
+            <input type="radio" name="checkoutRecipientMode" value="anyone">
+            <span>Puede recibirlo cualquier persona en la dirección de entrega</span>
+          </label>
+          <label class="checkout-option">
+            <input type="radio" name="checkoutRecipientMode" value="named">
+            <span>Lo recibirá una persona específica</span>
+          </label>
+          <div id="checkoutRecipientNameArea" hidden>
+            <label for="checkoutRecipientName">Nombre de quien recibe</label>
+            <input type="text" id="checkoutRecipientName" autocomplete="off" maxlength="100">
+          </div>
+        </fieldset>
 
         <div class="checkout-summary">
           <span>Resumen de tu compra</span>
@@ -4886,6 +4906,21 @@ frecuenciaSeleccionada = '';
   document.getElementById('checkoutMethodArea')?.replaceChildren();
   const paymentOptions=document.querySelectorAll('input[name="checkoutPaymentType"]');
   paymentOptions.forEach(option=>{option.disabled=true;});
+  const recipient = document.getElementById('checkoutRecipient');
+  if (recipient) {
+    recipient.querySelectorAll('input[type="radio"]').forEach(input => { input.checked=false; });
+    const name=document.getElementById('checkoutRecipientName');
+    const nameArea=document.getElementById('checkoutRecipientNameArea');
+    if(name){name.value='';name.disabled=true;}
+    if(nameArea)nameArea.hidden=true;
+    recipient.onchange=(event)=>{
+      if(event.target.name!=='checkoutRecipientMode')return;
+      const named=event.target.value==='named';
+      if(name)name.disabled=!named;
+      if(nameArea)nameArea.hidden=!named;
+      if(named)name?.focus();
+    };
+  }
   const shipping=await window.apShipping?.checkout();
   if(!checkoutAbierto||generation!==checkoutShippingGeneration)return;
   const national=shipping?.shipping_scope==='national';
@@ -5375,6 +5410,42 @@ async function actualizarOpcionesCheckout() {
 // VALIDAR DATOS DEL CHECKOUT
 // ==================================================
 
+async function cargarDestinatariosPedidos(orders) {
+  const orderMap = new Map(orders.map(order => [order.id, order]));
+  const ids = [...orderMap.keys()];
+  for (let offset=0; offset<ids.length; offset+=100) {
+    try {
+      const {data, error}=await supabaseClient.rpc('ap_order_recipients', {p_sale_ids:ids.slice(offset,offset+100)});
+      if(error)continue;
+      for(const row of data||[]){
+        const order=orderMap.get(row.sale_id);
+        if(order)order.entregaDestinatario=row;
+      }
+    } catch { /* A temporary read failure must not hide the order itself. */ }
+  }
+}
+
+function mostrarDestinatarioPedido(card,order) {
+  const indicacion=order.entregaDestinatario;
+  if(!indicacion)return;
+  const line=document.createElement('p');
+  line.textContent=indicacion.recipient_mode==='named'
+    ? 'Recibe: '+indicacion.recipient_name
+    : 'Puede recibirlo cualquier persona en la dirección de entrega.';
+  card.append(line);
+}
+
+function leerDestinatarioCheckout(){
+  const mode=document.querySelector('input[name="checkoutRecipientMode"]:checked')?.value;
+  if(!['anyone','named'].includes(mode))throw new Error('Indica quién puede recibir el pedido.');
+  if(mode==='anyone')return {mode,name:null};
+  const name=(document.getElementById('checkoutRecipientName')?.value||'').normalize().trim().replace(/\s+/g,' ');
+  if(name.length<2||name.length>100||!/\p{L}/u.test(name)||/[^\p{L} '’.\-]/u.test(name)){
+    throw new Error('Escribe un nombre válido de 2 a 100 caracteres para la persona que recibe.');
+  }
+  return {mode,name};
+}
+
 function validarCheckout() {
   const shipping=window.apShipping?.get();
   if(shipping?.shipping_scope==='unknown')throw new Error('No se pudo confirmar la ciudad de entrega. Vuelve al carrito e intenta de nuevo.');
@@ -5520,6 +5591,7 @@ async function confirmarPedido() {
     // VALIDAR CHECKOUT
 
     validarCheckout();
+    const destinatario=leerDestinatarioCheckout();
 
     // PREPARAR PRODUCTOS
 
@@ -5594,6 +5666,7 @@ async function confirmarPedido() {
       `Productos diferentes: ${productosParaEnviar.length}\n` +
       `Total estimado: ${money(totalEstimado)}\n\n` +
       `${detallePago}\n\n` +
+      `Recibe: ${destinatario.name || 'Cualquier persona en la dirección de entrega'}.\n\n` +
       `El pedido será enviado al administrador para su gestión.`;
 
     if (!confirm(mensajeConfirmacion)) return;
@@ -5665,7 +5738,7 @@ async function confirmarPedido() {
     message.textContent = 'Registrando tu pedido...';
 
     const { data, error } = await supabaseClient.rpc(
-      'confirmar_pedido_cliente_v3',
+      'confirmar_pedido_cliente_v4',
       {
         p_productos: productosParaEnviar,
 
@@ -5687,7 +5760,9 @@ async function confirmarPedido() {
             ? modalidadContadoSeleccionada
             : null,
 
-        p_proof_path: proofPath
+        p_proof_path: proofPath,
+        p_recipient_mode: destinatario.mode,
+        p_recipient_name: destinatario.name
       }
     );
 

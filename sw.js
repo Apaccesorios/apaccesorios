@@ -1,11 +1,11 @@
 
-const CACHE = 'ap-accesorios-v13-envios-2';
+const CACHE = 'ap-accesorios-v14-recipient-1';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=11-credit-payments-2',
-  './app.js?v=13-shipping-1',
+  './app.js?v=14-recipient-1',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
   './ap-support.js?v=3',
