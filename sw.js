@@ -1,15 +1,17 @@
 
-const CACHE = 'ap-accesorios-v12-soporte-3';
+const CACHE = 'ap-accesorios-v13-envios-1';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=11-credit-payments-2',
-  './app.js?v=11-credit-payments-1',
+  './app.js?v=13-shipping-1',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
   './ap-support.js?v=3',
   './ap-support.css?v=3',
+  './shipping-ui.js?v=1',
+  './shipping-ui.css?v=1',
   './admin-stats.js?v=1',
   './admin-stats.css?v=1',
   './manifest.webmanifest',

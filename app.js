@@ -103,6 +103,7 @@ let modalidadContadoSeleccionada = '';
 let comprobanteCompraSeleccionado = null;
 let frecuenciaSeleccionada = '';
 let checkoutAbierto = false;
+let checkoutShippingGeneration = 0;
 
 // ==================================================
 // NAVEGACIÓN ADMINISTRATIVA
@@ -2515,6 +2516,7 @@ async function cargarPedidos() {
         payment_method_id,
         status,
         notes,
+        shipping_scope, shipping_city, shipping_address, shipping_barrio,
 
         customers!sales_customer_id_fkey (
           full_name,
@@ -3105,6 +3107,8 @@ function crearTarjetaPedido(order) {
 // ACTUALIZACIÓN DE ESTADOS
 // ==================================================
 
+  void window.apShipping?.guideBox(card,order,true);
+
   const nextStates = siguientesEstadosPedido[order.status] || [];
 
   if (nextStates.length) {
@@ -3324,6 +3328,7 @@ async function cargarPedidosCliente() {
         status,
         delivered_at,
         repayment_frequency,
+        shipping_scope, shipping_city,
 
         sale_items!sale_items_sale_id_fkey (
           id,
@@ -4089,8 +4094,8 @@ contenedor.innerHTML = html;
 // CONFIRMAR RECEPCIÓN DEL PEDIDO
 // ==================================================
 
-async function confirmarRecepcionPedido(saleId, button) {
-  if (!confirm(
+async function confirmarRecepcionPedido(saleId, button, national=false) {
+  if (!national && !confirm(
     '¿Confirmas que ya recibiste este pedido?\n\n' +
     'Al confirmar, el pedido quedará registrado como entregado.'
   )) {
@@ -4101,14 +4106,16 @@ async function confirmarRecepcionPedido(saleId, button) {
   button.textContent = 'Confirmando recepción...';
 
   try {
-    const { data, error } = await supabaseClient.rpc(
-      'confirmar_entrega_pedido_cliente',
-      {
-        p_sale_id: saleId
-      }
-    );
-
-    if (error) throw error;
+    let data;
+    if(national){
+      if(!window.apShipping?.confirmReceipt)throw new Error('No se pudo abrir la confirmación. Vuelve a abrir la app.');
+      data=await window.apShipping.confirmReceipt(saleId);
+      if(data===null){button.disabled=false;button.textContent='Confirmar que recibí mi pedido';return;}
+    }else{
+      const result=await supabaseClient.rpc('confirmar_entrega_pedido_cliente',{p_sale_id:saleId});
+      if(result.error)throw result.error;
+      data=result.data;
+    }
 
     if (data !== true) {
       throw new Error(
@@ -4299,6 +4306,8 @@ card.append(
 );
 
 // ==================================================
+void window.apShipping?.guideBox(card,order);
+
 // CONFIRMAR RECEPCIÓN DEL PEDIDO
 // ==================================================
 
@@ -4315,7 +4324,7 @@ if (order.status === 'shipped') {
     'Confirmar que recibí mi pedido';
 
   deliveryButton.addEventListener('click', () => {
-    confirmarRecepcionPedido(order.id, deliveryButton);
+    confirmarRecepcionPedido(order.id, deliveryButton, order.shipping_scope==='national');
   });
 
   card.appendChild(deliveryButton);
@@ -4472,6 +4481,7 @@ function prepararInterfazCarrito() {
         <h3>Finalizar compra</h3>
 
         <p>Selecciona cómo deseas pagar tu pedido.</p>
+        <div id="apShippingCheckout" class="ap-shipping-box" hidden role="status"></div>
 
         <div id="checkoutPaymentOptions">
 
@@ -4843,6 +4853,7 @@ async function abrirCheckout() {
   if (carrito.size === 0 || enviandoPedido) return;
 
   checkoutAbierto = true;
+  const generation=++checkoutShippingGeneration;
 
   tipoPagoSeleccionado = 'contado';
 medioPagoSeleccionado = '';
@@ -4870,7 +4881,22 @@ frecuenciaSeleccionada = '';
 
   actualizarResumenCheckout();
 
-  await actualizarOpcionesCheckout();
+  const checkoutSubmit=document.getElementById('checkoutSubmitBtn');
+  if(checkoutSubmit)checkoutSubmit.disabled=true;
+  document.getElementById('checkoutMethodArea')?.replaceChildren();
+  const paymentOptions=document.querySelectorAll('input[name="checkoutPaymentType"]');
+  paymentOptions.forEach(option=>{option.disabled=true;});
+  const shipping=await window.apShipping?.checkout();
+  if(!checkoutAbierto||generation!==checkoutShippingGeneration)return;
+  const national=shipping?.shipping_scope==='national';
+  const credit=document.querySelector('input[name="checkoutPaymentType"][value="credito"]');
+  if(credit){const option=credit.closest('label');if(option)option.hidden=national;}
+  if(national && shipping.national_enabled)modalidadContadoSeleccionada='transferencia';
+  const canCheckout=!(shipping?.shipping_scope==='unknown'||(national&&!shipping.national_enabled));
+  paymentOptions.forEach(option=>{option.disabled=!canCheckout||(national&&option.value==='credito');});
+  if(checkoutSubmit)checkoutSubmit.disabled=!canCheckout;
+  if(canCheckout)await actualizarOpcionesCheckout();
+  else document.getElementById('checkoutMethodArea')?.replaceChildren();
 }
 
 // ==================================================
@@ -4879,6 +4905,8 @@ frecuenciaSeleccionada = '';
 
 function volverAlCarrito() {
   checkoutAbierto = false;
+  checkoutShippingGeneration++;
+  window.apShipping?.reset();
 
   const cartItemsEl = document.getElementById('cartItems');
   const cartTotalEl = document.querySelector('.cart-total');
@@ -5037,7 +5065,8 @@ async function actualizarOpcionesCheckout() {
       </span>
     `;
 
-    area.append(transferencia, contraEntrega);
+    area.append(transferencia);
+    if(window.apShipping?.get()?.shipping_scope!=='national')area.append(contraEntrega);
 
     area.querySelectorAll(
       'input[name="checkoutCashMode"]'
@@ -5347,6 +5376,13 @@ async function actualizarOpcionesCheckout() {
 // ==================================================
 
 function validarCheckout() {
+  const shipping=window.apShipping?.get();
+  if(shipping?.shipping_scope==='unknown')throw new Error('No se pudo confirmar la ciudad de entrega. Vuelve al carrito e intenta de nuevo.');
+  if(shipping?.shipping_scope==='national'){
+    if(!shipping.national_enabled)throw new Error('El envío nacional aún no está habilitado para tu destino.');
+    if(tipoPagoSeleccionado!=='contado'||modalidadContadoSeleccionada!=='transferencia')throw new Error('Los envíos fuera de Cartago requieren pago de contado por transferencia con comprobante.');
+  }
+
 
   if (carrito.size === 0) {
     throw new Error('Tu carrito está vacío.');
@@ -5550,6 +5586,9 @@ async function confirmarPedido() {
 
     // CONFIRMAR CON EL CLIENTE
 
+    if(window.apShipping?.get()?.shipping_scope==='national'){
+      detallePago+='\nEl flete se paga por separado a la transportadora al recibir.';
+    }
     const mensajeConfirmacion =
       `¿Deseas confirmar tu pedido?\n\n` +
       `Productos diferentes: ${productosParaEnviar.length}\n` +

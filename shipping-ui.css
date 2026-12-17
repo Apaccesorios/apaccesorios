@@ -1,0 +1,15 @@
+.ap-shipping-box{border:1px solid var(--line);border-radius:15px;background:var(--panel);padding:13px;margin:10px 0;display:grid;gap:8px;min-width:0}
+.ap-shipping-box>strong{color:var(--gold);overflow-wrap:anywhere}
+.ap-shipping-box p{margin:0;line-height:1.45;overflow-wrap:anywhere}
+.ap-shipping-box button{width:fit-content;max-width:100%;text-align:left}
+.ap-shipping-box .ap-shipping-file{max-width:100%;min-width:0;width:100%;padding:8px;color:var(--text)}
+.ap-shipping-media{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.ap-shipping-media img{width:auto;max-width:100%;max-height:420px;border-radius:10px;object-fit:contain;object-position:left}
+.ap-shipping-media a{color:var(--gold)}
+.ap-shipping-receipt{max-width:min(92vw,500px);width:100%;max-height:88dvh;overflow:auto;border:1px solid var(--line);border-radius:20px;padding:19px;color:var(--text);background:var(--panel)}
+.ap-shipping-receipt::backdrop{background:#0009}
+.ap-shipping-receipt h2{margin:0;color:var(--gold)}
+.ap-shipping-receipt input{width:100%;margin-top:7px;color:var(--text)}
+.ap-shipping-receipt p{line-height:1.45}
+.ap-shipping-receipt [role="alert"]:empty{display:none}
+.ap-receipt-actions{display:flex;flex-wrap:wrap;gap:8px}

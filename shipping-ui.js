@@ -1,0 +1,206 @@
+(() => {
+  'use strict';
+  if (typeof supabaseClient === 'undefined') return;
+  const api=supabaseClient;
+  const mime={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+  let context=null, generation=0;
+  function el(tag, cls, text){
+    const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n
+  }
+  function button(label, primary=false){
+    const b=el('button',primary?'primary-btn':'secondary-btn',label);b.type='button';return b
+  }
+  async function checkout(){
+    const node=document.querySelector('#apShippingCheckout');if(!node)return null;
+    const token=++generation;context=null;node.hidden=false;
+    node.textContent='Consultando el destino del pedido…';
+    try{
+      const r=await api.rpc('ap_shipping_checkout_context');
+      if(token!==generation)return null;
+      if(r.error||!r.data?.shipping_scope)throw r.error||Error('destino no disponible');
+      context=r.data;
+      const city=context.shipping_city || 'Ciudad no registrada';
+      node.replaceChildren(el('strong','',context.shipping_scope==='national'?'Envío nacional':'Domicilio en Cartago'),
+        el('p','', 'Destino: '+city));
+      if(context.shipping_scope==='national'){
+        node.append(el('p','muted',context.national_enabled
+          ? 'Paga el producto por transferencia o consignación. Despachamos después de verificar el comprobante. El flete no está incluido: se lo pagas a la transportadora al recibir.'
+          : 'El envío nacional no está habilitado en este momento. No transfieras para este pedido todavía.'));
+      }
+      return context;
+    }catch{
+      if(token===generation){
+        node.textContent='No se pudo confirmar la ciudad de entrega. Vuelve al carrito y abre el pago nuevamente.';
+        context={shipping_scope:'unknown',national_enabled:false};
+      }
+      return context;
+    }
+  }
+  function reset(){
+    generation++;context=null;
+    const node=document.querySelector('#apShippingCheckout');if(node){node.hidden=true;node.replaceChildren()}
+  }
+  async function guideBox(card,order,admin=false){
+    if(order.shipping_scope!=='national'||!order.id)return;
+    const section=el('section','ap-shipping-box ap-shipping-guide'); 
+    section.append(el('strong','', 'Envío nacional · '+(order.shipping_city||'Colombia')));
+    if(admin&&(order.shipping_address||order.shipping_barrio)){
+      section.append(el('p','muted',[order.shipping_address,order.shipping_barrio].filter(Boolean).join(' · ')));
+    }
+    if(order.status==='cancelled'){card.append(section);return}
+    section.append(el('p','muted','El flete se paga a la transportadora al recibir. No está incluido en el total del pedido.'));
+    if(order.status==='shipped')section.append(el('p','muted','Pendiente de confirmación de recepción por el cliente.'));
+
+    const note=el('p','muted');
+    note.setAttribute('role','status');
+    const media=el('div','ap-shipping-media');media.hidden=true;
+    const consult=button('Ver foto de la guía');
+    consult.onclick=async()=>{
+      consult.disabled=true;note.textContent='Buscando la guía…';media.hidden=true;media.replaceChildren();
+      try{
+        const out=await api.rpc('obtener_guia_envio',{p_sale_id:order.id});
+        if(out.error)throw out.error;
+        const path=typeof out.data==='string'?out.data:out.data?.path;
+        if(!path){note.textContent='Todavía no se ha adjuntado la guía.';return;}
+        const signed=await api.storage.from('guias_envio').createSignedUrl(path,60);
+        if(signed.error||!signed.data?.signedUrl)throw signed.error||Error('url');
+        const url=new URL(signed.data.signedUrl);
+        if(url.protocol!=='https:'||url.origin!==new URL(SUPABASE_URL).origin)throw Error('url');
+        const a=el('a','','Abrir imagen completa');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';
+        const img=el('img');img.src=url.href;img.alt='Foto de la guía de envío de tu pedido';
+        img.addEventListener('error',()=>{media.hidden=true;note.textContent='No se pudo mostrar la foto. Toca Ver foto de la guía otra vez.'},{once:true});
+        media.append(img,a);media.hidden=false;note.textContent='Guía adjuntada al pedido.';
+      }catch{note.textContent='No pudimos abrir la guía. Intenta nuevamente.';}
+      finally{consult.disabled=false;}
+    };
+    const proof=Array.isArray(order.sale_payment_proofs)?order.sale_payment_proofs[0]:order.sale_payment_proofs;
+    if(admin&&['confirmed','preparing','shipped'].includes(order.status)&&proof?.status==='approved'){
+      const select=el('input','ap-shipping-file');select.type='file';select.accept='image/jpeg,image/png,image/webp';select.setAttribute('aria-label','Foto de la guía de envío');
+      const upload=button('Adjuntar foto de la guía',true);
+      upload.onclick=async()=>{
+        const file=select.files?.[0];if(!file){note.textContent='Elige una foto de la guía.';select.focus();return;}
+        if(!mime[file.type]||file.size===0||file.size>5*1024*1024){note.textContent='Usa JPG, PNG o WebP de hasta 5 MB.';return;}
+        const path=order.id+'/'+crypto.randomUUID()+'.'+mime[file.type];
+        upload.disabled=true;select.disabled=true;note.textContent='Subiendo foto de la guía…';
+        let stored=false;
+        try{
+          const added=await api.storage.from('guias_envio').upload(path,file,{cacheControl:'0',upsert:false,contentType:file.type});
+          if(added.error)throw added.error;
+          stored=true;
+          const saved=await api.rpc('admin_adjuntar_guia_envio',{p_sale_id:order.id,p_path:path});
+          if(saved.error)throw saved.error;
+          select.value='';note.textContent='Guía guardada. El cliente ya puede verla en Pedidos.';
+        }catch{
+          if(stored)try{await api.storage.from('guias_envio').remove([path])}catch{}
+          note.textContent='No se pudo guardar la guía. Comprueba que el pedido y el pago estén aprobados e intenta de nuevo.';
+        }finally{upload.disabled=false;select.disabled=false;}
+      };
+      section.append(el('p','muted','Adjunta la foto de la guía antes de marcar el pedido En camino.'),select,upload);
+    }else if(admin&&['pending','confirmed','preparing'].includes(order.status)){
+      section.append(el('p','muted','Para adjuntar la guía, primero aprueba el comprobante y confirma el pedido.'));
+    }
+    section.append(consult,note,media);card.append(section);
+    if(order.status==='delivered')receiptBox(section,order.id);
+  }
+  function okPhoto(file){
+    return Boolean(file && mime[file.type] && file.size>0 && file.size<=5*1024*1024);
+  }
+  async function openImage(bucket,path,ttl=60){
+    const signed=await api.storage.from(bucket).createSignedUrl(path,ttl);
+    if(signed.error||!signed.data?.signedUrl)throw signed.error||Error('url');
+    const url=new URL(signed.data.signedUrl);
+    if(url.protocol!=='https:'||url.origin!==new URL(SUPABASE_URL).origin)throw Error('url');
+    return url.href;
+  }
+  function receiptBox(section,saleId){
+    const view=button('Ver fotos de recepción');
+    const pictures=el('div','ap-shipping-media');pictures.hidden=true;
+    const text=el('p','muted');text.setAttribute('role','status');
+    view.onclick=async()=>{
+      view.disabled=true;pictures.hidden=true;pictures.replaceChildren();text.textContent='Buscando fotos…';
+      try{
+        const r=await api.rpc('ap_fotos_entrega_envio',{p_sale_id:saleId});
+        if(r.error)throw r.error;
+        const paths=Array.isArray(r.data)?r.data:[];
+        if(!paths.length){text.textContent='No se adjuntaron fotos de recepción.';return;}
+        const urls=await Promise.all(paths.slice(0,4).map(path=>openImage('fotos_entrega_envio',path)));
+        urls.forEach((url,i)=>{
+          const a=el('a','');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+          const img=el('img','');img.src=url;img.alt='Foto de recepción '+(i+1);
+          a.append(img);pictures.append(a);
+        });
+        pictures.hidden=false;text.textContent=paths.length+' foto'+(paths.length===1?' de recepción.':'s de recepción.');
+      }catch{text.textContent='No pudimos abrir las fotos. Intenta de nuevo.';}
+      finally{view.disabled=false;}
+    };
+    section.append(view,text,pictures);
+  }
+  function confirmReceipt(saleId){
+    return new Promise(resolve=>{
+      if(document.querySelector('#apReceiptDialog')){resolve(null);return;}
+      const d=el('dialog','ap-shipping-receipt');d.id='apReceiptDialog';
+      const title=el('h2','','Confirmar recepción');title.id='apReceiptTitle';
+      d.setAttribute('aria-labelledby',title.id);
+      const describe=el('p','','Si ya recibiste el pedido, puedes confirmar la entrega. Si quieres mostrar cómo llegó, adjunta hasta cuatro fotos; es opcional.');
+      const label=el('label','','Fotos de recepción (opcional)');label.htmlFor='apReceiptFiles';
+      const picker=el('input','ap-shipping-file');picker.id='apReceiptFiles';
+      picker.type='file';picker.accept='image/jpeg,image/png,image/webp';picker.multiple=true;
+      const selected=el('p','muted','JPG, PNG o WebP, hasta 5 MB por foto. Solo tú y el equipo de AP pueden verlas.');
+      selected.setAttribute('role','status');
+      const message=el('p','muted');message.setAttribute('role','alert');
+      const controls=el('div','ap-receipt-actions');
+      const back=button('Volver');
+      const confirm=button('Confirmar recepción',true);
+      const clear=button('Quitar fotos');clear.hidden=true;
+      controls.append(back,clear,confirm);
+      d.append(title,describe,label,picker,selected,message,controls);document.body.append(d);
+      let busy=false,result=null;
+      back.onclick=()=>d.close();
+      d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+      d.addEventListener('close',()=>{d.remove();resolve(result)},{once:true});
+      clear.onclick=()=>{picker.value='';picker.dispatchEvent(new Event('change'));};
+      picker.addEventListener('change',()=>{
+        const n=picker.files?.length||0;
+        clear.hidden=!n;
+        message.textContent=n>4?'Puedes adjuntar hasta cuatro fotos.':Array.from(picker.files||[]).some(f=>!okPhoto(f))?'Usa fotos JPG, PNG o WebP de hasta 5 MB cada una.':'';
+        selected.textContent=n?n+(n===1?' foto seleccionada.':' fotos seleccionadas.'):'No has elegido fotos. Puedes confirmar sin adjuntar ninguna.';
+      });
+      confirm.onclick=async()=>{
+        if(busy)return;
+        const files=Array.from(picker.files||[]);
+        if(files.length>4||files.some(f=>!okPhoto(f))){message.textContent='Elige hasta cuatro fotos JPG, PNG o WebP de máximo 5 MB cada una.';return;}
+        busy=true;back.disabled=confirm.disabled=picker.disabled=clear.disabled=true;message.textContent='';
+        const paths=[];
+        try{
+          for(let i=0;i<files.length;i++){
+            selected.textContent='Subiendo foto '+(i+1)+' de '+files.length+'…';
+            const file=files[i], path=saleId+'/'+crypto.randomUUID()+'.'+mime[file.type];
+            const added=await api.storage.from('fotos_entrega_envio').upload(path,file,{cacheControl:'0',upsert:false,contentType:file.type});
+            if(added.error)throw added.error;
+            paths.push(path);
+          }
+          selected.textContent='Confirmando la recepción…';
+          const out=await api.rpc('ap_confirmar_entrega_con_fotos',{p_sale_id:saleId,p_paths:paths});
+          if(out.error||out.data!==true)throw out.error||Error('recepción');
+          result=true;d.close();
+        }catch{
+          // A network failure can happen after the server has already committed.
+          try{
+            const check=await api.from('sales').select('status').eq('id',saleId).maybeSingle();
+            if(!check.error&&check.data?.status==='delivered'){result=true;d.close();return;}
+          }catch{}
+          if(paths.length)try{await api.storage.from('fotos_entrega_envio').remove(paths)}catch{}
+          selected.textContent='Puedes volver a intentar o confirmar sin fotos.';
+          message.textContent='No se pudo confirmar la recepción. No cambies el estado si aún no recibiste el paquete.';
+        }finally{busy=false;back.disabled=confirm.disabled=picker.disabled=clear.disabled=false;}
+      };
+      if(!d.showModal){d.remove();resolve(null);return}
+      d.showModal();
+    });
+  }
+  window.apShipping={checkout,reset,guideBox,confirmReceipt,get:()=>context};
+
+  for(const id of ['customerSection','adminSection']){
+    const section=document.getElementById(id);if(section)new MutationObserver(()=>{if(section.hidden&&id==='customerSection')reset()}).observe(section,{attributes:true,attributeFilter:['hidden']});
+  }
+})();
