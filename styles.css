@@ -2476,3 +2476,47 @@ textarea {
     0 0 5px rgba(214, 173, 85, .35)
   );
 }
+
+/* Iconos y tarjetas del administrador */
+#adminHomeView .shortcut-icon,
+#adminMoreView .more-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(214, 173, 85, .25);
+  border-radius: 12px;
+  background: rgba(214, 173, 85, .09);
+  color: var(--gold);
+}
+
+#adminHomeView .shortcut-icon svg,
+#adminMoreView .more-icon svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+#adminMoreView .more-card {
+  align-items: flex-start;
+  min-width: 0;
+  color: var(--text);
+  text-align: left;
+}
+
+#adminMoreView .more-card em {
+  margin-top: auto;
+}
+
+#adminMoreView button.more-card:focus-visible,
+#adminHomeView .home-shortcuts button:focus-visible,
+#adminBottomNav button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
+}
+
+#adminMoreView .more-card[data-admin-go="credits"] > b,
+#adminCreditsView .page-heading h1 {
+  color: var(--gold);
+}
