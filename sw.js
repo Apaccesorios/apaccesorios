@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v21-pellizcar-foto-1';
+const CACHE = 'ap-accesorios-v22-menu-ayuda-1';
 
 const FILES = [
   './',
@@ -8,8 +8,8 @@ const FILES = [
   './app.js?v=20-pellizcar-foto-1',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
-  './ap-support.js?v=3',
-  './ap-support.css?v=3',
+  './ap-support.js?v=4-menu',
+  './ap-support.css?v=4-menu',
   './shipping-ui.js?v=3',
   './shipping-ui.css?v=3',
   './product-gallery.js?v=1',

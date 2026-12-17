@@ -63,4 +63,6 @@ body.light #apSupportFab{color:#68480d;background:#fcf1d3;border-color:#9b752a}
   min-height:44px;border:1px solid var(--aps-border);border-radius:999px;background:var(--aps-in);
   color:var(--aps-accent);padding:7px 12px;font-size:14px;font-weight:650;line-height:1.2;text-align:left
 }
+#apSupport .aps-number-choices .aps-choice { min-width: 44px; min-height: 44px; }
+#apSupport .aps-menu-shortcut { margin-bottom: 7px; }
 #apSupport .aps-choice:hover{background:var(--aps-out)}

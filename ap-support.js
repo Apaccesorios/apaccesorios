@@ -32,6 +32,7 @@
     <footer class="aps-compose">
       <button class="aps-action" type="button" data-aps-escalate hidden>Hablar con un asesor</button>
       <button class="aps-action" type="button" data-aps-resolve hidden>Marcar como resuelto</button>
+      <button class="aps-choice aps-menu-shortcut" type="button" data-aps-menu hidden>Ver opciones</button>
       <form data-aps-form>
         <textarea data-aps-input aria-label="Escribe un mensaje" placeholder="Escribe un mensaje…" maxlength="800" rows="1" enterkeyhint="enter" autocomplete="off"></textarea>
         <button class="aps-send" type="button" aria-label="Enviar mensaje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></svg></button>
@@ -42,9 +43,9 @@
   const q=x=>drawer.querySelector('[data-aps-'+x+']');
   const title=drawer.querySelector('h2'), status=q('status'), log=q('log'), alert=q('error');
   const form=q('form'), input=q('input'), send=form.querySelector('button'), back=q('back');
-  const escalate=q('escalate'), resolve=q('resolve');
+  const escalate=q('escalate'), resolve=q('resolve'), menu=q('menu');
   const stateName={pending:'Esperando asesor',active:'Conversación con el equipo AP',resolved:'Conversación resuelta',self_service:'Asistente virtual'};
-  const fresh=()=>({thread_id:null,status:'self_service',offer:false,messages:[]});
+  const fresh=()=>({thread_id:null,status:'self_service',offer:false,messages:[],guide:null});
   const quickQuestions=[
     ['Mi próxima cuota','¿Cuándo vence mi próxima cuota?'],
     ['Cuánto debo','¿Cuánto debo en total?'],
@@ -63,6 +64,23 @@
       chips.append(b);
     }
     parent.append(chips);
+  }
+
+  function addMenuChoices(parent, options){
+    if(!Array.isArray(options)||!options.length)return;
+    const chips=element('div','aps-choices aps-number-choices');
+    chips.setAttribute('role','group');
+    chips.setAttribute('aria-label','Respuestas del menú');
+    for(const item of options){
+      if(!Number.isInteger(item?.number)||item.number<0||item.number>9||typeof item.label!=='string')continue;
+      const option=element('button','aps-choice',String(item.number));
+      option.type='button';
+      option.disabled=busy||!ready;
+      option.setAttribute('aria-label',item.number+'. '+item.label);
+      option.addEventListener('click',()=>submitText(String(item.number),true));
+      chips.append(option);
+    }
+    if(chips.childElementCount)parent.append(chips);
   }
 
   let role=null, uid=null, epoch=0, serial=0, unread=0;
@@ -131,6 +149,8 @@
   function render(force=false){
     const list=role==='admin'&&!thread;
     const closed=role==='admin'&&snapshot.status==='resolved';
+    const selfHelp=role==='customer'&&(snapshot.status==='self_service'||snapshot.status==='resolved');
+    const guide=selfHelp&&!snapshot.offer ? snapshot.guide : null;
     title.textContent=list?'Chats de soporte':role==='admin'?selectedName||'Cliente':'Ayuda AP';
     status.textContent=list?'Servicio al cliente':stateName[snapshot.status]||'Servicio al cliente';
     back.hidden=!thread||role!=='admin';
@@ -140,8 +160,10 @@
     escalate.hidden=role!=='customer'||!snapshot.offer||snapshot.status!=='self_service';
     resolve.hidden=role!=='admin'||!thread||closed||!ready;
     escalate.disabled=resolve.disabled=busy||!ready;
+    menu.hidden=!selfHelp||!ready;
+    menu.disabled=busy||!ready;
     const source=list?inbox:snapshot.messages;
-    const key=JSON.stringify([list,thread,ready,source]);
+    const key=JSON.stringify([list,thread,ready,busy,guide,source]);
     if(!force&&key===lastPaint)return;
     lastPaint=key;
     const nearEnd=log.scrollHeight-log.scrollTop-log.clientHeight<100;
@@ -162,7 +184,9 @@
       if(ready&&role==='customer'){
         const welcome=element('div','aps-msg');
         welcome.append(element('span','aps-from','Asistente AP'),
-          element('div','aps-body','¡Hola! ¿Cómo estás? Espero que estés muy bien. ¿En qué te puedo ayudar hoy? Puedes escribirme o elegir una opción de abajo.'));
+          element('div','aps-body',typeof guide?.text==='string'
+            ? '¡Hola! Soy el Asistente AP.\n\n'+guide.text
+            : '¡Hola! ¿Cómo estás? Espero que estés muy bien. ¿En qué te puedo ayudar hoy? Puedes escribirme o elegir una opción de abajo.'));
         log.append(welcome);
       }else log.append(element('p','aps-empty',!ready?'Cargando chat…':'Aún no hay mensajes.'));
     }
@@ -182,7 +206,8 @@
     }
     log.append(fragment);
     const last=snapshot.messages[snapshot.messages.length-1];
-    if(ready&&role==='customer'&&snapshot.status==='self_service'&&!snapshot.offer&&(
+    if(ready&&guide)addMenuChoices(log,guide.options);
+    else if(ready&&role==='customer'&&snapshot.status==='self_service'&&!snapshot.offer&&(
        !last||(last.kind==='assistant'&&/^(¡Hola!|¡Me alegra!)/u.test(last.body||''))
     ))addQuickQuestions(log);
     if(force||nearEnd)log.scrollTop=log.scrollHeight;
@@ -239,17 +264,21 @@
     rememberDraft();thread=null;selectedName='';ready=false;lastOp=null;setDraft();warn();render(true);void refresh(true);
   };
   input.addEventListener('input',()=>{rememberDraft();fitDraft()});
-  function submitText(value){
+  function submitText(value,preserveDraft=false){
     const body=value.trim();
     if(!body||busy||!ready)return;
     const id=lastOp&&lastOp.body===body&&lastOp.thread===thread?lastOp.id:crypto.randomUUID();
     lastOp={id,body,thread};
     const args={p_body:body,p_request:id};if(thread)args.p_thread=thread;
-    void action('ap_support_send',args,()=>{lastOp=null;input.value='';rememberDraft();fitDraft()});
+    void action('ap_support_send',args,()=>{
+      lastOp=null;
+      if(!preserveDraft){input.value='';rememberDraft();fitDraft();}
+    });
   }
   form.addEventListener('submit',e=>e.preventDefault());
   send.addEventListener('click',()=>submitText(input.value));
 
+  menu.onclick=()=>submitText('Menú',true);
   escalate.onclick=()=>void action('ap_support_escalate',{},null);
   resolve.onclick=()=>void action('ap_support_resolve',{p_thread:thread},null);
   function poll(){
