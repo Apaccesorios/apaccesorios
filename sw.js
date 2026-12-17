@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-v26-botones-alineados';
+const CACHE = 'ap-accesorios-v27-barra-compacta';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=15-encabezado-nitido',
+  './styles.css?v=16-barra-compacta',
   './app.js?v=21-cerrar-foto',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',

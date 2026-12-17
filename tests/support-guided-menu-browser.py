@@ -66,6 +66,21 @@ with sync_playwright() as pw:
             left,right,bar=fab.bounding_box(),cart.bounding_box(),nav.bounding_box()
             return abs(left['y']-right['y'])<0.5 and left['width']==right['width']==54 and left['height']==right['height']==54 and abs(left['x']-(width-right['x']-right['width']))<0.5 and 9 <= bar['y']-left['height']-left['y'] <= 11
         assert aligned(), width
+        def compact(n, count):
+            assert n.locator('button').count()==count
+            rect=n.bounding_box()
+            assert rect['height'] <= 56 and abs(rect['y']+rect['height']-800)<1, (width,rect)
+            for button in n.locator('button').all():
+                b=button.bounding_box()
+                icon=button.locator('svg').bounding_box()
+                label=button.locator('small').bounding_box()
+                assert b['height'] >= 44 and icon['width'] >= 24 and label['height']>=10
+                assert rect['y'] <= icon['y'] and icon['y']+icon['height'] <= label['y']
+                assert label['y']+label['height'] <= rect['y']+rect['height']
+                expect(button.locator('small')).to_be_visible()
+        compact(nav,4)
+        page.evaluate("document.body.classList.add('light')")
+        compact(nav,4)
         nav.evaluate("e=>e.style.setProperty('padding-bottom','44px','important')")
         page.wait_for_function("""() => {
           const help=document.querySelector('#apSupportFab').getBoundingClientRect();
@@ -106,6 +121,16 @@ with sync_playwright() as pw:
         expect(dialog.get_by_text('Esperando asesor')).to_be_visible()
         expect(dialog.get_by_role('button',name='Ver opciones')).to_be_hidden()
         assert page.evaluate("T.calls.filter(c=>c.fn==='ap_support_send').map(c=>c.args.p_body)")==['1','1','Menú','no entiendo']
+        dialog.get_by_role('button',name='Cerrar servicio al cliente').click()
+        page.evaluate("showAdmin()")
+        admin_nav=page.locator('#adminBottomNav')
+        expect(admin_nav).to_be_visible()
+        compact(admin_nav,5)
+        page.evaluate("document.body.classList.remove('light')")
+        compact(admin_nav,5)
+        admin_nav.get_by_role('button',name='Pedidos').click()
+        expect(page.locator('#adminOrdersView')).to_be_visible()
+        compact(admin_nav,5)
         assert not errors,errors
         ctx.close()
     browser.close()
