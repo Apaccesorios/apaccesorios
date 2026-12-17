@@ -57,3 +57,10 @@ body.light #apSupportFab{color:#68480d;background:#fcf1d3;border-color:#9b752a}
 #apSupport .aps-error{margin:0;padding:7px 12px;font-size:13px;color:var(--aps-accent)}
 #apSupport button:disabled{opacity:.55;cursor:default}
 #apSupport :focus-visible,#apSupportFab:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+#apSupport .aps-choices{display:flex;flex-wrap:wrap;gap:7px;align-self:flex-start;max-width:100%}
+#apSupport .aps-choice{
+  min-height:44px;border:1px solid var(--aps-border);border-radius:999px;background:var(--aps-in);
+  color:var(--aps-accent);padding:7px 12px;font-size:14px;font-weight:650;line-height:1.2;text-align:left
+}
+#apSupport .aps-choice:hover{background:var(--aps-out)}

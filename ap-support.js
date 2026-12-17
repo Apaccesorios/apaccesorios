@@ -45,6 +45,26 @@
   const escalate=q('escalate'), resolve=q('resolve');
   const stateName={pending:'Esperando asesor',active:'Conversación con el equipo AP',resolved:'Conversación resuelta',self_service:'Asistente virtual'};
   const fresh=()=>({thread_id:null,status:'self_service',offer:false,messages:[]});
+  const quickQuestions=[
+    ['Mi próxima cuota','¿Cuándo vence mi próxima cuota?'],
+    ['Cuánto debo','¿Cuánto debo en total?'],
+    ['Ponerme al día','¿Cuánto debo pagar hoy para quedar al día?'],
+    ['Dónde va mi pedido','¿Dónde está mi pedido?'],
+    ['Cómo pagar','¿Cómo pago y envío mi comprobante?']
+  ];
+  function addQuickQuestions(parent){
+    const chips=element('div','aps-choices');
+    chips.setAttribute('role','group');
+    chips.setAttribute('aria-label','Opciones de ayuda');
+    for(const [label,question] of quickQuestions){
+      const b=element('button','aps-choice',label);
+      b.type='button';
+      b.addEventListener('click',()=>submitText(question,true));
+      chips.append(b);
+    }
+    parent.append(chips);
+  }
+
   let role=null, uid=null, epoch=0, serial=0, unread=0;
   let thread=null, selectedName='', inbox=[], snapshot=fresh(), busy=false, ready=false, loading=false, lastPaint='', timer=null, lastOp=null, opener=null;
   const drafts=new Map();
@@ -124,7 +144,12 @@
     }
     log.setAttribute('aria-label','Conversación');
     if(!snapshot.messages.length){
-      log.append(element('p','aps-empty',!ready?'Cargando chat…':role==='customer'?'Hola, soy el asistente de AP. Pregúntame por tus pedidos, la próxima cuota o cómo enviar un comprobante.':'Aún no hay mensajes.'));
+      if(ready&&role==='customer'){
+        const welcome=element('div','aps-msg');
+        welcome.append(element('span','aps-from','Asistente AP'),
+          element('div','aps-body','¡Hola! ¿Cómo estás? Espero que estés muy bien. ¿En qué te puedo ayudar hoy? Puedes escribirme o elegir una opción de abajo.'));
+        log.append(welcome);
+      }else log.append(element('p','aps-empty',!ready?'Cargando chat…':'Aún no hay mensajes.'));
     }
     const fragment=document.createDocumentFragment();
     for(const m of snapshot.messages){
@@ -141,6 +166,10 @@
       fragment.append(b);
     }
     log.append(fragment);
+    const last=snapshot.messages[snapshot.messages.length-1];
+    if(ready&&role==='customer'&&snapshot.status==='self_service'&&!snapshot.offer&&(
+       !last||(last.kind==='assistant'&&/^(¡Hola!|¡Me alegra!)/u.test(last.body||''))
+    ))addQuickQuestions(log);
     if(force||nearEnd)log.scrollTop=log.scrollHeight;
   }
   function apply(data){snapshot={...fresh(),...data,messages:Array.isArray(data?.messages)?data.messages:[]};ready=true}
@@ -195,13 +224,16 @@
     rememberDraft();thread=null;selectedName='';ready=false;lastOp=null;setDraft();warn();render(true);void refresh(true);
   };
   input.addEventListener('input',rememberDraft);
-  form.addEventListener('submit',e=>{
-    e.preventDefault();const body=input.value.trim();if(!body||busy)return;
+  function submitText(value,fromChoice=false){
+    const body=value.trim();
+    if(!body||busy||!ready)return;
     const id=lastOp&&lastOp.body===body&&lastOp.thread===thread?lastOp.id:crypto.randomUUID();
     lastOp={id,body,thread};
     const args={p_body:body,p_request:id};if(thread)args.p_thread=thread;
-    void action('ap_support_send',args,()=>{lastOp=null;input.value='';rememberDraft();if(drawer.open)input.focus()});
-  });
+    void action('ap_support_send',args,()=>{lastOp=null;if(!fromChoice){input.value='';rememberDraft();}});
+  }
+  form.addEventListener('submit',e=>{e.preventDefault();submitText(input.value)});
+
   escalate.onclick=()=>void action('ap_support_escalate',{},null);
   resolve.onclick=()=>void action('ap_support_resolve',{p_thread:thread},null);
   function poll(){
