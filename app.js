@@ -117,6 +117,8 @@ const adminViews = {
   customers: document.getElementById('adminCustomersView'),
   more: document.getElementById('adminMoreView'),
   credits: document.getElementById('adminCreditsView'),
+  stats: document.getElementById('adminStatsView'),
+  payments: document.getElementById('adminPaymentsView'),
   apeople: document.getElementById('adminAPeopleView')
 };
 
@@ -496,6 +498,8 @@ function instalarEstilosCheckout() {
 // ==================================================
 
 function ocultarTodasLasPantallas() {
+  window.apAdminStats?.reset();
+  window.apCreditPayments?.stop();
   if (loginSection) loginSection.hidden = true;
   if (registerSection) registerSection.hidden = true;
   if (adminSection) adminSection.hidden = true;
@@ -543,6 +547,9 @@ function mostrarVistaAdmin(nombre) {
   if (nombre === 'orders') cargarPedidos();
   if (nombre === 'customers') cargarClientes();
   if (nombre === 'credits') cargarSolicitudesCreditoAdmin();
+  if (nombre === 'stats') window.apAdminStats?.open();
+  else window.apAdminStats?.reset();
+  if (nombre === 'payments') window.apCreditPayments?.admin();
 
   if (nombre === 'apeople') {
     mostrarVistaAPeopleAdmin('feed');
@@ -1086,10 +1093,9 @@ function abrirFichaCliente(customerId) {
       hidden
     >
       <h3>Historial de pagos</h3>
-      <p class="muted">
-        Aquí aparecerán los abonos, comprobantes, pagos verificados
-        y saldos pendientes.
-      </p>
+      <div id="adminCustomerPaymentsContent" aria-live="polite">
+        <p class="muted">Selecciona esta pestaña para consultar los pagos.</p>
+      </div>
     </section>
   `;
 
@@ -1123,8 +1129,48 @@ function abrirFichaCliente(customerId) {
         if (apartado === 'credits') {
           cargarCreditosCliente(customerId, 'adminCustomerCreditsContent');
         }
+        if (apartado === 'payments') {
+          void cargarPagosFichaCliente(customerId);
+        }
       });
     });
+}
+
+async function cargarPagosFichaCliente(customerId) {
+  const contenedor = document.getElementById('adminCustomerPaymentsContent');
+  if (!contenedor) return;
+  contenedor.textContent = 'Consultando comprobantes de cuotas…';
+  const estados = { pending: 'En revisión', verified: 'Verificado', rejected: 'Rechazado' };
+  try {
+    const { data, error } = await supabaseClient.from('payment_submissions')
+      .select('id,amount,status,payment_method,created_at,reviewed_at,admin_observations')
+      .eq('customer_id', customerId)
+      .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(101);
+    if (!contenedor.isConnected) return;
+    if (error) throw error;
+    if (!data?.length) {
+      contenedor.textContent = 'Este cliente todavía no tiene comprobantes de cuotas.';
+      return;
+    }
+    const mostrarFecha = value => {
+      const fecha = new Date(value);
+      return value && Number.isFinite(fecha.getTime())
+        ? fecha.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' }) : 'Sin fecha';
+    };
+    contenedor.innerHTML = data.slice(0,100).map(pago => `
+      <div class="customer-detail-section">
+        <p><strong>${money(pago.amount)} · ${escapeHTML(estados[pago.status] || 'Estado no disponible')}</strong></p>
+        <p>Enviado: ${escapeHTML(mostrarFecha(pago.created_at))}</p>
+        ${pago.payment_method ? `<p>Medio: ${escapeHTML(pago.payment_method)}</p>` : ''}
+        ${pago.reviewed_at ? `<p>Revisado: ${escapeHTML(mostrarFecha(pago.reviewed_at))}</p>` : ''}
+        ${pago.admin_observations ? `<p>Observación: ${escapeHTML(pago.admin_observations)}</p>` : ''}
+      </div>
+    `).join('') + (data.length > 100 ? '<p class="muted">Se muestran los 100 comprobantes más recientes.</p>' : '');
+  } catch {
+    if (!contenedor.isConnected) return;
+    contenedor.innerHTML = '<p>No fue posible consultar los pagos.</p><button type="button" class="secondary-btn">Reintentar</button>';
+    contenedor.querySelector('button').onclick = () => { void cargarPagosFichaCliente(customerId); };
+  }
 }
 
 async function cargarComprasCliente(customerId) {
@@ -1348,6 +1394,7 @@ function showCustomer(profile) {
 
   mostrarVistaCliente('catalog');
   cargarResumenCupoCliente();
+  window.apCreditPayments?.startCustomer();
 
   prepararInterfazCarrito();
   renderizarCarrito();
@@ -1399,6 +1446,7 @@ function mostrarVistaCliente(nombre, opciones = {}) {
 
   if (nombre === 'credits') {
     cargarCreditosCliente();
+    window.apCreditPayments?.customer();
   }
 
   
@@ -3489,6 +3537,8 @@ async function cargarCreditosCliente(
       } = await supabaseClient
         .from('credit_applications')
         .select(`
+          id,
+          reviewed_at,
           requested_limit,
           status,
           admin_observations,
@@ -3501,6 +3551,8 @@ async function cargarCreditosCliente(
       if (applicationsError) throw applicationsError;
 
       const solicitud = applications?.[0] || null;
+      const corrigiendo = solicitud?.status === 'correction_required';
+      const puedeRetirar = ['pending','correction_required'].includes(solicitud?.status);
 
       let contenido = '';
 
@@ -3552,6 +3604,7 @@ if (solicitud) {
     pending: 'Pendiente de revisión',
     approved: 'Aprobada',
     rejected: 'Rechazada',
+    cancelled: 'Cancelada',
     correction_required: 'Requiere correcciones'
   };
 
@@ -3576,9 +3629,11 @@ if (solicitud) {
             )}</p>`
           : ''
       }
+      ${puedeRetirar ? '<button type="button" class="secondary-btn" id="withdrawCreditApplication">Cancelar solicitud</button><p id="withdrawCreditMessage" class="message" aria-live="polite"></p>' : ''}
     </div>
   `;
-} else {
+}
+if (!solicitud || corrigiendo || solicitud.status === 'cancelled') {
 
 // ==================================================
 // FORMULARIO PARA SOLICITAR CRÉDITO
@@ -3586,11 +3641,12 @@ if (solicitud) {
 
   contenido += `
     <div class="customer-detail-section">
-      <h3>Solicitar crédito</h3>
+      <h3>${corrigiendo ? 'Corregir solicitud' : 'Solicitar crédito'}</h3>
 
       <p>
-        Solicita tu cupo inicial de
-        <strong>${money(100000)}</strong>.
+        ${corrigiendo
+          ? 'Revisa las observaciones y adjunta solo las imágenes que deben corregirse. Conservaremos las demás.'
+          : 'Solicita tu cupo inicial de <strong>' + money(100000) + '</strong>.'}
       </p>
 
       <form id="creditApplicationForm" class="metric">
@@ -3603,7 +3659,7 @@ if (solicitud) {
           type="file"
           id="creditDocumentFront"
           accept="image/jpeg,image/png,image/webp"
-          required
+          ${corrigiendo ? '' : 'required'}
         >
 
         <label for="creditDocumentBack">
@@ -3614,7 +3670,7 @@ if (solicitud) {
           type="file"
           id="creditDocumentBack"
           accept="image/jpeg,image/png,image/webp"
-          required
+          ${corrigiendo ? '' : 'required'}
         >
 
         <label for="creditDocumentSelfie">
@@ -3625,7 +3681,7 @@ if (solicitud) {
           type="file"
           id="creditDocumentSelfie"
           accept="image/jpeg,image/png,image/webp"
-          required
+          ${corrigiendo ? '' : 'required'}
         >
 
         <p class="muted">
@@ -3634,7 +3690,7 @@ if (solicitud) {
         </p>
 
         <button type="submit" class="primary-btn">
-          Enviar solicitud de crédito
+          ${corrigiendo ? 'Reenviar solicitud' : 'Enviar solicitud de crédito'}
         </button>
 
         <p
@@ -3653,6 +3709,28 @@ if (solicitud) {
 // ==================================================
 
 contenedor.innerHTML = contenido;
+
+const retirar = contenedor.querySelector('#withdrawCreditApplication');
+retirar?.addEventListener('click', async () => {
+  if (retirar.disabled || !window.confirm('¿Cancelar esta solicitud de crédito? No se modificarán tus créditos ni saldos. Podrás presentar una solicitud nueva.')) return;
+  retirar.disabled = true;
+  const enviar = contenedor.querySelector('#creditApplicationForm button[type="submit"]');
+  if (enviar) enviar.disabled = true;
+  const message = contenedor.querySelector('#withdrawCreditMessage');
+  try {
+    const {data,error} = await supabaseClient.rpc('ap_cliente_cancelar_solicitud',{
+      p_application_id:solicitud.id,p_expected_status:solicitud.status,
+      p_expected_review:solicitud.reviewed_at
+    });
+    if (error || !data) throw error || new Error('No se confirmó la cancelación.');
+    notify('Solicitud cancelada.');
+    if (!customerSection?.hidden && !customerCreditsView?.hidden) await cargarCreditosCliente();
+  } catch (error) {
+    message.textContent = error?.code === 'P0001' ? error.message : 'No se confirmó la cancelación. Actualiza antes de reintentar.';
+    retirar.disabled = false;
+    if (enviar) enviar.disabled = false;
+  }
+});
 
 const creditForm = document.getElementById(
   'creditApplicationForm'
@@ -3701,9 +3779,15 @@ if (creditForm) {
       'image/webp'
     ];
 
+    const elegidas = corrigiendo ? imagenes.filter(imagen => imagen.file) : imagenes;
+    if (!elegidas.length) {
+      message.textContent = 'Selecciona al menos una imagen corregida.';
+      return;
+    }
+
     // VALIDAR DOCUMENTOS
 
-    for (const imagen of imagenes) {
+    for (const imagen of elegidas) {
       if (!imagen.file) {
         message.textContent =
           'Debes seleccionar las tres fotografías.';
@@ -3724,6 +3808,7 @@ if (creditForm) {
     }
 
     if (button) button.disabled = true;
+    if (retirar) retirar.disabled = true;
 
     if (message) {
       message.textContent =
@@ -3735,13 +3820,13 @@ if (creditForm) {
 
       // SUBIR DOCUMENTOS A SUPABASE STORAGE
 
-      for (const imagen of imagenes) {
+      for (const imagen of elegidas) {
         const extension = imagen.file.type === 'image/jpeg'
           ? 'jpg'
           : imagen.file.type.split('/')[1];
 
         const ruta =
-          `${authUserId}/${crypto.randomUUID()}.${extension}`;
+          `${authUserId}/${corrigiendo ? 'credit-corrections/' : ''}${crypto.randomUUID()}.${extension}`;
 
         const { error: uploadError } =
           await supabaseClient.storage
@@ -3759,6 +3844,16 @@ if (creditForm) {
 
       // REGISTRAR SOLICITUD
 
+      if (corrigiendo) {
+        const { data, error } = await supabaseClient.rpc('ap_cliente_corregir_solicitud', {
+          p_application_id: solicitud.id,
+          p_expected_review: solicitud.reviewed_at,
+          p_front: rutas.document_front_path || null,
+          p_back: rutas.document_back_path || null,
+          p_selfie: rutas.selfie_path || null
+        });
+        if (error || !data) throw error || new Error('No se confirmó el reenvío.');
+      } else {
       const { error: insertError } =
         await supabaseClient
           .from('credit_applications')
@@ -3772,16 +3867,17 @@ if (creditForm) {
           });
 
       if (insertError) throw insertError;
+      }
 
       // CONFIRMACIÓN
 
       contenedor.innerHTML = `
         <div class="customer-detail-section">
-          <h3>Solicitud enviada</h3>
+          <h3>${corrigiendo ? 'Correcciones enviadas' : 'Solicitud enviada'}</h3>
 
           <p>
-            Tu solicitud de crédito por
-            ${money(100000)} fue enviada correctamente.
+            ${corrigiendo ? 'Tu solicitud corregida volvió a la fila de revisión.'
+              : 'Tu solicitud de crédito por ' + money(100000) + ' fue enviada correctamente.'}
           </p>
 
           <p>
@@ -3809,6 +3905,7 @@ if (creditForm) {
       }
 
       if (button) button.disabled = false;
+      if (retirar) retirar.disabled = false;
     }
   });
 }
@@ -3941,8 +4038,8 @@ html += listaCreditos.map(credito => {
                     <span>
                       Vence:
                       ${escapeHTML(
-                        new Date(cuota.due_date)
-                          .toLocaleDateString('es-CO')
+                        new Date(cuota.due_date+'T12:00:00Z')
+                          .toLocaleDateString('es-CO', {timeZone:'UTC'})
                       )}
                     </span>
 

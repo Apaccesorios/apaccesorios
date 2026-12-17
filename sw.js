@@ -1,12 +1,15 @@
 
-const CACHE = 'ap-accesorios-v10-apeople-admin-2';
+const CACHE = 'ap-accesorios-v11-credit-payments-1';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=10-apeople-admin-1',
-  './app.js?v=10-apeople-admin-2',
+  './styles.css?v=11-credit-payments-1',
+  './app.js?v=11-credit-payments-1',
+  './credit-payments.js?v=1',
   './ap-push.js?v=3',
+  './admin-stats.js?v=1',
+  './admin-stats.css?v=1',
   './manifest.webmanifest',
   './icon.svg'
 ];

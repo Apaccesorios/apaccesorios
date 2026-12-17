@@ -9,7 +9,7 @@
 
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=10-apeople-admin-1">
+  <link rel="stylesheet" href="styles.css?v=11-credit-payments-1">
 
   <title>AP ACCESORIOS</title>
 
@@ -64,6 +64,7 @@
       stroke-linejoin: round;
     }
   </style>
+  <link rel="stylesheet" href="admin-stats.css?v=1">
 </head>
 
 <body>
@@ -760,12 +761,12 @@
             class="message"
             aria-live="polite"
           >
-            El módulo de consulta de pedidos está pendiente de conexión.
+            Consultando pedidos…
           </p>
 
           <div id="ordersList">
             <p class="empty">
-              Los pedidos aparecerán aquí cuando conectemos su consulta.
+              Los pedidos aparecerán aquí.
             </p>
           </div>
 
@@ -825,7 +826,7 @@
             <em>Ver módulo</em>
           </button>
 
-          <article class="more-card">
+          <button type="button" class="more-card" data-admin-go="payments">
             <span class="more-icon" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -833,11 +834,11 @@
               </svg>
             </span>
             <b>Pagos</b>
-            <small>Registro y consulta de pagos</small>
-            <em>Próximamente</em>
-          </article>
+            <small>Comprobantes de cuotas</small>
+            <em>Ver módulo</em>
+          </button>
 
-          <article class="more-card">
+          <button type="button" class="more-card" data-admin-go="stats">
             <span class="more-icon" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -846,8 +847,8 @@
             </span>
             <b>Estadísticas</b>
             <small>Indicadores y analítica comercial</small>
-            <em>Próximamente</em>
-          </article>
+            <em>Ver módulo</em>
+          </button>
 
           <button type="button" class="more-card" data-admin-go="register">
             <span class="more-icon" aria-hidden="true">
@@ -1066,6 +1067,36 @@
 
         </section>
 
+      </section>
+
+      <section id="adminPaymentsView" class="admin-view" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">GESTIÓN FINANCIERA</p><h1>Pagos</h1>
+            <p class="muted">Revisa los comprobantes de cuotas de crédito.</p></div>
+          <button type="button" id="apRefreshPayments" class="secondary-btn">Actualizar</button>
+        </div>
+        <div class="ap-pay-tabs" role="group" aria-label="Estado del pago">
+          <button type="button" class="secondary-btn" data-ap-payment-tab="pending" aria-pressed="true">Pendientes</button>
+          <button type="button" class="secondary-btn" data-ap-payment-tab="verified" aria-pressed="false">Verificados</button>
+          <button type="button" class="secondary-btn" data-ap-payment-tab="rejected" aria-pressed="false">Rechazados</button>
+        </div>
+        <p id="adminPaymentFeedback" class="ap-pay-feedback" role="status"></p>
+        <div id="adminPaymentList"></div>
+      </section>
+
+      <section id="adminStatsView" class="admin-view" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">GESTIÓN DEL NEGOCIO</p><h1>Estadísticas</h1>
+            <p class="muted">Pedidos, abonos de crédito e inventario.</p></div>
+        </div>
+        <div class="ap-stats-toolbar">
+          <label>Fecha de operación <input type="date" data-stats-date></label>
+          <button type="button" class="secondary-btn" data-stats-refresh>Actualizar</button>
+          <button type="button" class="primary-btn" data-stats-download disabled>Descargar Excel</button>
+        </div>
+        <p class="muted">Los pedidos se agrupan por su fecha de registro en Colombia. Inventario y cartera muestran su estado actual. Los pedidos aprobados no equivalen a dinero recibido.</p>
+        <p data-stats-status role="status"></p>
+        <div class="ap-stats-grid" data-stats-output></div>
       </section>
 
       <!-- ======================================= -->
@@ -1752,6 +1783,8 @@
 
         </div>
 
+        <section id="customerPaymentPanel" class="customer-detail-section ap-pay-card" aria-label="Pagos de crédito" hidden></section>
+
         <div id="customerCreditsContent">
 
           <p class="customer-empty">
@@ -1815,7 +1848,7 @@
 <!-- =========================================== -->
 
 <script
-  src="app.js?v=10-apeople-admin-2"
+  src="app.js?v=11-credit-payments-1"
   onerror="alert('No se pudo cargar app.js')">
 </script>
 
@@ -1893,6 +1926,8 @@
   </div>
 </dialog>
 
+<script src="credit-payments.js?v=1"></script>
+<script src="admin-stats.js?v=1"></script>
 <script src="ap-push.js?v=3"></script>
 </body>
 </html>

@@ -2878,3 +2878,31 @@ body.light .customer-order-card {
   text-align: center;
   font-size: 12px;
 }
+
+/* AP ACCESORIOS · Cuotas y comprobantes */
+.ap-pay-card,.ap-pay-admin-card{margin-block:0 16px;color:var(--text);background:var(--panel);border:1px solid var(--line);overflow-wrap:anywhere}
+.ap-pay-card h3,.ap-pay-admin-card h3{margin:.25rem 0 .75rem}
+.ap-pay-due{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.35rem .85rem;padding:.8rem 0}
+.ap-pay-due strong{font-size:1.2rem;color:var(--gold)}
+.ap-pay-due span{font-size:.9rem;color:var(--muted)}
+.ap-pay-callout{padding:.65rem .8rem;border:1px solid var(--line);border-inline-start:3px solid var(--gold);border-radius:8px}
+.ap-pay-fold{margin-top:.7rem;padding:.75rem;border:1px solid var(--line);border-radius:12px}
+.ap-pay-fold summary{color:var(--gold);font-weight:750;cursor:pointer;padding:.35rem .1rem}
+.ap-pay-fold form,.ap-pay-admin-form{display:grid;gap:.55rem;margin-top:.7rem}
+.ap-pay-form-status:empty,.ap-pay-feedback:empty,[data-admin-form-status]:empty,[data-pay-form-status]:empty,[data-proof-status]:empty{display:none}
+.ap-pay-card input,.ap-pay-card select,.ap-pay-admin-card textarea{width:100%;min-width:0;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:.7rem;font-size:16px}
+.ap-pay-details{margin:.25rem 0 .6rem;padding:.7rem;border-radius:9px;background:var(--bg);display:grid;gap:.3rem}
+.ap-pay-details div{display:flex;gap:.4rem;flex-wrap:wrap}
+.ap-pay-details dt{color:var(--muted)}
+.ap-pay-details dd{margin:0;font-weight:650}
+.ap-pay-text{white-space:pre-wrap}
+.ap-pay-history{display:grid;grid-template-columns:1fr auto;gap:.3rem;border-top:1px solid var(--line);padding:.65rem .1rem}
+.ap-pay-history p{grid-column:1/-1;margin:0}
+.ap-pay-tabs,.ap-pay-actions{display:flex;flex-wrap:wrap;gap:.55rem;margin:.6rem 0 1rem}
+.ap-pay-tabs [aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+.ap-pay-confirm{display:flex;align-items:center;gap:.5rem}
+.ap-pay-confirm input{accent-color:var(--gold);flex:0 0 auto}
+.ap-pay-proof{margin:.65rem 0}
+.ap-pay-proof img{display:block;max-width:100%;max-height:360px;object-fit:contain;border-radius:10px;margin:.45rem 0}
+.ap-pay-proof a{color:var(--gold)}
+.ap-pay-feedback:not(:empty){border:1px solid var(--gold);padding:.7rem;border-radius:10px;color:var(--text)}

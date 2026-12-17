@@ -1,0 +1,8 @@
+.ap-stats-toolbar{display:flex;gap:.6rem;align-items:end;flex-wrap:wrap;margin-block:1rem}
+.ap-stats-toolbar label{display:grid;gap:.35rem;color:var(--muted)}
+.ap-stats-toolbar input{max-width:100%;min-width:0;font-size:16px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:.6rem}
+.ap-stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:.8rem}
+.ap-stats-card{min-width:0;color:var(--text);background:var(--panel);border:1px solid var(--line);margin:0;overflow-wrap:anywhere}
+.ap-stats-row{display:flex;align-items:baseline;justify-content:space-between;gap:.55rem;border-bottom:1px solid var(--line);padding:.45rem 0;margin:0}
+.ap-stats-row strong{text-align:end;flex:0 1 auto}
+.ap-stats-row:last-child{border:0}
