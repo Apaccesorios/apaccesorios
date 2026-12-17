@@ -45,7 +45,7 @@
   const form=q('form'), input=q('input'), send=form.querySelector('button'), back=q('back');
   const escalate=q('escalate'), resolve=q('resolve'), menu=q('menu');
   const stateName={pending:'Esperando asesor',active:'Conversación con el equipo AP',resolved:'Conversación resuelta',self_service:'Asistente virtual'};
-  const fresh=()=>({thread_id:null,status:'self_service',offer:false,messages:[],guide:null});
+  const fresh=()=>({thread_id:null,chat_start_id:0,status:'self_service',offer:false,messages:[],guide:null});
   const quickQuestions=[
     ['Mi próxima cuota','¿Cuándo vence mi próxima cuota?'],
     ['Cuánto debo','¿Cuánto debo en total?'],
@@ -156,7 +156,7 @@
     const selfHelp=role==='customer'&&(snapshot.status==='self_service'||snapshot.status==='resolved');
     const guide=selfHelp&&!snapshot.offer ? snapshot.guide : null;
     title.textContent=list?'Chats de soporte':role==='admin'?selectedName||'Cliente':'Ayuda AP';
-    status.textContent=list?'Servicio al cliente':stateName[snapshot.status]||'Servicio al cliente';
+    status.textContent=list?'Solo conversaciones sin resolver':stateName[snapshot.status]||'Servicio al cliente';
     back.hidden=!thread||role!=='admin';
     form.hidden=list||closed;
     input.disabled=busy||!ready;
@@ -216,7 +216,19 @@
     ))addQuickQuestions(log);
     if(force||nearEnd)log.scrollTop=log.scrollHeight;
   }
-  function apply(data){snapshot={...fresh(),...data,messages:Array.isArray(data?.messages)?data.messages:[]};ready=true}
+  function apply(data){
+    const next={...fresh(),...data,messages:Array.isArray(data?.messages)?data.messages:[]};
+    if(role==='customer'&&next.chat_start_id!==snapshot.chat_start_id){
+      drafts.delete('customer');input.value='';lastOp=null;fitDraft();
+    }
+    snapshot=next;ready=true;
+  }
+  function showOpenCases(doneId=null){
+    if(doneId){inbox=inbox.filter(x=>x.id!==doneId);drafts.delete(doneId);}
+    showBadge(inbox.filter(x=>x.status==='pending').length);
+    thread=null;selectedName='';snapshot=fresh();lastOp=null;ready=true;
+    setDraft();warn();render(true);
+  }
   async function refresh(force=false){
     if(!role||busy||(!force&&loading)||document.visibilityState==='hidden')return;
     if(!drawer.open&&role!=='admin')return;
@@ -226,9 +238,14 @@
       await assertSession(e,r);
       const res=list?await api.rpc('ap_support_inbox'):await api.rpc('ap_support_read',t?{p_thread:t}:{});
       if(!same(e,r)||req!==serial||thread!==t)return;
+      if(r==='admin'&&!list&&(res.data?.status==='resolved'||res.error?.code==='42501')){
+        showOpenCases(t);void refresh(true);return;
+      }
       if(res.error)throw res.error;
-      if(list){inbox=Array.isArray(res.data)?res.data:[];showBadge(inbox.filter(x=>x.status==='pending').length);ready=true;}
-      else apply(res.data);
+      if(list){
+        inbox=Array.isArray(res.data)?res.data.filter(x=>['pending','active'].includes(x?.status)):[];
+        showBadge(inbox.filter(x=>x.status==='pending').length);ready=true;
+      }else apply(res.data);
       if(drawer.open){warn();render(force)}
     }catch{
       if(drawer.open&&same(e,r)&&req===serial){warn('No pudimos cargar el chat. Comprueba tu conexión o vuelve a abrirlo.');render()}
@@ -246,7 +263,13 @@
       done?.();render(true);
     }catch(err){
       if(same(e,r)&&thread===t)warn(err?.code==='22023'?'El mensaje no se pudo procesar. Prueba con una frase más breve.':'No se pudo completar. Comprueba tu conexión y vuelve a intentarlo.');
-    }finally{if(same(e,r)){busy=false;render();if(!drawer.open&&r==='admin'){thread=null;ready=false;void refresh(true)}}}
+    }finally{if(same(e,r)){
+      busy=false;render();
+      if(r==='admin'&&(!drawer.open||!thread)){
+        if(!drawer.open){thread=null;ready=false;}
+        void refresh(true);
+      }
+    }}
   }
   function openPanel(event){
     syncRole();if(!role||drawer.open||!drawer.showModal)return;
@@ -284,7 +307,10 @@
 
   menu.onclick=()=>submitText('Menú',true);
   escalate.onclick=()=>void action('ap_support_escalate',{},null);
-  resolve.onclick=()=>void action('ap_support_resolve',{p_thread:thread},null);
+  resolve.onclick=()=>{
+    const doneId=thread;
+    if(doneId)void action('ap_support_resolve',{p_thread:doneId},()=>showOpenCases(doneId));
+  };
   function poll(){
     if(document.visibilityState!=='hidden'&&(drawer.open||role==='admin'))void refresh();
     timer=setTimeout(poll,drawer.open?5500:24000);

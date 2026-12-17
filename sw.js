@@ -1,14 +1,14 @@
 
-const CACHE = 'ap-accesorios-v29-prestamos-piloto';
+const CACHE = 'ap-accesorios-v30-chat-inactivo';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=17-barra-mas-baja',
+  './styles.css?v=18-barra-contraste',
   './app.js?v=21-cerrar-foto',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
-  './ap-support.js?v=5-botones-alineados',
+  './ap-support.js?v=6-cierre-inactivo',
   './ap-support.css?v=6-botones-alineados',
   './shipping-ui.js?v=3',
   './shipping-ui.css?v=3',

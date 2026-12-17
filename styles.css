@@ -2504,6 +2504,7 @@ textarea {
   color: #d8d8d8 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+  transition: none;
 }
 
 /* ICONOS MODERNOS */
@@ -2543,7 +2544,7 @@ textarea {
 
 /* OPCIÓN ACTIVA EN DORADO */
 
-.customer-bottom-nav .customer-tab.active,
+#customerSection .customer-bottom-nav .customer-tab.active,
 #adminBottomNav button.active {
   background: transparent !important;
   color: #d6ad55 !important;
@@ -2816,9 +2817,9 @@ body.light #adminBottomNav {
   border-top-color: var(--line);
   box-shadow: 0 -4px 16px rgba(66, 49, 18, .13);
 }
-body.light .customer-bottom-nav .customer-tab,
-body.light #adminBottomNav button { color: var(--muted) !important; }
-body.light .customer-bottom-nav .customer-tab.active,
+body.light #customerSection .customer-bottom-nav .customer-tab,
+body.light #adminBottomNav button { color: var(--text) !important; }
+body.light #customerSection .customer-bottom-nav .customer-tab.active,
 body.light #adminBottomNav button.active {
   color: var(--gold2) !important;
   background: var(--light-tint) !important;

@@ -18,7 +18,10 @@ const root={text:'¿Sobre qué tema necesitas ayuda?\n1. Pedidos y domicilios\n2
 const delivery={text:'Pedidos y domicilios:\n1. ¿Cuánto falta para que llegue mi pedido?\n0. Volver al menú principal',options:[
   {number:1,label:'¿Cuánto falta para que llegue mi pedido?'},{number:0,label:'Volver al menú principal'}]};
 const t={status:'self_service',offer:false,messages:[],guide:root};
-window.T={calls:[],ready:false,t,badge:0};
+const pending={id:'00000000-0000-4000-8000-000000000003',customer_name:'Caso pendiente',status:'pending'};
+const active={id:'00000000-0000-4000-8000-000000000004',customer_name:'Caso en atención',status:'active'};
+const resolved={id:'00000000-0000-4000-8000-000000000005',customer_name:'Caso resuelto antiguo',status:'resolved'};
+window.T={calls:[],ready:false,t,badge:0,inbox:[pending,active,resolved]};
 const ask=(body,kind)=>({id:t.messages.length+1,kind,body,created_at:new Date().toISOString()});
 window.supabase={createClient:()=>({
  auth:{
@@ -30,8 +33,9 @@ window.supabase={createClient:()=>({
  channel(){const c={on:()=>c,subscribe:()=>c};return c},
  rpc:async(fn,args)=>{
   T.calls.push({fn,args});
-  if(fn==='ap_support_read')return {data:t};
-  if(fn==='ap_support_inbox')return {data:[]};
+  if(fn==='ap_support_read')return {data:args?.p_thread?{...t,status:pending.status,messages:[]}:t};
+  if(fn==='ap_support_inbox')return {data:T.inbox};
+  if(fn==='ap_support_resolve'){pending.status='resolved';return {data:{...t,status:'resolved'}};}
   if(fn==='ap_support_send'){
    const msg=args.p_body;
    t.messages.push(ask(msg,'customer'));
@@ -74,6 +78,19 @@ with sync_playwright() as pw:
             assert n.locator('button').count()==count
             rect=n.bounding_box()
             assert rect['height'] <= 48+reserved and abs(rect['y']+rect['height']-800)<1, (width,rect)
+            ratios=n.evaluate("""bar => {
+              const rgb=v=>(v.match(/[0-9.]+/g)||[]).map(Number);
+              const lum=a=>a.slice(0,3).map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4)
+                .reduce((r,n,i)=>r+n*[.2126,.7152,.0722][i],0);
+              return [...bar.querySelectorAll('button')].map(b=>{
+                const btn=rgb(getComputedStyle(b).backgroundColor);
+                const bg=lum(btn[3]===0?rgb(getComputedStyle(bar).backgroundColor):btn);
+                const contrast=node=>{const fg=lum(rgb(getComputedStyle(node).color));return (Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05)};
+                return [contrast(b.querySelector('small')),contrast(b.querySelector('svg')),b.classList.contains('active'),getComputedStyle(b).color];
+              });
+            }""")
+            assert all(c[0]>=4.5 and c[1]>=3 for c in ratios), (width,ratios)
+            assert any(c[2] for c in ratios) and len({c[3] for c in ratios})>1, ratios
             for button in n.locator('button').all():
                 b=button.bounding_box()
                 icon=button.locator('svg').bounding_box()
@@ -135,6 +152,12 @@ with sync_playwright() as pw:
         expect(dialog.get_by_text('Esperando asesor')).to_be_visible()
         expect(dialog.get_by_role('button',name='Ver opciones')).to_be_hidden()
         assert page.evaluate("T.calls.filter(c=>c.fn==='ap_support_send').map(c=>c.args.p_body)")==['1','1','Menú','no entiendo']
+        draft.fill('Borrador anterior')
+        dialog.get_by_role('button',name='Cerrar servicio al cliente').click()
+        page.evaluate("Object.assign(T.t, {chat_start_id:25,status:'self_service',messages:[],offer:false,guide:{text:'Nuevo chat', options:[{number:1,label:'Pedidos y domicilios'}]}})")
+        fab.click()
+        expect(dialog.get_by_text('Nuevo chat',exact=False)).to_be_visible()
+        expect(draft).to_have_value('')
         dialog.get_by_role('button',name='Cerrar servicio al cliente').click()
         page.evaluate("showAdmin()")
         admin_nav=page.locator('#adminBottomNav')
@@ -145,6 +168,15 @@ with sync_playwright() as pw:
         admin_nav.get_by_role('button',name='Pedidos').click()
         expect(page.locator('#adminOrdersView')).to_be_visible()
         compact(admin_nav,5,20)
+        page.get_by_role('button',name='Abrir servicio al cliente',exact=False).click()
+        expect(dialog.get_by_role('button',name='Caso pendiente',exact=False)).to_be_visible()
+        expect(dialog.get_by_role('button',name='Caso en atención',exact=False)).to_be_visible()
+        expect(dialog.get_by_role('button',name='Caso resuelto antiguo',exact=False)).to_have_count(0)
+        dialog.get_by_role('button',name='Caso pendiente',exact=False).click()
+        dialog.get_by_role('button',name='Marcar como resuelto').click()
+        expect(dialog.get_by_role('heading',name='Chats de soporte')).to_be_visible()
+        expect(dialog.get_by_role('button',name='Caso pendiente',exact=False)).to_have_count(0)
+        expect(dialog.get_by_role('button',name='Caso en atención',exact=False)).to_be_visible()
         assert not errors,errors
         ctx.close()
     browser.close()
