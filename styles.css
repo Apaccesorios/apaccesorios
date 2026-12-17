@@ -2843,3 +2843,5 @@ body.light .customer-order-card {
 /* El feed tiene su propia pantalla; el resumen de cuenta sigue en las demás secciones. */
 #customerSection.apeople-feed-focus > .customer-welcome,
 #customerSection.apeople-feed-focus > .customer-credit-summary { display: none; }
+#customerSection.apeople-feed-focus { margin-top: 0; }
+#customerSection.apeople-feed-focus .apeople-header { padding: 10px 0 8px; }

@@ -6594,6 +6594,13 @@ function crearTarjetaAPeople(publicacion) {
   // EVENTO ME GUSTA
   // ==================================================
 
+  const cuerpo = tarjeta.querySelector('.apeople-review-text');
+  const opinion = String(publicacion.review_text || '').trim();
+  if (cuerpo) {
+    cuerpo.textContent = opinion;
+    cuerpo.hidden = !opinion;
+  }
+
   const botonLike = tarjeta.querySelector(
     '.apeople-like-btn'
   );
@@ -10143,6 +10150,9 @@ function crearTarjetaResenaAPeopleAdmin(resena) {
   // ==================================================
   // FOTOGRAFÍAS DE LA PUBLICACIÓN
   // ==================================================
+
+  const cuerpoAdmin = tarjeta.querySelector('.apeople-review-text');
+  if (cuerpoAdmin) cuerpoAdmin.textContent = String(resena.review_text || '').trim() || 'Sin comentario adicional.';
 
   const encabezadoFoto = tarjeta.querySelector('.apeople-admin-post-header');
   encabezadoFoto?.after(crearFotoCatalogoAPeople(resena,true));
