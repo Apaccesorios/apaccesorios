@@ -9,7 +9,7 @@
 
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=10-orders-1">
+  <link rel="stylesheet" href="styles.css?v=10-credit-folders-1">
 
   <title>AP ACCESORIOS</title>
 
@@ -1108,6 +1108,7 @@
             </p>
           </div>
 
+          <button type="button" id="refreshAdminCreditsBtn" class="secondary-btn">Actualizar</button>
         </div>
 
         <div class="customer-detail-section">
@@ -1118,6 +1119,34 @@
             Revisa las solicitudes recibidas y verifica
             los documentos de cada cliente.
           </p>
+
+          <div id="adminCreditFolders" class="credit-folders orders-categories" role="group" aria-label="Carpetas de solicitudes de crédito">
+            <button type="button" class="order-category" data-credit-folder="pending" aria-pressed="true">
+              <svg class="order-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <span data-credit-folder-label>Pendientes</span><span class="order-category-count" data-credit-folder-count aria-label="Sin consultar">–</span>
+            </button>
+            <button type="button" class="order-category" data-credit-folder="approved" aria-pressed="false">
+              <svg class="order-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg>
+              <span data-credit-folder-label>Aprobadas</span><span class="order-category-count" data-credit-folder-count aria-label="Sin consultar">–</span>
+            </button>
+            <button type="button" class="order-category" data-credit-folder="correction_required" aria-pressed="false">
+              <svg class="order-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6"/></svg>
+              <span data-credit-folder-label>Por corregir</span><span class="order-category-count" data-credit-folder-count aria-label="Sin consultar">–</span>
+            </button>
+            <button type="button" class="order-category" data-credit-folder="rejected" aria-pressed="false">
+              <svg class="order-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 4v5c0 5-3.5 8-9 10-5.5-2-9-5-9-10V7zM9 9l6 6m0-6-6 6"/></svg>
+              <span data-credit-folder-label>Rechazadas</span><span class="order-category-count" data-credit-folder-count aria-label="Sin consultar">–</span>
+            </button>
+            <button type="button" class="order-category" data-credit-folder="cancelled" aria-pressed="false">
+              <svg class="order-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m6 18 12-12"/></svg>
+              <span data-credit-folder-label>Canceladas</span><span class="order-category-count" data-credit-folder-count aria-label="Sin consultar">–</span>
+            </button>
+          </div>
+          <div class="order-category-heading">
+            <h2 id="adminCreditFolderTitle">Pendientes</h2>
+            <button type="button" class="secondary-btn" id="adminCreditShowAll" aria-pressed="false">Ver todas</button>
+          </div>
+          <p id="adminCreditFolderCount" class="muted" aria-live="polite">Consultando solicitudes...</p>
 
           <div id="adminCreditApplications">
             <p class="muted">
@@ -1800,7 +1829,7 @@
 <!-- =========================================== -->
 
 <script
-  src="app.js?v=10-orders-1"
+  src="app.js?v=10-credit-folders-1"
   onerror="alert('No se pudo cargar app.js')">
 </script>
 

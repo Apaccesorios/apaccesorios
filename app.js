@@ -596,14 +596,17 @@ document.getElementById('adminCustomersList')
 // SOLICITUDES DE CRÉDITO - ADMINISTRADOR
 // ==================================================
 
+let creditFoldersSelected = 'pending';
+let creditFoldersData = null;
+let creditFoldersLoad = 0;
+let creditFoldersRender = 0;
+let creditFoldersError = '';
+
 async function cargarSolicitudesCreditoAdmin() {
-  const contenedor = document.getElementById('adminCreditApplications');
-  if (!contenedor) return;
-
-  contenedor.innerHTML = `
-    <p class="muted">Consultando solicitudes de crédito...</p>
-  `;
-
+  const request = ++creditFoldersLoad;
+  creditFoldersData = null;
+  creditFoldersError = '';
+  void mostrarCarpetaCreditoAdmin();
   try {
     const { data, error } = await supabaseClient
       .from('credit_applications')
@@ -632,17 +635,76 @@ async function cargarSolicitudesCreditoAdmin() {
       .order('created_at', { ascending: false });
 
     if (error) throw error;
+    if (request !== creditFoldersLoad) return;
+    creditFoldersData = data || [];
+    await mostrarCarpetaCreditoAdmin();
+  } catch (error) {
+    if (request !== creditFoldersLoad) return;
+    console.error('Error cargando solicitudes de crédito:', error);
+    creditFoldersError = error.message || 'Revisa tu conexión.';
+    await mostrarCarpetaCreditoAdmin();
+  }
+}
 
-    if (!data || data.length === 0) {
-      contenedor.innerHTML = `
-        <p class="customer-empty">
-          No hay solicitudes de crédito registradas.
-        </p>
-      `;
-      return;
-    }
+function estadoCarpetaCreditoAdmin(status) {
+  return status === 'canceled' ? 'cancelled' : status;
+}
 
-    const fichas = await Promise.all(data.map(async solicitud => {
+async function mostrarCarpetaCreditoAdmin() {
+  const contenedor = document.getElementById('adminCreditApplications');
+  const folders = document.getElementById('adminCreditFolders');
+  if (!contenedor || !folders || adminSection?.hidden || adminViews.credits?.hidden) return;
+
+  const render = ++creditFoldersRender;
+  const filtro = creditFoldersSelected;
+  const registros = creditFoldersData || [];
+  const counts = new Map();
+  for (const record of registros) {
+    const status = estadoCarpetaCreditoAdmin(record.status);
+    counts.set(status, (counts.get(status) ?? 0) + 1);
+  }
+
+  let titulo = 'Todas las solicitudes';
+  for (const button of folders.querySelectorAll('[data-credit-folder]')) {
+    const value = button.dataset.creditFolder;
+    const count = counts.get(value) || 0;
+    const selected = filtro === value;
+    button.setAttribute('aria-pressed', String(selected));
+    const badge = button.querySelector('[data-credit-folder-count]');
+    badge.textContent = creditFoldersData ? String(count) : '–';
+    badge.setAttribute('aria-label', creditFoldersData ? count + (count === 1 ? ' solicitud' : ' solicitudes') : 'Sin consultar');
+    if (selected) titulo = button.querySelector('[data-credit-folder-label]').textContent;
+  }
+  document.getElementById('adminCreditFolderTitle').textContent = titulo;
+  document.getElementById('adminCreditShowAll').setAttribute('aria-pressed', String(!filtro));
+
+  const totalLabel = document.getElementById('adminCreditFolderCount');
+  if (creditFoldersError) {
+    totalLabel.textContent = 'No se pudo consultar el total.';
+    contenedor.innerHTML = '<p class="message">No fue posible cargar las solicitudes: '+escapeHTML(creditFoldersError)+'</p>';
+    return;
+  }
+  if (!creditFoldersData) {
+    totalLabel.textContent = 'Consultando solicitudes...';
+    contenedor.replaceChildren();
+    return;
+  }
+
+  const visibles = registros.filter(record => !filtro || estadoCarpetaCreditoAdmin(record.status) === filtro);
+  totalLabel.textContent = visibles.length + (visibles.length === 1 ? ' solicitud' : ' solicitudes');
+  if (!visibles.length) {
+    const message = document.createElement('p');
+    message.className = 'customer-empty';
+    message.textContent = filtro === 'cancelled'
+      ? 'No hay solicitudes canceladas. Las rechazadas están en su propia carpeta.'
+      : filtro ? 'No hay solicitudes en esta carpeta.' : 'No hay solicitudes de crédito registradas.';
+    contenedor.replaceChildren(message);
+    return;
+  }
+
+  contenedor.innerHTML = '<p class="muted">Abriendo solicitudes...</p>';
+  try {
+    const fichas = await Promise.all(visibles.map(async solicitud => {
       const cliente = solicitud.customers || {};
 
       const [fotoFrontal, fotoPosterior, fotoSelfie] = await Promise.all([
@@ -660,7 +722,9 @@ async function cargarSolicitudesCreditoAdmin() {
         pending: 'Pendiente de revisión',
         approved: 'Aprobada',
         rejected: 'Rechazada',
-        correction_required: 'Correcciones solicitadas'
+        correction_required: 'Correcciones solicitadas',
+        cancelled: 'Cancelada',
+        canceled: 'Cancelada'
       };
 
       return `
@@ -702,19 +766,19 @@ async function cargarSolicitudesCreditoAdmin() {
 
             <p><strong>Cédula - parte frontal:</strong>
               ${fotoFrontal
-                ? `<a href="${fotoFrontal}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>`
+                ? `<a href="${escapeHTML(fotoFrontal)}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>`
                 : 'No disponible'}
             </p>
 
             <p><strong>Cédula - parte posterior:</strong>
               ${fotoPosterior
-                ? `<a href="${fotoPosterior}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>`
+                ? `<a href="${escapeHTML(fotoPosterior)}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>`
                 : 'No disponible'}
             </p>
 
             <p><strong>Foto tipo selfie:</strong>
               ${fotoSelfie
-                ? `<a href="${fotoSelfie}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>`
+                ? `<a href="${escapeHTML(fotoSelfie)}" target="_blank" rel="noopener" class="credit-document-link">Ver fotografía</a>`
                 : 'No disponible'}
             </p>
           </div>
@@ -786,84 +850,94 @@ async function cargarSolicitudesCreditoAdmin() {
       `;
     }));
 
+    if (render !== creditFoldersRender || adminSection?.hidden || adminViews.credits?.hidden) return;
     contenedor.innerHTML = fichas.join('');
-
-    contenedor.onclick = async event => {
-      const boton = event.target.closest('[data-credit-decision]');
-      if (!boton) return;
-
-      const decision = boton.dataset.creditDecision;
-const applicationId = boton.dataset.applicationId;
-const ficha = boton.closest('.credit-application-card');
-
-      if (!ficha) return;
-
-      const observaciones = ficha
-        .querySelector('.credit-admin-observations')
-        ?.value.trim() || '';
-
-      let cupoAprobado = null;
-
-      if (decision === 'approved') {
-        cupoAprobado = Number(
-          ficha.querySelector('.credit-approved-limit')?.value
-        );
-
-        if (!Number.isFinite(cupoAprobado) || cupoAprobado <= 0) {
-          alert('Ingresa un cupo aprobado válido.');
-          return;
-        }
-      }
-
-      const mensajes = {
-        approved: '¿Confirmas que deseas aprobar esta solicitud?',
-        rejected: '¿Confirmas que deseas rechazar esta solicitud?',
-        correction_required: '¿Deseas solicitar correcciones al cliente?'
-      };
-
-      if (!confirm(mensajes[decision])) return;
-
-      try {
-        boton.disabled = true;
-        boton.textContent = 'Procesando...';
-
-        const { data, error } = await supabaseClient.rpc(
-          'admin_revisar_solicitud_credito',
-          {
-            p_application_id: applicationId,
-            p_decision: decision,
-            p_approved_limit: cupoAprobado,
-            p_observations: observaciones || null
-          }
-        );
-
-        if (error) throw error;
-
-        if (data && data.success === false) {
-          throw new Error(data.message || 'No se pudo revisar la solicitud.');
-        }
-
-        alert(data?.message || 'Solicitud revisada correctamente.');
-        await cargarSolicitudesCreditoAdmin();
-
-      } catch (error) {
-        console.error('Error revisando solicitud:', error);
-        alert('No fue posible procesar la solicitud: ' + error.message);
-        boton.disabled = false;
-        boton.textContent = 'Intentar nuevamente';
-      }
-    };
-
   } catch (error) {
-    console.error('Error cargando solicitudes de crédito:', error);
-
-    contenedor.innerHTML = `
-      <p class="message">
-        No fue posible cargar las solicitudes: ${escapeHTML(error.message)}
-      </p>
-    `;
+    if (render !== creditFoldersRender || adminSection?.hidden || adminViews.credits?.hidden) return;
+    console.error('Error abriendo solicitudes de crédito:', error);
+    contenedor.innerHTML = '<p class="message">No fue posible abrir esta carpeta. Toca Actualizar para intentarlo de nuevo.</p>';
   }
 }
+
+document.getElementById('adminCreditFolders')?.addEventListener('click', event => {
+  const button = event.target.closest('[data-credit-folder]');
+  if (!button || !event.currentTarget.contains(button)) return;
+  creditFoldersSelected = button.dataset.creditFolder;
+  void mostrarCarpetaCreditoAdmin();
+});
+
+document.getElementById('adminCreditShowAll')?.addEventListener('click', () => {
+  creditFoldersSelected = '';
+  void mostrarCarpetaCreditoAdmin();
+});
+
+document.getElementById('refreshAdminCreditsBtn')?.addEventListener('click', cargarSolicitudesCreditoAdmin);
+
+document.getElementById('adminCreditApplications')?.addEventListener('click', async event => {
+  const boton = event.target.closest('[data-credit-decision]');
+  if (!boton) return;
+
+  const decision = boton.dataset.creditDecision;
+  const applicationId = boton.dataset.applicationId;
+  const ficha = boton.closest('.credit-application-card');
+
+  if (!ficha) return;
+
+  const observaciones = ficha
+    .querySelector('.credit-admin-observations')
+    ?.value.trim() || '';
+
+  let cupoAprobado = null;
+
+  if (decision === 'approved') {
+    cupoAprobado = Number(
+      ficha.querySelector('.credit-approved-limit')?.value
+    );
+
+    if (!Number.isFinite(cupoAprobado) || cupoAprobado <= 0) {
+      alert('Ingresa un cupo aprobado válido.');
+      return;
+    }
+  }
+
+  const mensajes = {
+    approved: '¿Confirmas que deseas aprobar esta solicitud?',
+    rejected: '¿Confirmas que deseas rechazar esta solicitud?',
+    correction_required: '¿Deseas solicitar correcciones al cliente?'
+  };
+
+  if (!confirm(mensajes[decision])) return;
+
+  try {
+    boton.disabled = true;
+    boton.textContent = 'Procesando...';
+
+    const { data, error } = await supabaseClient.rpc(
+      'admin_revisar_solicitud_credito',
+      {
+        p_application_id: applicationId,
+        p_decision: decision,
+        p_approved_limit: cupoAprobado,
+        p_observations: observaciones || null
+      }
+    );
+
+    if (error) throw error;
+
+    if (data && data.success === false) {
+      throw new Error(data.message || 'No se pudo revisar la solicitud.');
+    }
+
+    alert(data?.message || 'Solicitud revisada correctamente.');
+    await cargarSolicitudesCreditoAdmin();
+
+  } catch (error) {
+    console.error('Error revisando solicitud:', error);
+    alert('No fue posible procesar la solicitud: ' + error.message);
+    boton.disabled = false;
+    boton.textContent = 'Intentar nuevamente';
+  }
+});
 
 // ==================================================
 // ABRIR FICHA INDIVIDUAL DEL CLIENTE

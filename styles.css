@@ -2587,3 +2587,11 @@ body.light #adminOrdersView .order-status-select { color-scheme: light; }
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
+
+/* Créditos usa la misma navegación visual que Pedidos. */
+#adminCreditsView .credit-folders { margin-top: 14px; }
+#adminCreditsView .credit-folders .order-category { min-height: 86px; }
+#adminCreditApplications { display: grid; gap: 12px; margin-top: 10px; }
+@media (min-width: 670px) {
+  #adminCreditsView .credit-folders { grid-template-columns: repeat(5,minmax(0,1fr)); }
+}
