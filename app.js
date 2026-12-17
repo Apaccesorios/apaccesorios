@@ -74,6 +74,9 @@ const toast = document.getElementById('toast');
 
 let customerProducts = [];
 let adminProducts = [];
+let adminInventoryLoad = null;
+let adminInventoryState = 'loading';
+let editingProductCategory = '';
 let editingProductStock = null;
 let adminCustomers = [];
 let selectedAdminCategory = '';
@@ -553,6 +556,7 @@ function mostrarVistaAdmin(nombre) {
   }
 
   if (nombre === 'register') {
+    void cargarProductos();
     setTimeout(() => {
       document.getElementById('productName')?.focus({
         preventScroll: true
@@ -1783,6 +1787,9 @@ async function cerrarSesion() {
 
   customerProducts = [];
   adminProducts = [];
+  adminInventoryLoad = null;
+  adminInventoryState = 'loading';
+  actualizarSelectorCategoria('');
   adminOrders = [];
   customerOrders = [];
   mediosPagoDisponibles = [];
@@ -1905,8 +1912,86 @@ async function subirImagen(file) {
 // LIMPIAR FORMULARIO
 // ==================================================
 
+const productCategorySelect = document.getElementById('productCategory');
+const newProductCategory = document.getElementById('newProductCategory');
+const newProductCategoryFields = document.getElementById('newProductCategoryFields');
+const productCategoryStatus = document.getElementById('productCategoryStatus');
+const retryProductCategories = document.getElementById('retryProductCategories');
+const categoryCollator = new Intl.Collator('es', { sensitivity: 'base' });
+
+function categoriasDelInventario() {
+  return [...new Set(adminProducts
+    .map(product => product.category)
+    .filter(category => typeof category === 'string' && category.trim()))]
+    .sort((a, b) => a.localeCompare(b, 'es'));
+}
+
+function valorCategoriaExistente(category) {
+  return 'existing:' + category;
+}
+
+function normalizarNombreCategoria(value) {
+  return value.trim().replace(/\s+/gu, ' ').normalize('NFC');
+}
+
+function mostrarCampoCategoriaNueva() {
+  const creando = productCategorySelect?.value === 'new';
+  if (newProductCategoryFields) newProductCategoryFields.hidden = !creando;
+  if (newProductCategory) {
+    newProductCategory.disabled = !creando;
+    newProductCategory.required = creando;
+  }
+}
+
+function actualizarSelectorCategoria(selected = productCategorySelect?.value || '') {
+  if (!productCategorySelect) return;
+  const categorias = categoriasDelInventario();
+  if (editingProductCategory && !categorias.includes(editingProductCategory)) {
+    categorias.push(editingProductCategory);
+    categorias.sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  const listo = adminInventoryState === 'ready';
+  const fallo = adminInventoryState === 'error';
+  const placeholder = listo || categorias.length
+    ? 'Selecciona una categoría'
+    : fallo ? 'Categorías no disponibles' : 'Cargando categorías…';
+  const opciones = [new Option(placeholder, ''),
+    ...categorias.map(category => new Option(category, valorCategoriaExistente(category)))];
+  if (listo) opciones.push(new Option('+ Crear una categoría nueva', 'new'));
+  productCategorySelect.replaceChildren(...opciones);
+  productCategorySelect.disabled = !listo && !categorias.length;
+  productCategorySelect.value = opciones.some(option => option.value === selected) ? selected : '';
+  if (productCategoryStatus) {
+    productCategoryStatus.hidden = !fallo;
+    productCategoryStatus.textContent = fallo ? 'No se pudieron actualizar las categorías.' : '';
+  }
+  if (retryProductCategories) retryProductCategories.hidden = !fallo;
+  mostrarCampoCategoriaNueva();
+}
+
+function categoriaDelFormulario() {
+  const selected = productCategorySelect?.value || '';
+  if (selected.startsWith('existing:')) return selected.slice('existing:'.length);
+  if (selected !== 'new' || adminInventoryState !== 'ready') return '';
+  const nombre = normalizarNombreCategoria(newProductCategory?.value || '');
+  if (!nombre) return '';
+  const categorias = categoriasDelInventario();
+  return categorias.find(category => category === nombre) ??
+    categorias.find(category => categoryCollator.compare(normalizarNombreCategoria(category), nombre) === 0) ??
+    nombre;
+}
+
+productCategorySelect?.addEventListener('change', () => {
+  mostrarCampoCategoriaNueva();
+  if (productCategorySelect.value === 'new') newProductCategory?.focus();
+});
+retryProductCategories?.addEventListener('click', () => { void cargarProductos(); });
+
 function limpiarFormulario() {
   productForm?.reset();
+  editingProductCategory = '';
+  actualizarSelectorCategoria('');
 
   const productIdInput = document.getElementById('productId');
   const formTitle = document.getElementById('formTitle');
@@ -1939,9 +2024,16 @@ productForm?.addEventListener('submit', async (event) => {
     const gallery = window.apProductGallery;
     if(!gallery)throw new Error('No se cargó la galería. Vuelve a abrir la app.');
 
+    if (adminInventoryLoad) await adminInventoryLoad;
+    const category = categoriaDelFormulario();
+    if (!category) {
+      if (productMessage) productMessage.textContent = 'Elige una categoría o escribe el nombre de una nueva.';
+      return;
+    }
+
     const product = {
       name: document.getElementById('productName').value.trim(),
-      category: document.getElementById('productCategory').value.trim(),
+      category,
       description: document.getElementById('productDescription').value.trim(),
       purchase_price: Number(
         document.getElementById('purchasePrice').value
@@ -2080,13 +2172,7 @@ function cargarCategoriasAdmin() {
   const container = document.getElementById('adminCategoryTabs');
   if (!container) return;
 
-  const categorias = [
-    ...new Set(
-      adminProducts
-        .map(product => product.category)
-        .filter(category => category && category.trim())
-    )
-  ].sort((a, b) => a.localeCompare(b, 'es'));
+  const categorias = categoriasDelInventario();
 
   container.replaceChildren();
 
@@ -2167,31 +2253,42 @@ function mostrarProductosAdmin() {
 // CONSULTAR INVENTARIO ADMINISTRATIVO
 // ==================================================
 
-async function cargarProductos() {
-  if (!productList) return;
+function cargarProductos() {
+  if (!productList) return Promise.resolve();
+  if (adminInventoryLoad) return adminInventoryLoad;
   productList.textContent = 'Cargando productos...';
 
-  const { data, error } = await supabaseClient
-    .rpc('admin_obtener_productos');
+  const request = Promise.resolve().then(async () => {
+    try {
+      const { data, error } = await supabaseClient.rpc('admin_obtener_productos');
+      if (adminInventoryLoad !== request) return;
+      if (error) throw error;
 
-  if (error) {
-    productList.textContent =
-      'Error al cargar el inventario: ' + error.message;
+      adminProducts = (data || []).sort((a, b) =>
+        new Date(b.created_at || 0) - new Date(a.created_at || 0)
+      );
+      adminInventoryState = 'ready';
 
-    console.error('Error en admin_obtener_productos:', error);
-    return;
-  }
+      const productCountEl = document.getElementById('productCount');
+      if (productCountEl) productCountEl.textContent = adminProducts.length;
 
-  adminProducts = (data || []).sort((a, b) => {
-    return new Date(b.created_at || 0) -
-      new Date(a.created_at || 0);
+      cargarCategoriasAdmin();
+      mostrarProductosAdmin();
+    } catch (error) {
+      if (adminInventoryLoad !== request) return;
+      adminInventoryState = 'error';
+      productList.textContent = 'Error al cargar el inventario: ' + error.message;
+      console.error('Error en admin_obtener_productos:', error);
+    } finally {
+      if (adminInventoryLoad === request) {
+        adminInventoryLoad = null;
+        actualizarSelectorCategoria();
+      }
+    }
   });
 
-  const productCountEl = document.getElementById('productCount');
-  if (productCountEl) productCountEl.textContent = adminProducts.length;
-
-  cargarCategoriasAdmin();
-  mostrarProductosAdmin();
+  adminInventoryLoad = request;
+  return request;
 }
 
 // ==================================================
@@ -2325,7 +2422,9 @@ function editarProducto(product) {
 
   if (productIdInput) productIdInput.value = product.id;
   document.getElementById('productName').value = product.name;
-  document.getElementById('productCategory').value = product.category || '';
+  editingProductCategory = product.category || '';
+  if (newProductCategory) newProductCategory.value = '';
+  actualizarSelectorCategoria(editingProductCategory ? valorCategoriaExistente(editingProductCategory) : '');
   document.getElementById('productDescription').value = product.description || '';
   document.getElementById('purchasePrice').value = product.purchase_price;
   document.getElementById('salePrice').value = product.sale_price;

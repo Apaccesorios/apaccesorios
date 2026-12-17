@@ -9,7 +9,7 @@
 
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=11-credit-payments-2">
+  <link rel="stylesheet" href="styles.css?v=12-categorias-1">
 
   <title>AP ACCESORIOS</title>
 
@@ -590,13 +590,15 @@
           >
 
           <label for="productCategory">Categoría</label>
-
-          <input
-            id="productCategory"
-            type="text"
-            placeholder="Ej. Accesorios"
-            required
-          >
+          <select id="productCategory" required disabled aria-describedby="productCategoryStatus">
+            <option value="">Cargando categorías…</option>
+          </select>
+          <p id="productCategoryStatus" class="muted" role="status" hidden></p>
+          <button type="button" id="retryProductCategories" class="secondary-btn" hidden>Volver a cargar categorías</button>
+          <div id="newProductCategoryFields" hidden>
+            <label for="newProductCategory">Nombre de la categoría nueva</label>
+            <input id="newProductCategory" type="text" placeholder="Ej. Accesorios" disabled>
+          </div>
 
           <label for="productDescription">
             Descripción
@@ -1874,7 +1876,7 @@
 
 <script src="product-gallery.js?v=1"></script>
 <script
-  src="app.js?v=18-galeria-productos-1"
+  src="app.js?v=19-categorias-1"
   onerror="alert('No se pudo cargar app.js')">
 </script>
 

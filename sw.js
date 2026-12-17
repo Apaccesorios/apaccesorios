@@ -1,11 +1,11 @@
 
-const CACHE = 'ap-accesorios-v18-galeria-productos-1';
+const CACHE = 'ap-accesorios-v19-categorias-1';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=11-credit-payments-2',
-  './app.js?v=18-galeria-productos-1',
+  './styles.css?v=12-categorias-1',
+  './app.js?v=19-categorias-1',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
   './ap-support.js?v=3',

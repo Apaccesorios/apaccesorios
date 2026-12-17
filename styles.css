@@ -256,7 +256,7 @@ form label {
   font-weight: 600;
 }
 
-form input, form textarea, .customer-toolbar input,
+form input, form textarea, #productCategory, .customer-toolbar input,
 .customer-toolbar select, .orders-toolbar select {
   display: block;
   width: 100%;
@@ -275,7 +275,7 @@ form textarea {
   resize: vertical;
 }
 
-form input:focus, form textarea:focus,
+form input:focus, form textarea:focus, #productCategory:focus,
 .customer-toolbar input:focus, .customer-toolbar select:focus {
   border-color: var(--gold);
 }
@@ -288,6 +288,13 @@ form input:focus, form textarea:focus,
 
 #productForm {
   padding: 20px;
+}
+
+#productCategory { color-scheme: dark; }
+body.light #productCategory { color-scheme: light; }
+
+#productCategoryStatus, #retryProductCategories {
+  margin-top: 8px;
 }
 
 #productForm input[type="file"] {
