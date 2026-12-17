@@ -1358,6 +1358,9 @@ function showCustomer(profile) {
 
 
 function mostrarVistaCliente(nombre, opciones = {}) {
+  const entrandoAPeople = nombre === 'apeople' && customerAPeopleView?.hidden;
+  customerSection?.classList.toggle('apeople-feed-focus',nombre === 'apeople');
+
 
   if (customerCatalogView) {
     customerCatalogView.hidden = nombre !== 'catalog';
@@ -1406,6 +1409,7 @@ if (nombre === 'apeople') {
   apeoplePedidoFiltro = opciones.pedidoId || null;
 
   mostrarVistaAPeople(opciones.vista || 'community');
+  if (entrandoAPeople) window.scrollTo(0,0);
 
 }
 
@@ -6299,9 +6303,15 @@ async function cargarComunidadAPeople(reiniciar = true) {
 
     const publicaciones = data || [];
 
+    const previas = await cargarMuestraComentariosAPeople(publicaciones);
+    if (consulta !== apeopleConsultaActual) return;
+
     apeoplePublicaciones = [
       ...apeoplePublicaciones,
-      ...publicaciones
+      ...publicaciones.map(publicacion => ({
+        ...publicacion,
+        comentariosPrevios: previas.get(publicacion.id) || []
+      }))
     ];
 
     apeopleOffset += publicaciones.length;
@@ -6359,23 +6369,94 @@ async function cargarComunidadAPeople(reiniciar = true) {
 // APEOPLE - MOSTRAR PUBLICACIONES
 // ==================================================
 
+async function cargarMuestraComentariosAPeople(publicaciones) {
+  const muestras = new Map();
+  const ids = publicaciones.filter(p => Number(p.total_comments) > 0).map(p => p.id);
+  if (!ids.length) return muestras;
+  try {
+    const {data,error} = await supabaseClient.from('comunidad_comentarios')
+      .select('review_id, nombre_publico, comment_text, created_at')
+      .in('review_id', ids).order('created_at', {ascending:false}).limit(60);
+    if (error) return muestras;
+    for (const comentario of data || []) {
+      const lista = muestras.get(comentario.review_id) || [];
+      if (lista.length < 2) lista.push(comentario);
+      muestras.set(comentario.review_id, lista);
+    }
+  } catch {}
+  return muestras;
+}
+
+function nombrePublicoAPeople(nombre, esResena = false) {
+  const valor = String(nombre || '').trim();
+  return valor && !/^(comprador|cliente) verificado$/i.test(valor)
+    ? valor
+    : (esResena ? 'Comprador anónimo' : 'Comentario anónimo');
+}
+
+function crearFotoCatalogoAPeople(producto, compacta = false) {
+  const marco = document.createElement('div');
+  marco.className = 'apeople-feed-photo' + (compacta ? ' apeople-feed-photo-admin' : '');
+  const nombre = producto.product_name || 'Producto';
+  const foto = urlFotoPedidoAdmin(producto.product_image_url);
+  function sinFoto() {
+    const aviso = document.createElement('p');
+    aviso.className = 'muted';
+    aviso.textContent = 'Sin foto del catálogo';
+    marco.replaceChildren(aviso);
+  }
+  if (!foto) {
+    sinFoto();
+    return marco;
+  }
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.setAttribute('aria-label', 'Ampliar foto del catálogo: '+nombre);
+  const imagen = document.createElement('img');
+  imagen.src = foto;
+  imagen.alt = 'Foto del catálogo: '+nombre;
+  imagen.loading = 'lazy';
+  imagen.addEventListener('error', sinFoto, {once:true});
+  boton.addEventListener('click', () => abrirVisorFotosAPeople([{url:foto}],0));
+  boton.append(imagen);
+  marco.append(boton);
+  return marco;
+}
+
 function renderizarComunidadAPeople() {
-
-  const feed = document.getElementById(
-    'apeopleFeed'
-  );
-
+  const feed = document.getElementById('apeopleFeed');
   if (!feed) return;
 
-  feed.replaceChildren();
-
-  apeoplePublicaciones.forEach(publicacion => {
-
-    feed.appendChild(
-      crearTarjetaAPeople(publicacion)
-    );
-
-  });
+  const productos = new Map();
+  const vistas = new Set();
+  for (const publicacion of apeoplePublicaciones) {
+    if (vistas.has(publicacion.id)) continue;
+    vistas.add(publicacion.id);
+    const llave = publicacion.product_id || ('reseña-' + publicacion.id);
+    if (!productos.has(llave)) productos.set(llave, []);
+    productos.get(llave).push(publicacion);
+  }
+  const contenido = document.createDocumentFragment();
+  for (const publicadas of productos.values()) {
+    const producto = publicadas[0];
+    const grupo = document.createElement('article');
+    grupo.className = 'apeople-feed-product';
+    const encabezado = document.createElement('header');
+    encabezado.className = 'apeople-feed-product-header';
+    const marca = document.createElement('span');
+    marca.className = 'eyebrow';
+    marca.textContent = 'AP ACCESORIOS · CATÁLOGO';
+    const titulo = document.createElement('h3');
+    titulo.textContent = producto.product_name || 'Producto';
+    encabezado.append(marca, titulo);
+    const opiniones = document.createElement('section');
+    opiniones.className = 'apeople-feed-reviews';
+    opiniones.setAttribute('aria-label','Opiniones de '+titulo.textContent);
+    for (const publicacion of publicadas) opiniones.append(crearTarjetaAPeople(publicacion));
+    grupo.append(encabezado,crearFotoCatalogoAPeople(producto),opiniones);
+    contenido.append(grupo);
+  }
+  feed.replaceChildren(contenido);
 }
 
 // ==================================================
@@ -6386,7 +6467,7 @@ function crearTarjetaAPeople(publicacion) {
 
   const tarjeta = document.createElement('article');
 
-  tarjeta.className = 'apeople-post';
+  tarjeta.className = 'apeople-post apeople-feed-review';
 
   tarjeta.dataset.reviewId = publicacion.id;
 
@@ -6405,7 +6486,7 @@ function crearTarjetaAPeople(publicacion) {
       <div class="apeople-avatar">
 
         ${escapeHTML(
-          (publicacion.nombre_publico || 'C')
+          nombrePublicoAPeople(publicacion.nombre_publico,true)
             .charAt(0)
             .toUpperCase()
         )}
@@ -6416,13 +6497,12 @@ function crearTarjetaAPeople(publicacion) {
 
         <strong>
           ${escapeHTML(
-            publicacion.nombre_publico ||
-            'Comprador verificado'
+            nombrePublicoAPeople(publicacion.nombre_publico,true)
           )}
         </strong>
 
         <small class="apeople-verified">
-          ✓ Compra verificada
+          ✓ Compra recibida
         </small>
 
         <small class="muted">
@@ -6432,14 +6512,6 @@ function crearTarjetaAPeople(publicacion) {
         </small>
 
       </div>
-
-    </div>
-
-    <div class="apeople-product-name">
-
-      ${escapeHTML(
-        publicacion.product_name || 'Producto'
-      )}
 
     </div>
 
@@ -6459,7 +6531,8 @@ function crearTarjetaAPeople(publicacion) {
 
     </div>
 
-    <div class="apeople-experience-details">
+    <details class="apeople-experience-details">
+      <summary>Detalles de la entrega</summary>
 
       <p>
         Entrega:
@@ -6486,9 +6559,7 @@ function crearTarjetaAPeople(publicacion) {
         </strong>
       </p>
 
-    </div>
-
-    <div class="apeople-post-photos" hidden></div>
+    </details>
 
     <div class="apeople-post-actions">
 
@@ -6554,24 +6625,20 @@ function crearTarjetaAPeople(publicacion) {
 
   });
 
-  // ==================================================
-  // FOTOGRAFÍAS DE LA PUBLICACIÓN
-  // ==================================================
-
-  const contenedorFotos = tarjeta.querySelector(
-    '.apeople-post-photos'
-  );
-
-  if (
-    contenedorFotos &&
-    Number(publicacion.total_photos) > 0
-  ) {
-
-    cargarFotosPublicacionAPeople(
-      publicacion.id,
-      contenedorFotos
-    );
-
+  const previas = publicacion.comentariosPrevios || [];
+  if (previas.length) {
+    const lista = document.createElement('div');
+    lista.className = 'apeople-interacciones-previas';
+    lista.setAttribute('aria-label','Comentarios recientes');
+    for (const comentario of previas) {
+      const linea = document.createElement('p');
+      const nombre = document.createElement('strong');
+      nombre.textContent = nombrePublicoAPeople(comentario.nombre_publico);
+      const texto = String(comentario.comment_text || '');
+      linea.append(nombre,' ',texto.length > 130 ? texto.slice(0,127)+'…' : texto);
+      lista.append(linea);
+    }
+    tarjeta.append(lista);
   }
 
   return tarjeta;
@@ -6687,10 +6754,9 @@ function abrirComentariosAPeople(publicacion, tarjeta, boton) {
 
     panel.hidden = !panel.hidden;
 
-    boton.setAttribute(
-      'aria-expanded',
-      String(!panel.hidden)
-    );
+    boton.setAttribute('aria-expanded', String(!panel.hidden));
+    const previa = tarjeta.querySelector('.apeople-interacciones-previas');
+    if (previa) previa.hidden = !panel.hidden;
 
     if (!panel.hidden) {
 
@@ -6732,18 +6798,19 @@ function abrirComentariosAPeople(publicacion, tarjeta, boton) {
         required
       ></textarea>
 
-      <button
-        type="submit"
-        class="primary-btn"
-      >
-        Publicar comentario
-      </button>
+      <p class="muted">Si publicas con tu nombre, se mostrará el nombre registrado en tu cuenta. No se mostrará tu correo ni tu teléfono.</p>
+      <div class="apeople-comment-choices">
+        <button type="submit" class="secondary-btn" value="anonymous">Publicar sin nombre</button>
+        <button type="submit" class="primary-btn" value="named">Publicar con mi nombre</button>
+      </div>
 
     </form>
 
   `;
 
   tarjeta.appendChild(panel);
+  const previa = tarjeta.querySelector('.apeople-interacciones-previas');
+  if (previa) previa.hidden = true;
 
   boton.setAttribute(
     'aria-expanded',
@@ -6761,7 +6828,8 @@ function abrirComentariosAPeople(publicacion, tarjeta, boton) {
     enviarComentarioAPeople(
       publicacion,
       panel,
-      boton
+      boton,
+      event.submitter?.value === 'named'
     );
 
   });
@@ -6827,8 +6895,7 @@ async function cargarComentariosAPeople(reviewId, panel) {
           <strong>
 
             ${escapeHTML(
-              comentario.nombre_publico ||
-              'Comprador verificado'
+              nombrePublicoAPeople(comentario.nombre_publico)
             )}
 
           </strong>
@@ -6883,20 +6950,18 @@ async function cargarComentariosAPeople(reviewId, panel) {
 async function enviarComentarioAPeople(
   publicacion,
   panel,
-  botonComentarios
+  botonComentarios,
+  conNombre = false
 ) {
 
   const campo = panel.querySelector(
     '.apeople-comment-input'
   );
 
-  const botonEnviar = panel.querySelector(
-    'button[type="submit"]'
-  );
-
-  if (!campo || !botonEnviar) return;
-
-  if (botonEnviar.disabled) return;
+  const botones = Array.from(panel.querySelectorAll('button[type="submit"]'));
+  const botonEnviar = botones.find(b => b.value === (conNombre ? 'named' : 'anonymous'));
+  if (!campo || !botonEnviar || botones.some(b => b.disabled)) return;
+  const etiqueta = botonEnviar.textContent;
 
   const comentario = campo.value.trim();
 
@@ -6907,7 +6972,7 @@ async function enviarComentarioAPeople(
     return;
   }
 
-  botonEnviar.disabled = true;
+  botones.forEach(b => b.disabled = true);
 
   campo.disabled = true;
 
@@ -6916,7 +6981,7 @@ async function enviarComentarioAPeople(
   try {
 
     const { data, error } = await supabaseClient.rpc(
-      'apeople_comentar',
+      conNombre ? 'apeople_comentar_con_nombre' : 'apeople_comentar',
       {
         p_review_id: publicacion.id,
         p_comment_text: comentario
@@ -6958,17 +7023,18 @@ async function enviarComentarioAPeople(
     );
 
     notify(
-      'No se pudo publicar el comentario.'
+      conNombre && error?.code === '22023'
+        ? 'Revisa que tu cuenta tenga un nombre registrado o publica sin mostrarlo.'
+        : 'No se pudo publicar el comentario.'
     );
 
   } finally {
 
-    botonEnviar.disabled = false;
+    botones.forEach(b => b.disabled = false);
 
     campo.disabled = false;
 
-    botonEnviar.textContent =
-      'Publicar comentario';
+    botonEnviar.textContent = etiqueta;
 
   }
 }
@@ -7620,6 +7686,7 @@ async function abrirEncuestaAPeople(experiencia) {
         return;
       }
 
+      const modalidadAnonima = modal.querySelector('#apeopleAnonymous').checked;
       guardando = true;
 
       botonGuardar.disabled = true;
@@ -7705,8 +7772,9 @@ async function abrirEncuestaAPeople(experiencia) {
 
         if (experiencia.review_id) {
 
-          await abrirGaleriaAPeople(
-            experiencia.review_id
+          abrirConfirmacionPublicarAPeople(
+            experiencia.review_id,
+            modalidadAnonima
           );
 
         }
@@ -8674,6 +8742,44 @@ async function abrirGaleriaAPeople(reviewId) {
 // APEOPLE - PUBLICAR EXPERIENCIA EN SUPABASE
 // ==================================================
 
+function abrirConfirmacionPublicarAPeople(reviewId, anonima) {
+  const modal = document.createElement('dialog');
+  modal.className = 'apeople-survey-modal';
+  modal.setAttribute('aria-label','Publicar opinión en APeople');
+  modal.innerHTML = `
+    <h3>Tu opinión está guardada</h3>
+    <p>La publicación mostrará la foto de AP ACCESORIOS que está en el catálogo. No necesitas subir una.</p>
+    <p>${anonima ? 'Tu nombre no se mostrará.' : 'Se mostrará el nombre registrado en tu cuenta.'}</p>
+    <p class="message" aria-live="polite"></p>
+    <div class="apeople-comment-choices">
+      <button type="button" class="secondary-btn" data-ap-review-later>Guardar como borrador</button>
+      <button type="button" class="primary-btn" data-ap-review-publish>Publicar opinión</button>
+    </div>`;
+  const sesion = apeopleSesionActual;
+  const publicar = modal.querySelector('[data-ap-review-publish]');
+  const later = modal.querySelector('[data-ap-review-later]');
+  const mensaje = modal.querySelector('.message');
+  let pendiente = false;
+  document.body.append(modal);
+  modal.addEventListener('close',()=>modal.remove(),{once:true});
+  modal.addEventListener('cancel',event=>{if(pendiente) event.preventDefault();});
+  later.addEventListener('click',()=>modal.close());
+  publicar.addEventListener('click',async()=>{
+    if (pendiente || !modal.isConnected || sesion !== apeopleSesionActual) return;
+    pendiente = publicar.disabled = later.disabled = true;
+    try {
+      await publicarExperienciaAPeople(reviewId);
+      if (sesion !== apeopleSesionActual || !modal.isConnected) return;
+      modal.close();
+      notify('Opinión publicada en APeople.');
+      await cargarExperienciasAPeople();
+    } catch {
+      if (modal.isConnected) mensaje.textContent='No se pudo publicar. Tu borrador sigue guardado.';
+    } finally {pendiente=publicar.disabled=later.disabled=false;}
+  });
+  modal.showModal();
+}
+
 async function publicarExperienciaAPeople(reviewId) {
 
   if (!reviewId) {
@@ -9453,12 +9559,9 @@ function abrirVisorFotosAPeople(
 
     try {
 
-      const url =
-        await obtenerUrlFotoAPeople(
-
-          fotos[indice].storage_path
-
-        );
+      const foto = fotos[indice];
+      const url = urlFotoPedidoAdmin(foto.url) ||
+        (foto.storage_path ? await obtenerUrlFotoAPeople(foto.storage_path) : null);
 
       if (
 
@@ -9638,6 +9741,21 @@ let adminAPeopleComentarios = [];
 // APEOPLE - CONSULTAR RESEÑAS ADMINISTRADOR
 // ==================================================
 
+let apeopleCargaFotosAdmin = 0;
+
+async function consultarFotosCatalogoAdminAPeople(resenas) {
+  const ids = [...new Set(resenas.map(resena => resena.product_id).filter(Boolean))];
+  const imagenes = new Map();
+  for (let i = 0; i < ids.length; i += 100) {
+    try {
+      const {data,error} = await supabaseClient.rpc('admin_pedido_fotos', {p_product_ids:ids.slice(i,i+100)});
+      if (error) break;
+      for (const foto of data || []) imagenes.set(foto.product_id,foto.image_url);
+    } catch { break; }
+  }
+  return imagenes;
+}
+
 async function cargarResenasAPeopleAdmin() {
 
   const contenedor = document.getElementById(
@@ -9651,6 +9769,7 @@ async function cargarResenasAPeopleAdmin() {
   if (!contenedor || !mensaje) return;
 
   const sesionConsulta = apeopleSesionActual;
+  const carga = ++apeopleCargaFotosAdmin;
 
   contenedor.replaceChildren();
 
@@ -9674,7 +9793,13 @@ async function cargarResenasAPeopleAdmin() {
 
     if (error) throw error;
 
-    adminAPeopleResenas = data || [];
+    const resenas = data || [];
+    const imagenes = await consultarFotosCatalogoAdminAPeople(resenas);
+    if (sesionConsulta !== apeopleSesionActual || carga !== apeopleCargaFotosAdmin) return;
+    adminAPeopleResenas = resenas.map(resena => ({
+      ...resena,
+      product_image_url: imagenes.get(resena.product_id)
+    }));
 
     actualizarMetricasAPeopleAdmin();
 
@@ -10019,26 +10144,22 @@ function crearTarjetaResenaAPeopleAdmin(resena) {
   // FOTOGRAFÍAS DE LA PUBLICACIÓN
   // ==================================================
 
-  const contenedorFotos = tarjeta.querySelector(
-    '.apeople-post-photos'
-  );
+  const encabezadoFoto = tarjeta.querySelector('.apeople-admin-post-header');
+  encabezadoFoto?.after(crearFotoCatalogoAPeople(resena,true));
 
-  if (
-
-    contenedorFotos &&
-
-    Number(resena.total_photos) > 0
-
-  ) {
-
-    cargarFotosPublicacionAPeople(
-
-      resena.id,
-
-      contenedorFotos
-
-    );
-
+  const contenedorFotos = tarjeta.querySelector('.apeople-post-photos');
+  if (contenedorFotos && Number(resena.total_photos) > 0) {
+    const archivadas = document.createElement('details');
+    archivadas.className = 'apeople-legacy-gallery';
+    const titulo = document.createElement('summary');
+    titulo.textContent = 'Fotos anteriores · solo moderación';
+    contenedorFotos.before(archivadas);
+    archivadas.append(titulo, contenedorFotos);
+    archivadas.addEventListener('toggle', () => {
+      if (!archivadas.open || archivadas.dataset.loaded) return;
+      archivadas.dataset.loaded = 'true';
+      void cargarFotosPublicacionAPeople(resena.id, contenedorFotos);
+    });
   }
 
   // ==================================================

@@ -2771,3 +2771,75 @@ body.light .customer-order-card {
   border-color: var(--line);
   box-shadow: var(--light-shadow);
 }
+
+/* APeople: una imagen oficial por producto, con las reseñas debajo. */
+.apeople-feed-product {
+  width: min(100%, 570px);
+  margin: 0 auto 18px;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+.apeople-feed-product-header { padding: 14px 14px 11px; }
+.apeople-feed-product-header .eyebrow { display: block; }
+.apeople-feed-product-header h3 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.apeople-feed-photo {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  background: var(--bg);
+  border-block: 1px solid var(--line);
+  overflow: hidden;
+}
+.apeople-feed-photo button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.apeople-feed-photo button:focus-visible { outline: 2px solid var(--gold); outline-offset: -3px; }
+.apeople-feed-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.apeople-feed-photo-admin {
+  max-height: 220px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 10px 0;
+}
+.apeople-feed-product .apeople-feed-review {
+  margin: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.apeople-feed-product .apeople-feed-review + .apeople-feed-review { border-top: 1px solid var(--line); }
+.apeople-feed-review .apeople-experience-details { padding: 8px 0; }
+.apeople-feed-review .apeople-experience-details summary,
+.apeople-legacy-gallery summary {
+  color: var(--gold2);
+  cursor: pointer;
+  font-size: 12px;
+}
+.apeople-interacciones-previas { margin-top: 9px; }
+.apeople-interacciones-previas p { font-size: 13px; margin: 6px 0 0; overflow-wrap: anywhere; }
+.apeople-interacciones-previas strong { color: var(--text); }
+.apeople-comment-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.apeople-comment-choices button { min-height: 44px; }
+.apeople-legacy-gallery { padding: 6px 0 10px; }
+.apeople-feed-photo { position: relative; }
+.apeople-feed-photo button { position: absolute; inset: 0; }
+/* El feed tiene su propia pantalla; el resumen de cuenta sigue en las demás secciones. */
+#customerSection.apeople-feed-focus > .customer-welcome,
+#customerSection.apeople-feed-focus > .customer-credit-summary { display: none; }
