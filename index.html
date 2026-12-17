@@ -9,7 +9,7 @@
 
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=10-notif-enroll-3">
+  <link rel="stylesheet" href="styles.css?v=10-orders-1">
 
   <title>AP ACCESORIOS</title>
 
@@ -720,21 +720,35 @@
 
         <section id="ordersSection">
 
-          <div class="orders-toolbar">
-
-            <select
-              id="ordersFilter"
-              aria-label="Filtrar pedidos"
-            >
-              <option value="">Todos los pedidos</option>
-              <option value="pending">Pendientes</option>
-              <option value="confirmed">Confirmados</option>
-              <option value="preparing">En preparación</option>
-              <option value="shipped">Enviados</option>
-              <option value="delivered">Entregados</option>
-              <option value="cancelled">Cancelados</option>
-            </select>
-
+          <div id="ordersCategories" class="orders-categories" role="group" aria-label="Pedidos por estado">
+            <button type="button" class="order-category" data-order-filter="pending" aria-pressed="true">
+              <svg class="order-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <span data-order-label>Pendientes</span><span class="order-category-count" data-order-count aria-label="0 pedidos">0</span>
+            </button>
+            <button type="button" class="order-category" data-order-filter="confirmed" aria-pressed="false">
+              <svg class="order-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg>
+              <span data-order-label>Aprobados</span><span class="order-category-count" data-order-count aria-label="0 pedidos">0</span>
+            </button>
+            <button type="button" class="order-category" data-order-filter="preparing" aria-pressed="false">
+              <svg class="order-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>
+              <span data-order-label>En proceso de envío</span><span class="order-category-count" data-order-count aria-label="0 pedidos">0</span>
+            </button>
+            <button type="button" class="order-category" data-order-filter="shipped" aria-pressed="false">
+              <svg class="order-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h13v10H2zM15 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+              <span data-order-label>Despachados</span><span class="order-category-count" data-order-count aria-label="0 pedidos">0</span>
+            </button>
+            <button type="button" class="order-category" data-order-filter="delivered" aria-pressed="false">
+              <svg class="order-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+              <span data-order-label>Entregados</span><span class="order-category-count" data-order-count aria-label="0 pedidos">0</span>
+            </button>
+            <button type="button" class="order-category" data-order-filter="cancelled" aria-pressed="false">
+              <svg class="order-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg>
+              <span data-order-label>Cancelados</span><span class="order-category-count" data-order-count aria-label="0 pedidos">0</span>
+            </button>
+          </div>
+          <div class="order-category-heading">
+            <h2 id="ordersCategoryHeading">Pendientes</h2>
+            <button type="button" class="secondary-btn" id="showAllOrdersBtn" aria-pressed="false">Ver todos</button>
           </div>
 
           <p id="ordersCount" class="muted">
@@ -1786,7 +1800,7 @@
 <!-- =========================================== -->
 
 <script
-  src="app.js?v=10-notif-pilot-2"
+  src="app.js?v=10-orders-1"
   onerror="alert('No se pudo cargar app.js')">
 </script>
 

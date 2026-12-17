@@ -2533,3 +2533,29 @@ textarea {
 .ap-push-welcome h2 { margin: 0 0 10px; }
 .ap-push-welcome .ap-push-actions { margin-top: 16px; }
 .ap-push-welcome .ap-push-actions button { min-height: 44px; }
+
+/* Pedidos del administrador: categorías y verificación visual para despacho. */
+.orders-categories { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.order-category { min-width: 0; min-height: 100px; border: 1px solid var(--line); border-radius: 12px;
+  color: var(--text); background: var(--panel); display: grid; gap: 4px; justify-items: center;
+  align-content: center; text-align: center; padding: 8px 3px; font-size: .83rem; overflow-wrap: anywhere; }
+.order-category[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.order-category:focus-visible, .order-line-photo:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.order-category-icon { width: 24px; height: 24px; color: var(--gold); }
+.order-category-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.order-category-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 16px 0 8px; }
+.order-category-heading h2 { margin: 0; min-width: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.order-category-heading button { flex: none; }
+.order-line-item { display: grid; grid-template-columns: 66px minmax(0,1fr); align-items: start; gap: 10px;
+  border-top: 1px solid var(--line); padding: 10px 0; }
+.order-line-photo, .order-line-placeholder { display: grid; width: 66px; height: 66px; place-items:center;
+  border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg,#101010); }
+.order-line-photo img { width: 100%; height: 100%; object-fit: contain; }
+.order-line-placeholder { color: var(--muted); font-size: .75rem; }
+.order-line-text { min-width: 0; overflow-wrap: anywhere; }
+.order-line-text p { margin: 4px 0 0; }
+.order-line-ref { color: var(--muted); font-size: .74rem; }
+@media (min-width: 670px) { .orders-categories { grid-template-columns: repeat(6,minmax(0,1fr)); } }
+.order-delivery-details { padding: 9px 0; }
+.order-delivery-details summary { cursor: pointer; color: var(--gold); }
+.order-delivery-details p { margin: 5px 0 0; }

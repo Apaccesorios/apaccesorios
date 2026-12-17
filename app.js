@@ -87,6 +87,7 @@ let carrito = new Map();
 let enviandoPedido = false;
 
 let adminOrders = [];
+let filtroPedidosAdmin = 'pending';
 let cargandoPedidos = false;
 let procesandoPedido = false;
 
@@ -171,8 +172,8 @@ function formatoFecha(fecha) {
 const etiquetasEstadoPedido = {
   pending: 'Pendiente',
   confirmed: 'Confirmado',
-  preparing: 'En preparación',
-  shipped: 'Enviado',
+  preparing: 'En proceso de envío',
+  shipped: 'Despachado',
   delivered: 'Entregado',
   cancelled: 'Cancelado'
 };
@@ -2377,7 +2378,7 @@ async function cargarPedidos() {
   ordersCount.textContent = '...';
 
   try {
-    const { data, error } = await supabaseClient
+    const consultar = (conFotoGuardada) => supabaseClient
       .from('sales')
       .select(`
         id,
@@ -2400,10 +2401,13 @@ async function cargarPedidos() {
 
         sale_items!sale_items_sale_id_fkey (
           id,
+          product_id,
           product_name,
           quantity,
           unit_price,
-          subtotal
+          subtotal,
+          ${conFotoGuardada ? 'product_image_snapshot, product_snapshot_captured,' : ''}
+          products!sale_items_product_id_fkey (image_url)
         ),
 
         sale_payment_proofs!sale_payment_proofs_sale_id_fkey (
@@ -2416,6 +2420,11 @@ async function cargarPedidos() {
       `)
       .order('sale_date', { ascending: false });
 
+    let { data, error } = await consultar(true);
+    if (error && ['42703','PGRST204'].includes(error.code) &&
+        /product_snapshot_captured|product_image_snapshot/.test(error.message || '')) {
+      ({ data, error } = await consultar(false));
+    }
     if (error) throw error;
 
     adminOrders = data || [];
@@ -2450,17 +2459,31 @@ async function cargarPedidos() {
 function mostrarPedidosAdmin() {
   const ordersList = document.getElementById('ordersList');
   const ordersCount = document.getElementById('ordersCount');
-  const ordersFilter = document.getElementById('ordersFilter');
+  const categories = document.getElementById('ordersCategories');
 
-  if (!ordersList || !ordersCount || !ordersFilter) return;
+  if (!ordersList || !ordersCount || !categories) return;
 
-  const filtro = ordersFilter.value;
+  const filtro = filtroPedidosAdmin;
+  const counts = new Map();
+  for (const order of adminOrders) {
+    counts.set(order.status, (counts.get(order.status) ?? 0) + 1);
+  }
+  let titulo = 'Todos los pedidos';
+  for (const button of categories.querySelectorAll('[data-order-filter]')) {
+    const value = button.dataset.orderFilter;
+    const count = counts.get(value) ?? 0;
+    const counter = button.querySelector('[data-order-count]');
+    counter.textContent = String(count);
+    counter.setAttribute('aria-label', count + (count === 1 ? ' pedido' : ' pedidos'));
+    const selected = filtro === value;
+    button.setAttribute('aria-pressed', String(selected));
+    if (selected) titulo = button.querySelector('[data-order-label]').textContent;
+  }
+  document.getElementById('ordersCategoryHeading').textContent = titulo;
+  document.getElementById('showAllOrdersBtn').setAttribute('aria-pressed', String(!filtro));
 
-  const pedidosFiltrados = adminOrders.filter(order => {
-    return !filtro || order.status === filtro;
-  });
-
-  ordersCount.textContent = pedidosFiltrados.length;
+  const pedidosFiltrados = adminOrders.filter(order => !filtro || order.status === filtro);
+  ordersCount.textContent = pedidosFiltrados.length + (pedidosFiltrados.length === 1 ? ' pedido' : ' pedidos');
   ordersList.replaceChildren();
 
   if (!pedidosFiltrados.length) {
@@ -2483,6 +2506,70 @@ function mostrarPedidosAdmin() {
 // ==================================================
 // CREAR TARJETA DE PEDIDO ADMINISTRATIVO
 // ==================================================
+
+function urlFotoPedidoAdmin(value) {
+  if (typeof value !== 'string' || !value) return null;
+  try {
+    const url = new URL(value);
+    const base = new URL(SUPABASE_URL);
+    if (url.protocol !== 'https:' || url.origin !== base.origin ||
+        url.username || url.password ||
+        !url.pathname.startsWith('/storage/v1/object/public/productos/')) return null;
+    return url.href;
+  } catch { return null; }
+}
+
+function crearProductoPedidoAdmin(item) {
+  const row = document.createElement('div');
+  row.className = 'order-line-item';
+  const name = item.product_name || 'Producto sin nombre';
+  const quantity = Number(item.quantity) || 0;
+  const unitPrice = Number(item.unit_price) || 0;
+  const subtotal = Number(item.subtotal ?? quantity * unitPrice) || 0;
+  const catalogProduct = Array.isArray(item.products) ? item.products[0] : item.products;
+  const saved = item.product_snapshot_captured === true;
+  const path = urlFotoPedidoAdmin(saved ? item.product_image_snapshot : catalogProduct?.image_url);
+  const noPhoto = document.createElement('span');
+  noPhoto.className = 'order-line-placeholder';
+  noPhoto.textContent = 'Sin foto';
+
+  if (path) {
+    const link = document.createElement('a');
+    link.className = 'order-line-photo';
+    link.href = path;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.setAttribute('aria-label', 'Abrir foto de '+name);
+    const image = document.createElement('img');
+    image.src = path;
+    image.loading = 'lazy';
+    image.alt = name;
+    image.addEventListener('error', () => link.replaceWith(noPhoto), {once:true});
+    link.appendChild(image);
+    row.appendChild(link);
+  } else row.appendChild(noPhoto);
+
+  const text = document.createElement('div');
+  text.className = 'order-line-text';
+  const title = document.createElement('strong');
+  title.textContent = name;
+  const ref = document.createElement('p');
+  ref.className = 'order-line-ref';
+  ref.textContent = item.product_id ? 'Ref. interna: ' + item.product_id : 'Sin referencia registrada';
+  const pack = document.createElement('p');
+  pack.textContent = 'Cantidad: ' + quantity + ' · ' + money(unitPrice) + ' c/u';
+  const cost = document.createElement('p');
+  cost.textContent = 'Subtotal: ' + money(subtotal);
+  text.append(title, ref, pack, cost);
+  if (path && !saved) {
+    const source = document.createElement('small');
+    source.className = 'muted';
+    source.textContent = 'Foto actual del catálogo';
+    text.appendChild(source);
+  }
+  row.appendChild(text);
+  return row;
+}
 
 function crearTarjetaPedido(order) {
   const card = document.createElement('article');
@@ -2509,12 +2596,9 @@ function crearTarjetaPedido(order) {
   const date = document.createElement('p');
   date.textContent = 'Fecha: ' + formatoFecha(order.sale_date);
 
-  const customerTitle = document.createElement('strong');
-  customerTitle.textContent = 'Información del cliente';
-
   const customerNameText = document.createElement('p');
   customerNameText.textContent =
-    'Nombre: ' + (customer?.full_name || 'Cliente no disponible');
+    'Cliente: ' + (customer?.full_name || 'Cliente no disponible');
 
   const phone = document.createElement('p');
   phone.textContent =
@@ -2551,21 +2635,7 @@ function crearTarjetaPedido(order) {
     itemsContainer.appendChild(noItems);
   }
 
-  items.forEach(item => {
-    const itemRow = document.createElement('p');
-
-    const itemName = item.product_name || 'Producto';
-    const quantity = Number(item.quantity) || 0;
-    const unitPrice = Number(item.unit_price) || 0;
-    const subtotal =
-      Number(item.subtotal) || quantity * unitPrice;
-
-    itemRow.textContent =
-      `${itemName} · Cantidad: ${quantity} · ` +
-      `${money(unitPrice)} c/u · Subtotal: ${money(subtotal)}`;
-
-    itemsContainer.appendChild(itemRow);
-  });
+  items.forEach(item => itemsContainer.appendChild(crearProductoPedidoAdmin(item)));
 
   const payment = document.createElement('p');
   payment.textContent =
@@ -2575,17 +2645,20 @@ function crearTarjetaPedido(order) {
   const total = document.createElement('strong');
   total.textContent = 'Total del pedido: ' + money(order.total);
 
+  const contact = document.createElement('details');
+  contact.className = 'order-delivery-details';
+  const contactToggle = document.createElement('summary');
+  contactToggle.textContent = 'Datos de entrega y contacto';
+  contact.append(contactToggle, address, phone, email);
+
   card.append(
     title,
     status,
     date,
-    customerTitle,
     customerNameText,
-    phone,
-    email,
-    address,
     productsTitle,
     itemsContainer,
+    contact,
     payment,
     total
   );
@@ -3028,8 +3101,17 @@ async function actualizarEstadoPedido(saleId, nuevoEstado, button) {
 document.getElementById('refreshOrdersBtn')
   ?.addEventListener('click', cargarPedidos);
 
-document.getElementById('ordersFilter')
-  ?.addEventListener('change', mostrarPedidosAdmin);
+document.getElementById('ordersCategories')?.addEventListener('click', event => {
+  const button = event.target.closest('[data-order-filter]');
+  if (!button || !event.currentTarget.contains(button)) return;
+  filtroPedidosAdmin = button.dataset.orderFilter;
+  mostrarPedidosAdmin();
+});
+
+document.getElementById('showAllOrdersBtn')?.addEventListener('click', () => {
+  filtroPedidosAdmin = '';
+  mostrarPedidosAdmin();
+});
 
 // ==================================================
 // PEDIDOS DEL CLIENTE
@@ -3906,13 +3988,7 @@ function crearTarjetaPedidoCliente(order) {
     'delivered'
   ];
 
-  const nombresEstados = [
-    'Pendiente',
-    'Confirmado',
-    'En preparación',
-    'Enviado',
-    'Entregado'
-  ];
+  const nombresEstados = estados.map(estado => etiquetasEstadoPedido[estado]);
 
   const currentIndex = estados.indexOf(order.status);
 
