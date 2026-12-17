@@ -19,6 +19,33 @@ revoke all on function ap_order_private.capture_product_image() from public,anon
 create trigger ap_orders_capture_product_image before insert on public.sale_items
 for each row execute function ap_order_private.capture_product_image();
 
+-- The products table stays private. Only signed-in administrators may resolve
+-- current photos for old orders, and the result exposes no prices or stock.
+grant usage on schema ap_order_private to authenticated;
+create function ap_order_private.admin_pedido_fotos(p_product_ids uuid[])
+returns table(product_id uuid,image_url text)
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not coalesce(public.is_admin(),false) then
+    raise exception 'Solo administradores pueden consultar fotos de pedidos.' using errcode='42501';
+  end if;
+  if coalesce(cardinality(p_product_ids),0)>100 then
+    raise exception 'Solicita como máximo 100 fotos.' using errcode='22023';
+  end if;
+  return query select p.id,p.image_url from public.products p
+    where p.id=any(p_product_ids);
+end
+$$;
+revoke all on function ap_order_private.admin_pedido_fotos(uuid[]) from public,anon,authenticated;
+grant execute on function ap_order_private.admin_pedido_fotos(uuid[]) to authenticated;
+create function public.admin_pedido_fotos(p_product_ids uuid[])
+returns table(product_id uuid,image_url text)
+language sql set search_path = '' as $$
+  select * from ap_order_private.admin_pedido_fotos(p_product_ids)
+$$;
+revoke all on function public.admin_pedido_fotos(uuid[]) from public,anon,authenticated;
+grant execute on function public.admin_pedido_fotos(uuid[]) to authenticated;
+
 -- Keep existing notification behavior; only rename the visible preparing label.
 create or replace function ap_push_private.events()
 returns trigger language plpgsql security definer set search_path = '' as $$

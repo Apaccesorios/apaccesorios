@@ -2405,9 +2405,8 @@ async function cargarPedidos() {
           product_name,
           quantity,
           unit_price,
-          subtotal,
-          ${conFotoGuardada ? 'product_image_snapshot, product_snapshot_captured,' : ''}
-          products!sale_items_product_id_fkey (image_url)
+          subtotal
+          ${conFotoGuardada ? ', product_image_snapshot, product_snapshot_captured' : ''}
         ),
 
         sale_payment_proofs!sale_payment_proofs_sale_id_fkey (
@@ -2428,6 +2427,7 @@ async function cargarPedidos() {
     if (error) throw error;
 
     adminOrders = data || [];
+    await cargarFotosHistoricasPedidosAdmin(adminOrders);
     mostrarPedidosAdmin();
 
     ordersMessage.textContent = adminOrders.length
@@ -2506,6 +2506,23 @@ function mostrarPedidosAdmin() {
 // ==================================================
 // CREAR TARJETA DE PEDIDO ADMINISTRATIVO
 // ==================================================
+
+async function cargarFotosHistoricasPedidosAdmin(orders) {
+  const historical = orders.flatMap(order => Array.isArray(order.sale_items) ? order.sale_items : [])
+    .filter(item => item.product_snapshot_captured !== true && item.product_id);
+  const ids = [...new Set(historical.map(item => item.product_id))];
+  const photos = new Map();
+  for (let start = 0; start < ids.length; start += 100) {
+    try {
+      const { data, error } = await supabaseClient.rpc('admin_pedido_fotos', {
+        p_product_ids: ids.slice(start, start + 100)
+      });
+      if (error) { console.warn('Las fotos históricas no están disponibles.', error.code); break; }
+      for (const product of data || []) photos.set(product.product_id, product.image_url);
+    } catch { break; }
+  }
+  for (const item of historical) item.products = {image_url:photos.get(item.product_id)};
+}
 
 function urlFotoPedidoAdmin(value) {
   if (typeof value !== 'string' || !value) return null;
