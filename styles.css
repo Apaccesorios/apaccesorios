@@ -11,6 +11,8 @@
   --line: #292929;
   --gold: #d6ad55;
   --gold2: #f1d58c;
+  --nav-device-inset: env(safe-area-inset-bottom, 0px);
+  --nav-bottom-space: var(--nav-device-inset);
 }
 
 html.light,
@@ -396,6 +398,17 @@ body.light #productCategory { color-scheme: light; }
 
 /* NAVEGACIÓN INFERIOR */
 
+/* The solid dock covers the screen edge. On installed iPhones, reclaim part
+   of the blank inset while keeping at least 20px of a large bottom inset
+   clear of the buttons for the system's home indicator. */
+@media (display-mode: standalone) and (orientation: portrait) {
+  @supports (-webkit-touch-callout: none) {
+    :root {
+      --nav-bottom-space: calc(var(--nav-device-inset) - clamp(0px, calc(var(--nav-device-inset) - 20px), 14px));
+    }
+  }
+}
+
 #adminSection {
   padding-bottom: 90px;
 }
@@ -413,7 +426,7 @@ body.light #productCategory { color-scheme: light; }
   display: flex;
   justify-content: space-around;
   align-items: center;
-  padding: 3px 4px calc(2px + env(safe-area-inset-bottom));
+  padding: 2px 4px var(--nav-bottom-space);
   background: var(--panel);
   border-top: 1px solid var(--line);
 }
@@ -2464,7 +2477,7 @@ textarea {
   justify-content: space-around;
   align-items: center;
   gap: 0 !important;
-  padding: 3px 4px calc(2px + env(safe-area-inset-bottom));
+  padding: 2px 4px var(--nav-bottom-space);
   background: #090909 !important;
   border: 0;
   border-top: 1px solid rgba(214, 173, 85, .35);
@@ -2479,13 +2492,13 @@ textarea {
 #adminBottomNav button {
   flex: 1;
   min-width: 0;
-  min-height: 48px;
+  min-height: 44px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 3px;
-  padding: 2px;
+  gap: 2px;
+  padding: 1px 2px;
   border: none !important;
   background: transparent !important;
   color: #d8d8d8 !important;

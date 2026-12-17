@@ -3,7 +3,7 @@ from pathlib import Path
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright, expect
-import os, shutil
+import os, re, shutil
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *args): pass
@@ -46,6 +46,10 @@ window.supabase={createClient:()=>({
  }
 })};
 """
+# Chromium cannot expose an iPhone home indicator; exercise the installed
+# portrait iOS rule with a simulated safe area in addition to the normal CSS.
+stylesheet=(Path(__file__).resolve().parents[1]/'styles.css').read_text()
+ios_nav=re.search(r'@media \(display-mode: standalone\) and \(orientation: portrait\) \{\s*@supports \(-webkit-touch-callout: none\) \{\s*:root \{([^}]+)\}',stylesheet)[1]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
     for width in (320,390,1024):
@@ -66,22 +70,32 @@ with sync_playwright() as pw:
             left,right,bar=fab.bounding_box(),cart.bounding_box(),nav.bounding_box()
             return abs(left['y']-right['y'])<0.5 and left['width']==right['width']==54 and left['height']==right['height']==54 and abs(left['x']-(width-right['x']-right['width']))<0.5 and 9 <= bar['y']-left['height']-left['y'] <= 11
         assert aligned(), width
-        def compact(n, count):
+        def compact(n, count, reserved=0):
             assert n.locator('button').count()==count
             rect=n.bounding_box()
-            assert rect['height'] <= 56 and abs(rect['y']+rect['height']-800)<1, (width,rect)
+            assert rect['height'] <= 48+reserved and abs(rect['y']+rect['height']-800)<1, (width,rect)
             for button in n.locator('button').all():
                 b=button.bounding_box()
                 icon=button.locator('svg').bounding_box()
                 label=button.locator('small').bounding_box()
                 assert b['height'] >= 44 and icon['width'] >= 24 and label['height']>=10
                 assert rect['y'] <= icon['y'] and icon['y']+icon['height'] <= label['y']
-                assert label['y']+label['height'] <= rect['y']+rect['height']
+                assert b['width'] >= 44
+                assert label['y']+label['height'] <= rect['y']+rect['height']-reserved
                 expect(button.locator('small')).to_be_visible()
         compact(nav,4)
         page.evaluate("document.body.classList.add('light')")
         compact(nav,4)
-        nav.evaluate("e=>e.style.setProperty('padding-bottom','44px','important')")
+        page.add_style_tag(content=':root.simulated-ios {'+ios_nav+'}')
+        page.evaluate("document.documentElement.style.setProperty('--nav-device-inset','34px')")
+        compact(nav,4,34)
+        normal_top=nav.bounding_box()['y']
+        page.evaluate("document.documentElement.classList.add('simulated-ios')")
+        compact(nav,4,20)
+        assert nav.bounding_box()['y']-normal_top==14
+        page.evaluate("document.documentElement.style.setProperty('--nav-device-inset','12px')")
+        compact(nav,4,12)
+        page.evaluate("document.documentElement.style.setProperty('--nav-device-inset','34px')")
         page.wait_for_function("""() => {
           const help=document.querySelector('#apSupportFab').getBoundingClientRect();
           const cart=document.querySelector('#customerCartFab').getBoundingClientRect();
@@ -125,13 +139,13 @@ with sync_playwright() as pw:
         page.evaluate("showAdmin()")
         admin_nav=page.locator('#adminBottomNav')
         expect(admin_nav).to_be_visible()
-        compact(admin_nav,5)
+        compact(admin_nav,5,20)
         page.evaluate("document.body.classList.remove('light')")
-        compact(admin_nav,5)
+        compact(admin_nav,5,20)
         admin_nav.get_by_role('button',name='Pedidos').click()
         expect(page.locator('#adminOrdersView')).to_be_visible()
-        compact(admin_nav,5)
+        compact(admin_nav,5,20)
         assert not errors,errors
         ctx.close()
     browser.close()
-print('OK: menú visible, botones envían números, nuevo renglón, borrador, reapertura y traspaso a asesor.')
+print('OK: barras compactas, área segura y botones alineados; menú, borrador y traspaso a asesor.')

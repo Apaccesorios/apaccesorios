@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-v27-barra-compacta';
+const CACHE = 'ap-accesorios-v28-barra-mas-baja';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=16-barra-compacta',
+  './styles.css?v=17-barra-mas-baja',
   './app.js?v=21-cerrar-foto',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
