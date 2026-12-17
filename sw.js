@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v22-menu-ayuda-1';
+const CACHE = 'ap-accesorios-v23-menu-centrado';
 
 const FILES = [
   './',
@@ -9,7 +9,7 @@ const FILES = [
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
   './ap-support.js?v=4-menu',
-  './ap-support.css?v=4-menu',
+  './ap-support.css?v=5-centrado',
   './shipping-ui.js?v=3',
   './shipping-ui.css?v=3',
   './product-gallery.js?v=1',
