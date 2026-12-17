@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="styles.css?v=18-barra-contraste">
 
   <link rel="stylesheet" href="ap-loan-pilot.css?v=1">
+  <link rel="stylesheet" href="ap-catalog-drafts.css?v=1">
 
   <title>AP ACCESORIOS</title>
 
@@ -537,6 +538,8 @@
 
         </div>
 
+        <button type="button" id="apCatalogDraftShortcut" class="secondary-btn ap-draft-shortcut" aria-haspopup="dialog">Borradores de productos</button>
+
         <div id="adminCategoryTabs" class="category-tabs">
 
           <button
@@ -861,6 +864,17 @@
             <b>Estadísticas</b>
             <small>Indicadores y analítica comercial</small>
             <em>Ver módulo</em>
+          </button>
+
+          <button type="button" class="more-card" id="apCatalogDraftEntry" aria-haspopup="dialog">
+            <span class="more-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>
+              </svg>
+            </span>
+            <b>Borradores de productos</b>
+            <small>Completa precios y existencias antes de publicar</small>
+            <em>Revisar productos</em>
           </button>
 
           <button type="button" class="more-card" data-admin-go="register">
@@ -2010,6 +2024,73 @@
   </div>
 </dialog>
 <script src="ap-loan-pilot.js?v=1"></script>
+<dialog id="apCatalogDrafts" aria-labelledby="apCatalogDraftTitle">
+  <header class="ap-draft-heading">
+    <div>
+      <p class="eyebrow">INVENTARIO PRIVADO</p>
+      <h2 id="apCatalogDraftTitle">Borradores de productos</h2>
+    </div>
+    <button type="button" class="secondary-btn" data-draft-close aria-label="Cerrar borradores" autofocus>×</button>
+  </header>
+  <section class="ap-draft-body" data-draft-list>
+    <p class="muted">Solo tú ves estos productos. Confirma su precio de venta y existencias para añadirlos al catálogo.</p>
+    <div class="ap-draft-search">
+      <label for="apDraftQuery">Buscar por nombre, referencia o categoría</label>
+      <input id="apDraftQuery" data-draft-query type="search" maxlength="120" placeholder="Buscar borrador…">
+      <button class="secondary-btn" type="button" data-draft-refresh>Actualizar</button>
+    </div>
+    <p class="ap-draft-feedback" data-draft-message role="status"></p>
+    <div class="ap-draft-list" data-draft-items></div>
+    <nav class="ap-draft-page" aria-label="Páginas de borradores">
+      <button type="button" class="secondary-btn" data-draft-prev disabled>Anterior</button>
+      <span data-draft-pager aria-live="polite">0 borradores</span>
+      <button type="button" class="secondary-btn" data-draft-next disabled>Siguiente</button>
+    </nav>
+  </section>
+  <section class="ap-draft-body" data-draft-detail hidden>
+    <button class="secondary-btn" type="button" data-draft-back>Volver a borradores</button>
+    <h3 data-draft-name></h3>
+    <p class="muted" data-draft-reference></p>
+    <dl class="ap-draft-amounts">
+      <div><dt>Costo interno</dt><dd data-draft-cost></dd></div>
+      <div data-draft-retail-wrap hidden><dt>Precio al detalle del PDF (referencia)</dt><dd data-draft-retail></dd></div>
+    </dl>
+    <h4>Fotos</h4>
+    <p class="muted" data-draft-photo-status></p>
+    <ul class="ap-draft-gallery" data-draft-gallery></ul>
+    <form class="ap-draft-form" hidden>
+      <div class="ap-draft-fields">
+        <label data-draft-edit-cost hidden>Costo interno por confirmar (COP)
+          <input id="apDraftCost" type="number" min="0.01" step="0.01" inputmode="decimal" autocomplete="off">
+        </label>
+        <label>Precio de venta (COP)
+          <input id="apDraftPrice" type="number" min="0.01" step="0.01" inputmode="decimal" autocomplete="off" placeholder="Sin asignar" required>
+        </label>
+        <label>Existencias
+          <input id="apDraftStock" type="number" min="1" step="1" inputmode="numeric" placeholder="Por confirmar" required>
+        </label>
+        <label>Categoría
+          <input id="apDraftCategory" maxlength="100" list="apDraftCategoryOptions" required>
+          <datalist id="apDraftCategoryOptions"></datalist>
+        </label>
+      </div>
+      <label>Descripción
+        <textarea id="apDraftDescription" rows="3" maxlength="1500"></textarea>
+      </label>
+      <button class="primary-btn" type="submit" data-draft-publish>Publicar</button>
+      <div class="ap-draft-confirm" data-draft-confirm-area hidden>
+        <strong>El producto quedará visible para los clientes.</strong>
+        <p data-draft-confirm-text></p>
+        <div class="ap-draft-actions">
+          <button class="secondary-btn" type="button" data-draft-cancel>Volver a editar</button>
+          <button class="primary-btn" type="button" data-draft-confirm>Confirmar publicación</button>
+        </div>
+      </div>
+    </form>
+    <p class="ap-draft-feedback" data-draft-result role="status"></p>
+  </section>
+</dialog>
+<script src="ap-catalog-drafts.js?v=1"></script>
 </body>
 </html>
 

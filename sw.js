@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v30-chat-inactivo';
+const CACHE = 'ap-accesorios-v31-borradores-productos';
 
 const FILES = [
   './',
@@ -20,6 +20,8 @@ const FILES = [
   './ap-notices.css?v=1',
   './ap-loan-pilot.css?v=1',
   './ap-loan-pilot.js?v=1',
+  './ap-catalog-drafts.css?v=1',
+  './ap-catalog-drafts.js?v=1',
   './admin-stats.js?v=1',
   './admin-stats.css?v=1',
   './manifest.webmanifest',
