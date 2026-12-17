@@ -2865,3 +2865,16 @@ body.light .customer-order-card {
 .apeople-reply-target button { padding: 6px 8px; min-height: 38px; }
 .apeople-admin-reply-badge { display: inline-block; margin: 4px 0; border: 1px solid var(--line);
   border-radius: 999px; padding: 2px 7px; color: var(--gold2); font-size: 11px; }
+#adminAPeopleView .apeople-navigation {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  overflow: visible;
+}
+#adminAPeopleView .apeople-navigation .apeople-tab {
+  min-width: 0;
+  padding: 7px 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 12px;
+}
