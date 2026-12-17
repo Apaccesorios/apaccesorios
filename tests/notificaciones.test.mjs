@@ -19,6 +19,10 @@ const scalar=async(q,p=[])=>Object.values((await db.query(q,p)).rows[0])[0];
 await db.exec(`
 create role anon; create role authenticated; create role service_role bypassrls;
 create schema auth; grant usage on schema auth to public;
+create schema vault;
+create table vault.decrypted_secrets(id uuid default gen_random_uuid(),name text unique,decrypted_secret text);
+create function vault.create_secret(secret text, label text, descr text) returns uuid
+  language sql as $$insert into vault.decrypted_secrets(name,decrypted_secret) values (label,secret) returning id$$;
 create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.sub',true),'')::uuid$$;
 create table auth.users(id uuid primary key, email_confirmed_at timestamptz);
 create table public.profiles(id uuid primary key,role text);
@@ -43,16 +47,22 @@ await db.exec("set role authenticated; set request.jwt.sub to '00000000-0000-400
 assert.deepEqual((await db.query('select endpoint from ap_push_devices')).rows,[{endpoint:ep('customer')}]);
 assert.equal((await db.query('delete from ap_push_devices where endpoint=$1',[ep('admin')])).affectedRows,0);
 await assert.rejects(db.query('select * from public.ap_push_claim()'));
+await assert.rejects(db.query('select public.ap_push_vapid()'));
 await assert.rejects(db.query('select public.ap_push_test($1,$2)',[ids.admin,ep('admin')]));
 await db.exec('reset role');
 
 await db.query('insert into ap_push_private.test_users(user_id) values ($1)',[ids.admin]);
 await db.exec('set role service_role');
+assert.deepEqual(await scalar('select ap_push_vapid()'),{public_key:null,private_key:null});
+const seed=['U'.repeat(87),'P'.repeat(43)];
+assert.deepEqual(await scalar('select ap_push_vapid($1,$2)',seed),{public_key:seed[0],private_key:seed[1]});
+assert.deepEqual(await scalar('select ap_push_vapid()',[]),{public_key:seed[0],private_key:seed[1]});
 assert.equal(await scalar('select ap_push_test($1,$2)',[ids.other,ep('other')]),false);
 assert.equal(await scalar('select ap_push_test($1,$2)',[ids.admin,ep('customer')]),false);
 assert.equal(await scalar('select ap_push_test($1,$2)',[ids.admin,ep('admin')]),true);
 assert.equal(await scalar('select ap_push_test($1,$2)',[ids.admin,ep('admin')]),false);
-const trial=(await db.query('select * from ap_push_claim()')).rows;
+assert.equal((await db.query('select * from ap_push_claim_test($1,$2)',[ids.other,ep('admin')])).rows.length,0);
+const trial=(await db.query('select * from ap_push_claim_test($1,$2)',[ids.admin,ep('admin')])).rows;
 assert.equal(trial.length,1);
 assert.equal(trial[0].endpoint,ep('admin'));
 assert.match(trial[0].message,/prueba/);

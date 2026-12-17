@@ -131,6 +131,29 @@ create trigger ap_push_credit after insert or update of status on public.credit_
 create trigger ap_push_checkout_proof after update of status on public.sale_payment_proofs for each row execute function ap_push_private.events();
 create trigger ap_push_credit_proof after insert or update of status on public.payment_submissions for each row execute function ap_push_private.events();
 
+-- Secrets are generated in the Edge runtime and encrypted here, not pasted into SQL.
+create function ap_push_private.pilot_vapid(new_public text, new_private text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare kp text; ks text;
+begin
+  perform pg_advisory_xact_lock(682019405);
+  select decrypted_secret into kp from vault.decrypted_secrets where name='ap_push_vapid_public_v1';
+  select decrypted_secret into ks from vault.decrypted_secrets where name='ap_push_vapid_private_v1';
+  if kp is null and ks is null and new_public ~ '^[A-Za-z0-9_-]{87}$' and new_private ~ '^[A-Za-z0-9_-]{43}$' then
+    perform vault.create_secret(new_public,'ap_push_vapid_public_v1','Clave pública Web Push de AP ACCESORIOS');
+    perform vault.create_secret(new_private,'ap_push_vapid_private_v1','Clave privada Web Push de AP ACCESORIOS');
+    kp:=new_public; ks:=new_private;
+  end if;
+  return jsonb_build_object('public_key',kp,'private_key',ks);
+end
+$$;
+revoke all on function ap_push_private.pilot_vapid(text,text) from public,anon,authenticated;
+grant execute on function ap_push_private.pilot_vapid(text,text) to service_role;
+create function public.ap_push_vapid(new_public text default null,new_private text default null)
+returns jsonb language sql set search_path = '' as $$
+  select ap_push_private.pilot_vapid(new_public,new_private)
+$$;
+
 create function public.ap_push_config_state(target_user uuid)
 returns jsonb language sql set search_path = '' as $$
   select jsonb_build_object(
@@ -153,6 +176,26 @@ begin
   values (target_device,'test:'||gen_random_uuid(),'test','Esta es una notificación de prueba de AP ACCESORIOS.');
   return true;
 end
+$$;
+
+-- Lease only the just-requested pilot message for this exact device and account.
+create function public.ap_push_claim_test(target_user uuid,target_endpoint text)
+returns table(id uuid,lease_id uuid,device_id uuid,endpoint text,p256dh text,auth_key text,message text,tries integer)
+language sql set search_path = '' as $$
+  with picked as (
+    select j.id from ap_push_private.jobs j
+    join public.ap_push_devices d on d.id=j.device_id
+    join ap_push_private.test_users t on t.user_id=d.user_id
+    where d.user_id=target_user and d.endpoint=target_endpoint
+      and j.audience='test' and j.finished_at is null and j.ready_at<=now()
+      and j.created_at>=now()-interval '1 minute' and j.tries=0
+    order by j.created_at desc limit 1 for update of j skip locked
+  ), claimed as (
+    update ap_push_private.jobs j set lease_id=gen_random_uuid(),ready_at=now()+interval '2 minutes',tries=j.tries+1
+    from picked where picked.id=j.id returning j.*
+  )
+  select j.id,j.lease_id,j.device_id,d.endpoint,d.p256dh,d.auth_key,j.message,j.tries
+  from claimed j join public.ap_push_devices d on d.id=j.device_id
 $$;
 
 create function public.ap_push_claim()
@@ -199,6 +242,6 @@ returns void language sql set search_path = '' as $$
   delete from ap_push_private.jobs where created_at < now()-interval '2 days';
 $$;
 
-revoke all on function public.ap_push_config_state(uuid),public.ap_push_test(uuid,text),public.ap_push_claim(),public.ap_push_finish(uuid,uuid,text),public.ap_push_prune() from public,anon,authenticated;
-grant execute on function public.ap_push_config_state(uuid),public.ap_push_test(uuid,text),public.ap_push_claim(),public.ap_push_finish(uuid,uuid,text),public.ap_push_prune() to service_role;
+revoke all on function public.ap_push_vapid(text,text),public.ap_push_claim_test(uuid,text),public.ap_push_config_state(uuid),public.ap_push_test(uuid,text),public.ap_push_claim(),public.ap_push_finish(uuid,uuid,text),public.ap_push_prune() from public,anon,authenticated;
+grant execute on function public.ap_push_vapid(text,text),public.ap_push_claim_test(uuid,text),public.ap_push_config_state(uuid),public.ap_push_test(uuid,text),public.ap_push_claim(),public.ap_push_finish(uuid,uuid,text),public.ap_push_prune() to service_role;
 commit;

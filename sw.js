@@ -1,12 +1,12 @@
 
-const CACHE = 'ap-accesorios-v10-notif-1';
+const CACHE = 'ap-accesorios-v10-notif-pilot-2';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=10-notif-1',
-  './app.js?v=10-notif-1',
-  './ap-push.js?v=1',
+  './styles.css?v=10-notif-pilot-2',
+  './app.js?v=10-notif-pilot-2',
+  './ap-push.js?v=2',
   './manifest.webmanifest',
   './icon.svg'
 ];

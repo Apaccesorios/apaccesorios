@@ -83,6 +83,27 @@
         say('Activa los avisos en este dispositivo.');
       } catch {say('No pude preparar los avisos. Cierra y vuelve a abrir la app.');}
     }
+    const section = panel.closest('#adminSection, #customerSection');
+    let checking = false;
+    async function loadAccess() {
+      if (!section || section.hidden) { panel.hidden=true; panel.open=false; return; }
+      if (checking) return;
+      checking=true;
+      try {
+        const user=(await session())?.user;
+        if (!user || section.hidden) return;
+        const out=await api.functions.invoke('ap-push',{body:{mode:'config'}});
+        const current=(await session())?.user;
+        if (!section.hidden && current?.id===user.id) {
+          panel.hidden=!!out.error||!out.data?.publicKey;
+        }
+      } catch { panel.hidden=true; }
+      finally {checking=false;}
+    }
+    if (section) {
+      new MutationObserver(()=>void loadAccess()).observe(section,{attributes:true,attributeFilter:['hidden']});
+      void loadAccess();
+    }
     panel.addEventListener('toggle',()=>{if(panel.open) void prepare();});
     on.addEventListener('click',async()=>{
       if (!reg || !config) return;
@@ -123,7 +144,7 @@
         if (!sub) throw Error('not subscribed');
         const out=await api.functions.invoke('ap-push',{body:{mode:'test',endpoint:sub.endpoint}});
         if (out.error || !out.data?.queued) throw Error('test unavailable');
-        say('Prueba en cola. Puedes cerrar la app y esperar el aviso.');
+        say('Prueba en camino. Sal a la pantalla de inicio y espera el aviso.');
       } catch {say('Prueba no disponible para esta cuenta o enviada hace menos de un minuto.');}
       finally {test.disabled=false;}
     });
