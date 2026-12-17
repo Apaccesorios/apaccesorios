@@ -2,6 +2,10 @@
 (() => {
   'use strict';
   const deviceMarker = 'ap-push-device-owner';
+  const adminConsent = uid => 'ap-push-admin-remember:'+uid;
+  function readMarker() {
+    try { return JSON.parse(localStorage.getItem(deviceMarker)||'null'); } catch { return null; }
+  }
   const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -29,6 +33,16 @@
   welcomeOn?.addEventListener('click',()=>{if (openActions?.enable) void openActions.enable();});
 
   async function session() { return (await api.auth.getSession()).data?.session; }
+  async function saveDevice(sub, updateExisting=false) {
+    const s=sub.toJSON(), fields={p256dh:s.keys.p256dh,auth_key:s.keys.auth};
+    const existing=await api.from('ap_push_devices').select('id').eq('endpoint',sub.endpoint).maybeSingle();
+    if (existing.error) throw existing.error;
+    if (existing.data && !updateExisting) return;
+    const saved=existing.data
+      ? await api.from('ap_push_devices').update(fields).eq('endpoint',sub.endpoint)
+      : await api.from('ap_push_devices').insert({...fields,endpoint:sub.endpoint});
+    if (saved.error) throw saved.error;
+  }
   async function activeRegistration() {
     const r = await navigator.serviceWorker.getRegistration('./');
     if (!r?.active) throw Error('Cierra y vuelve a abrir la app para actualizarla.');
@@ -38,7 +52,7 @@
     if (!capable()) return;
     const reg = await navigator.serviceWorker.getRegistration('./');
     const sub = await reg?.pushManager?.getSubscription();
-    const marker = JSON.parse(localStorage.getItem(deviceMarker) || 'null');
+    const marker = readMarker();
     const endpoint = sub?.endpoint || marker?.endpoint;
     // Turn off at the provider immediately; Supabase cleanup is secondary.
     if (sub) await sub.unsubscribe();
@@ -61,11 +75,25 @@
     const on = panel.querySelector('[data-ap-push-enable]');
     const off = panel.querySelector('[data-ap-push-disable]');
     const test = panel.querySelector('[data-ap-push-test]');
-    let config, reg, canTest = false;
+    const section = panel.closest('#adminSection, #customerSection');
+    const admin = section?.id==='adminSection';
+    const summary = panel.querySelector('summary');
+    let config, reg, canTest = false, adminExpanded = false;
     const say = (text) => {status.textContent=text;};
-    const buttons = enabled => {on.hidden=enabled; off.hidden=!enabled;test.hidden=!enabled||!canTest;};
-    async function prepare(prefetched) {
-      on.disabled=true; off.disabled=false; test.hidden=true;
+    const buttons = enabled => {
+      on.hidden=enabled; off.hidden=!enabled;test.hidden=!enabled||!canTest;
+      if(admin && summary) summary.textContent=enabled
+        ? 'Notificaciones · activas en este dispositivo' : 'Notificaciones · revisa este dispositivo';
+    };
+    let preparing = null;
+    function prepare(prefetched) {
+      if (!preparing) {
+        preparing=prepareDevice(prefetched).finally(()=>{preparing=null;});
+      }
+      return preparing;
+    }
+    async function prepareDevice(prefetched) {
+      on.disabled=true; off.disabled=false; test.hidden=true; buttons(false);
       if (isIOS() && !installed()) {
         say('En iPhone: abre Compartir → Agregar a inicio. Luego abre AP ACCESORIOS desde su icono.');
         return;
@@ -79,31 +107,48 @@
         const auth = await session();
         if (!auth?.user) {say('Inicia sesión para administrar los avisos.');return;}
         reg=await activeRegistration();
-        const sub=await reg.pushManager.getSubscription();
-        const marker=JSON.parse(localStorage.getItem(deviceMarker)||'null');
-        if (sub && (!marker || marker.uid!==auth.user.id)) {
+        let sub=await reg.pushManager.getSubscription();
+        const marker=readMarker();
+        if (sub && (!marker || marker.uid!==auth.user.id || marker.endpoint!==sub.endpoint)) {
           await sub.unsubscribe();
+          sub=null;
           localStorage.removeItem(deviceMarker);
         }
-        const enabled=!!sub && marker?.uid===auth.user.id && marker.endpoint===sub.endpoint;
-        buttons(enabled);
         const out=prefetched || await api.functions.invoke('ap-push',{body:{mode:'config'}});
         if (out.error || !out.data?.publicKey) {
-          say(enabled ? 'Puedes desactivar los avisos de este dispositivo.' : 'Los avisos aún no están disponibles.');
+          say('No pude comprobar el registro de avisos. Cierra y vuelve a abrir la app.');
           return;
         }
         canTest = out.data.canTest === true;
-        buttons(enabled);
-        if (enabled) {say('Permiso activado en este dispositivo.');return;}
         config=keyBytes(out.data.publicKey);
+        if (admin && !sub && Notification.permission==='granted' && seen(adminConsent(auth.user.id))) {
+          // Restore only a device previously opted in by the same administrator.
+          try {
+            sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:config});
+            if ((await session())?.user?.id!==auth.user.id || section.hidden) {
+              await sub.unsubscribe(); return;
+            }
+            localStorage.setItem(deviceMarker,JSON.stringify({uid:auth.user.id,endpoint:sub.endpoint}));
+          } catch { sub=null; }
+        }
+        if (sub) {
+          if ((await session())?.user?.id!==auth.user.id || section?.hidden) return;
+          await saveDevice(sub);
+          if (admin) record(adminConsent(auth.user.id));
+          buttons(true);
+          say('Este dispositivo está registrado para recibir avisos.');
+          return;
+        }
         on.disabled=false;
         say('Activa los avisos en este dispositivo.');
-      } catch {say('No pude preparar los avisos. Cierra y vuelve a abrir la app.');}
+      } catch {
+        on.disabled=!reg||!config;
+        say('No pude verificar que este dispositivo reciba avisos. Intenta activarlos de nuevo.');
+      }
     }
-    const section = panel.closest('#adminSection, #customerSection');
     let checking = false;
     async function loadAccess() {
-      if (!section || section.hidden) { panel.hidden=true; panel.open=false; if(openActions?.section===section) closeWelcome(false); return; }
+      if (!section || section.hidden) { panel.hidden=true; panel.open=false; adminExpanded=false; if(openActions?.section===section) closeWelcome(false); return; }
       if (checking) return;
       checking=true;
       try {
@@ -112,18 +157,26 @@
         const out=await api.functions.invoke('ap-push',{body:{mode:'config'}});
         const current=(await session())?.user;
         if (!section.hidden && current?.id===user.id) {
-          panel.hidden=!!out.error||!out.data?.publicKey;
+          panel.hidden=!admin && (!!out.error||!out.data?.publicKey);
+          if (admin) {
+            await prepare(out);
+            if (section.hidden || (await session())?.user?.id!==user.id) return;
+            if (off.hidden && !adminExpanded) {
+              adminExpanded=true;
+              panel.open=true;
+            }
+          }
           if (!panel.hidden && welcome?.showModal && !welcome.open) {
             const k='ap-push-welcome-v1:'+user.id+':'+(isIOS() && !installed()?'safari':'app');
             if (!seen(k)) {
-              await prepare(out);
+              if (!admin) await prepare(out);
               const now=(await session())?.user;
               if (section.hidden || now?.id!==user.id || welcome.open) return;
               if (!off.hidden) {record(k);return;}
               openActions={key:k,section,enable:enableDevice};
               welcomeText.textContent=section.id==='adminSection'
                 ? 'Recibe avisos de pedidos, pagos por revisar y solicitudes de crédito.'
-                : 'Deja listo el permiso de este celular. Los avisos de pedidos para clientes todavía no están activos.';
+                : 'Recibe recordatorios de cuotas y novedades sobre tus comprobantes de pago.';
               welcomeStatus.textContent=on.disabled ? status.textContent : '';
               welcomeOn.hidden=on.disabled;
               welcomeOn.disabled=on.disabled;
@@ -149,16 +202,11 @@
         sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:config});
         const auth=await session();
         if (!auth?.user) throw Error('session ended');
-        const s=sub.toJSON(), fields={p256dh:s.keys.p256dh,auth_key:s.keys.auth};
         // Persist first so even pending registration is cleaned up on sign-out.
         localStorage.setItem(deviceMarker,JSON.stringify({uid:auth.user.id,endpoint:sub.endpoint}));
-        const existing=await api.from('ap_push_devices').select('id').eq('endpoint',sub.endpoint).maybeSingle();
-        if (existing.error) throw existing.error;
-        const saved=existing.data
-          ? await api.from('ap_push_devices').update(fields).eq('endpoint',sub.endpoint)
-          : await api.from('ap_push_devices').insert({...fields,endpoint:sub.endpoint});
-        if (saved.error) throw saved.error;
-        buttons(true); say('Permiso activado en este dispositivo.');
+        await saveDevice(sub,true);
+        if (admin) record(adminConsent(auth.user.id));
+        buttons(true); say('Este dispositivo está registrado para recibir avisos.');
         if (openActions) closeWelcome(true);
       } catch {
         if (sub) await sub.unsubscribe().catch(()=>{});
@@ -176,7 +224,16 @@
     on.addEventListener('click',()=>void enableDevice());
     off.addEventListener('click',async()=>{
       off.disabled=true;
-      try {await unsubscribe(); buttons(false); await prepare(); say('Notificaciones desactivadas en este dispositivo.');}
+      try {
+        if (admin) {
+          const user=(await session())?.user;
+          if (user) {
+            seenOnce.delete(adminConsent(user.id));
+            localStorage.removeItem(adminConsent(user.id));
+          }
+        }
+        await unsubscribe(); buttons(false); await prepare(); say('Notificaciones desactivadas en este dispositivo.');
+      }
       catch {say('No se pudo completar la desactivación. Intenta de nuevo.');}
       finally {off.disabled=false;}
     });
