@@ -139,7 +139,9 @@ window.apCreditPayments = (() => {
       const next = open[0];
       const payments = proofs.data || [];
       const pending = payments.some(p=>p.status==='pending');
-      const payable = next && !pending && account.data.account_status==='active' && next.remaining<=Number(account.data.used_balance);
+      const debt = Math.round(open.reduce((sum,i)=>sum+i.remaining,0)*100)/100;
+      const maximum = Math.min(debt, Number(account.data.used_balance));
+      const payable = next && !pending && account.data.account_status==='active' && next.remaining<=maximum;
       let methods=[];
       if (payable) {
         const r = await supabaseClient.rpc('cliente_medios_pago_disponibles');
@@ -147,7 +149,7 @@ window.apCreditPayments = (() => {
         methods = (r.data || []).filter(m=>m.account_number && m.account_holder);
       }
       if (epoch!==userEpoch || !customerView() || formBusy) return;
-      const key = JSON.stringify([next,pending,payable,methods,payments,bogotaToday()]);
+      const key = JSON.stringify([next,pending,payable,debt,maximum,methods,payments,bogotaToday()]);
       if (renderKey===key && !customerBox.hidden) return;
       renderKey = key;
       customerBox.hidden = false;
@@ -161,8 +163,14 @@ window.apCreditPayments = (() => {
         ${payable && !methods.length ? '<p class="muted">No hay medios disponibles para transferir en este momento.</p>' : ''}
         ${payable && methods.length ? `<details class="ap-pay-fold">
           <summary>Cómo pagar</summary>
-          <p>Transfiere el valor exacto de tu cuota a uno de los medios activos. Después sube la foto del comprobante.</p>
+          <p>Puedes pagar la cuota, adelantar parte de las siguientes o pagar toda tu deuda. Al verificar el pago, el excedente se aplica primero a las cuotas más próximas, sin cambiar sus fechas.</p>
           <form id="apQuotaProof">
+            <label for="apQuotaAmount">Monto a pagar</label>
+            <input id="apQuotaAmount" name="amount" type="number" inputmode="decimal" step="0.01"
+              min="${next.remaining}" max="${maximum}" value="${next.remaining}" aria-describedby="apQuotaAmountLimits" required>
+            <p id="apQuotaAmountLimits" class="muted">Mínimo: ${exactMoney(next.remaining)}. Máximo: ${exactMoney(maximum)}.</p>
+            ${maximum===debt && maximum>next.remaining ? '<button type="button" id="apPayFullDebt" class="secondary-btn">Pagar toda la deuda</button>' : ''}
+            <p>Transfiere el monto indicado y sube la foto del comprobante.</p>
             <label for="apQuotaMethod">Medio de pago</label>
             <select id="apQuotaMethod" name="method" required>
               <option value="">Selecciona un medio</option>${methods.map(m=>`<option value="${escapeHTML(m.id)}">${escapeHTML(m.name)}</option>`).join('')}
@@ -186,6 +194,8 @@ window.apCreditPayments = (() => {
         </details>` : ''}`;
       const form = $('apQuotaProof');
       if (!form) return;
+      const amountInput = $('apQuotaAmount');
+      $('apPayFullDebt')?.addEventListener('click', () => { amountInput.value=String(maximum); });
       $('apQuotaMethod').addEventListener('change',event => {
         $('apQuotaBank').innerHTML = methodDetails(methods.find(m=>m.id===event.target.value));
       });
@@ -196,6 +206,11 @@ window.apCreditPayments = (() => {
         const button = form.querySelector('button[type="submit"]');
         const file = form.elements.proof.files?.[0];
         const method = methods.find(m=>m.id===form.elements.method.value);
+        const amount = amountInput.valueAsNumber;
+        if (!amountInput.validity.valid || !Number.isFinite(amount) || amount<next.remaining || amount>maximum) {
+          msg.textContent = 'Ingresa un monto entre la cuota pendiente y el saldo máximo.';
+          return;
+        }
         if (!method || !file || !allowedTypes[file.type] || !file.size || file.size>5*1024*1024) {
           msg.textContent = 'Selecciona un medio y una imagen válida de hasta 5 MB.';
           return;
@@ -211,7 +226,7 @@ window.apCreditPayments = (() => {
           if (epoch!==userEpoch || !customerOn()) return;
           const r = await supabaseClient.rpc('ap_cliente_registrar_cuota',{
             p_method:method.id,p_reference:form.elements.reference.value.trim(),
-            p_path:path,p_expected_amount:next.remaining,p_installment:next.id
+            p_path:path,p_expected_amount:amount,p_installment:next.id
           });
           if (r.error || !r.data) throw r.error || new Error('No se confirmó el envío.');
           submitted = true;

@@ -10,14 +10,14 @@ srv=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(Path(__file_
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{srv.server_port}'
 stub=r"""
-window.T={role:'customer',available:50000,paid:0,submissions:[],rpc:[],listeners:[]};
+window.T={role:'customer',available:50000,paid:0,paidNext:0,submissions:[],rpc:[],listeners:[]};
 window.supabase={createClient:()=>({
  auth:{getSession:async()=>({data:{session:null}}),getUser:async()=>({data:{user:{id:T.role==='customer'?'buyer-1':'admin-1'}}}),onAuthStateChange:()=>({})},
  from(name){
   const filters={}; const list=()=>{
    const datasets={customers:[{id:'customer-1',user_id:'buyer-1',full_name:'Cliente de prueba'}],
     credit_accounts:[{customer_id:'customer-1',approved_limit:100000,available_balance:T.available,used_balance:100000-T.available,account_status:'active'}],
-    credits:[{customer_id:'customer-1',created_at:'2026-12-16',installments:[{id:'installment-1',installment_number:1,due_date:'2027-01-01',amount:25000,paid_amount:T.paid,status:T.paid?'paid':'pending'},{id:'installment-2',installment_number:2,due_date:'2027-01-16',amount:25000,paid_amount:0,status:'pending'}]}],
+    credits:[{customer_id:'customer-1',created_at:'2026-12-16',installments:[{id:'installment-1',installment_number:1,due_date:'2027-01-01',amount:25000,paid_amount:T.paid,status:T.paid?'paid':'pending'},{id:'installment-2',installment_number:2,due_date:'2027-01-16',amount:25000,paid_amount:T.paidNext,status:T.paidNext>=25000?'paid':T.paidNext?'partial':'pending'}]}],
     payment_submissions:T.submissions};
    return (datasets[name]||[]).filter(x=>Object.entries(filters).every(([k,v])=>x[k]===v));
   };
@@ -40,7 +40,7 @@ window.supabase={createClient:()=>({
    return {data:T.submissions[0].id};
   }
   if(fn==='ap_admin_verificar_cuota'){
-   T.submissions[0].status='verified';T.available+=25000;T.paid=25000;
+   T.submissions[0].status='verified';T.available+=T.submissions[0].amount;T.paid=25000;T.paidNext=T.submissions[0].amount-25000;
    return {data:{success:true,available_balance:T.available}};
   }
   if(fn==='admin_rechazar_comprobante_pago'){
@@ -74,6 +74,16 @@ with sync_playwright() as p:
   panel=page.locator('#customerPaymentPanel')
   expect(panel).to_contain_text('1 de enero de 2027')
   panel.get_by_text('Cómo pagar').click()
+  amount_field=panel.get_by_label('Monto a pagar')
+  expect(amount_field).to_have_value('25000')
+  amount_field.fill('24000')
+  assert not amount_field.evaluate('(el)=>el.checkValidity()')
+  amount_field.fill('50001')
+  assert not amount_field.evaluate('(el)=>el.checkValidity()')
+  panel.get_by_role('button',name='Pagar toda la deuda').click()
+  expect(amount_field).to_have_value('50000')
+  amount=50000 if width==390 else 35000
+  amount_field.fill(str(amount))
   panel.get_by_label('Medio de pago').select_option('bank-1')
   expect(panel).to_contain_text('00000001')
   panel.get_by_label('Referencia de la transferencia').fill('PRUEBA-1')
@@ -82,6 +92,7 @@ with sync_playwright() as p:
   expect(panel).to_contain_text('Tu comprobante está en revisión')
   assert page.evaluate("T.available") == 50000
   assert page.evaluate("T.rpc.find(x=>x.fn==='ap_cliente_registrar_cuota').args.p_installment") == 'installment-1'
+  assert page.evaluate("T.rpc.find(x=>x.fn==='ap_cliente_registrar_cuota').args.p_expected_amount") == amount
   page.evaluate("()=>{T.role='admin';showAdmin()}")
   page.locator('#adminBottomNav').get_by_role('button',name='Más').click()
   page.locator('#adminMoreView [data-admin-go=payments]').click()
@@ -101,11 +112,18 @@ with sync_playwright() as p:
   expect(checkbox).to_be_checked()
   expect(card.get_by_role('button',name='Aprobar pago')).to_be_enabled()
   card.get_by_role('button',name='Aprobar pago').click()
-  expect(admin.locator('#adminPaymentFeedback')).to_contain_text('75.000')
+  expect(admin.locator('#adminPaymentFeedback')).to_contain_text('100.000' if amount==50000 else '85.000')
   admin.get_by_role('button',name='Verificados').click()
   expect(admin).to_contain_text('PRUEBA-1')
   page.evaluate("()=>{T.role='customer';showCustomer({full_name:'Cliente de prueba'})}")
-  expect(page.locator('#customerCreditProgress')).to_have_attribute('style',__import__('re').compile(r'width: 75%'))
+  expect(page.locator('#customerCreditProgress')).to_have_attribute('style',__import__('re').compile(r'width: 100%' if amount==50000 else r'width: 85%'))
+  page.locator('[data-customer-view=credits]').first.click()
+  if amount==50000:
+   expect(panel).to_contain_text('Estás al día con tus cuotas')
+  else:
+   expect(panel).to_contain_text('16 de enero de 2027')
+   expect(panel).to_contain_text('15.000')
+  page.locator('[data-customer-view=catalog]').first.click()
   page.evaluate("()=>{T.available=100000;T.listeners.forEach(fn=>fn({}));}")
   expect(page.locator('#customerCreditProgress')).to_have_attribute('style',__import__('re').compile(r'width: 100%'))
   assert errors == [], errors

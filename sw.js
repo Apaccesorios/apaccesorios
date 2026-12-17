@@ -1,12 +1,12 @@
 
-const CACHE = 'ap-accesorios-v11-credit-payments-2';
+const CACHE = 'ap-accesorios-v11-credit-payments-3';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=11-credit-payments-2',
   './app.js?v=11-credit-payments-1',
-  './credit-payments.js?v=2',
+  './credit-payments.js?v=3',
   './ap-push.js?v=3',
   './admin-stats.js?v=1',
   './admin-stats.css?v=1',
