@@ -117,7 +117,11 @@
   function sizeNav(){
     const nav=document.querySelector(role==='admin'?'#adminBottomNav':'.customer-bottom-nav');
     const height=nav?.getBoundingClientRect().height||0;
-    fab.style.setProperty('--aps-nav-height',height?Math.ceil(height)+'px':'calc(66px + env(safe-area-inset-bottom))');
+    const navHeight=height?Math.ceil(height)+'px':'calc(66px + env(safe-area-inset-bottom))';
+    fab.style.setProperty('--aps-nav-height',navHeight);
+    const appStyle=document.documentElement.style;
+    if(role==='customer')appStyle.setProperty('--ap-customer-nav-height',navHeight);
+    else appStyle.removeProperty('--ap-customer-nav-height');
   }
   function showBadge(n){
     unread=n;badge.hidden=!n;badge.textContent=n>99?'99+':String(n);
@@ -140,7 +144,7 @@
   });
   if(typeof ResizeObserver!=='undefined'){
     const ro=new ResizeObserver(sizeNav);
-    for(const el of document.querySelectorAll('#adminBottomNav,.customer-bottom-nav'))ro.observe(el);
+    for(const el of document.querySelectorAll('#adminBottomNav,.customer-bottom-nav'))ro.observe(el,{box:'border-box'});
   }
   window.addEventListener('resize',sizeNav,{passive:true});
   function element(tag,cls,text){

@@ -19,6 +19,14 @@ body.light #apSupport{
   --aps-muted:#655d55;--aps-accent:#725016;--aps-in:#fff;--aps-out:#f0e1bc;
   --aps-action:#79531a;--aps-action-text:#fff
 }
+/* Match the support button and leave equal clearance above the client nav.
+   The cart also has legacy positioning injected by the app. */
+body #customerCartFab {
+  right: 18px;
+  bottom: calc(var(--ap-customer-nav-height, 66px + env(safe-area-inset-bottom)) + 10px) !important;
+  width: 54px;
+  height: 54px;
+}
 body.light #apSupportFab{color:#68480d;background:#fcf1d3;border-color:#9b752a}
 #apSupport::backdrop{background:#0009}
 #apSupport .aps-sheet{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}

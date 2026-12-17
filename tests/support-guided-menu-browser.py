@@ -59,6 +59,26 @@ with sync_playwright() as pw:
         page.wait_for_function("document.querySelector('#apSupportFab') && T")
         page.evaluate("T.ready=true; showCustomer({full_name:'Prueba'})")
         fab=page.get_by_role('button',name='Abrir servicio al cliente')
+        cart=page.get_by_role('button',name='Abrir mi carrito')
+        expect(cart).to_be_visible()
+        nav=page.locator('.customer-bottom-nav')
+        def aligned():
+            left,right,bar=fab.bounding_box(),cart.bounding_box(),nav.bounding_box()
+            return abs(left['y']-right['y'])<0.5 and left['width']==right['width']==54 and left['height']==right['height']==54 and abs(left['x']-(width-right['x']-right['width']))<0.5 and 9 <= bar['y']-left['height']-left['y'] <= 11
+        assert aligned(), width
+        nav.evaluate("e=>e.style.setProperty('padding-bottom','44px','important')")
+        page.wait_for_function("""() => {
+          const help=document.querySelector('#apSupportFab').getBoundingClientRect();
+          const cart=document.querySelector('#customerCartFab').getBoundingClientRect();
+          const nav=document.querySelector('.customer-bottom-nav').getBoundingClientRect();
+          return Math.abs(help.y-cart.y)<.5 && nav.top-help.bottom>=9;
+        }""")
+        assert aligned(), width
+        cart.click()
+        expect(page.locator('#customerCartModal')).to_be_visible()
+        page.get_by_role('button',name='Cerrar carrito').click()
+        expect(page.locator('#customerCartModal')).to_be_hidden()
+        assert aligned(), width
         fab.click()
         dialog=page.locator('#apSupport')
         expect(dialog).to_be_visible()
