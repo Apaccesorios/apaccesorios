@@ -6803,7 +6803,7 @@ function abrirComentariosAPeople(publicacion, tarjeta, boton) {
       <textarea class="apeople-comment-input" placeholder="Comparte tu opinión..."
         aria-label="Escribe tu comentario" maxlength="1000" rows="3" required></textarea>
       <p class="muted">Al publicar, se mostrará el nombre de tu cuenta en APeople.</p>
-      <button type="submit" class="primary-btn">Publicar con mi nombre</button>
+      <button type="submit" class="primary-btn">Publicar comentario</button>
     </form>`;
 
   tarjeta.appendChild(panel);
@@ -6948,7 +6948,7 @@ async function enviarComentarioAPeople(publicacion,panel,botonComentarios) {
       : 'No se pudo publicar. Revisa la conexión o actualiza los comentarios.');
   } finally {
     boton.disabled = campo.disabled = cancelar.disabled = false;
-    boton.textContent = 'Publicar con mi nombre';
+    boton.textContent = 'Publicar comentario';
   }
 }
 
