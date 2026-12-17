@@ -1,0 +1,213 @@
+(() => {
+  'use strict';
+  if (typeof supabaseClient === 'undefined') return;
+  const api = supabaseClient;
+  const admin = document.querySelector('#adminSection');
+  const customer = document.querySelector('#customerSection');
+  if (!admin || !customer) return;
+  const icon = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 30v-5a19 19 0 0 1 38 0v5"/><rect x="9" y="28" width="8" height="13" rx="3"/><rect x="47" y="28" width="8" height="13" rx="3"/><path d="M23 28a9 9 0 0 1 18 0v7a9 9 0 0 1-18 0zM49 41c-1 5-4 7-10 7h-3M18 57c2-5 7-8 13-8h2c6 0 11 3 13 8"/></svg>';
+  const fab = document.createElement('button');
+  fab.type='button'; fab.id='apSupportFab'; fab.hidden=true;
+  fab.setAttribute('aria-label','Abrir servicio al cliente');
+  fab.setAttribute('aria-haspopup','dialog');
+  fab.innerHTML=icon+'<span class="aps-count" hidden></span>';
+  const badge=fab.querySelector('.aps-count');
+  const more=document.querySelector('#adminMoreView .more-grid');
+  const moreButton=document.createElement('button');
+  moreButton.type='button'; moreButton.className='more-card';
+  moreButton.setAttribute('aria-haspopup','dialog');
+  moreButton.innerHTML='<span class="more-icon" aria-hidden="true">'+icon+'</span><b>Servicio al cliente</b><small>Conversaciones que necesitan un asesor</small><em>Abrir soporte</em>';
+  more?.prepend(moreButton);
+  const drawer=document.createElement('dialog');
+  drawer.id='apSupport'; drawer.setAttribute('aria-labelledby','apsTitle');
+  drawer.innerHTML=`<div class="aps-sheet">
+    <header class="aps-heading">
+      <button class="aps-control" type="button" data-aps-back aria-label="Volver a conversaciones" hidden>‹</button>
+      <span class="aps-avatar">${icon}</span>
+      <div class="aps-titles"><h2 id="apsTitle">Ayuda AP</h2><p data-aps-status></p></div>
+      <button class="aps-control aps-close" type="button" data-aps-close aria-label="Cerrar servicio al cliente" autofocus>✕</button>
+    </header>
+    <p class="aps-error" data-aps-error role="status" hidden></p>
+    <div class="aps-log" data-aps-log role="log" aria-label="Conversación" tabindex="0"></div>
+    <footer class="aps-compose">
+      <button class="aps-action" type="button" data-aps-escalate hidden>Hablar con un asesor</button>
+      <button class="aps-action" type="button" data-aps-resolve hidden>Marcar como resuelto</button>
+      <form data-aps-form>
+        <input data-aps-input aria-label="Escribe un mensaje" placeholder="Escribe un mensaje…" maxlength="800" required autocomplete="off">
+        <button class="aps-send" type="submit" aria-label="Enviar mensaje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></svg></button>
+      </form>
+    </footer>
+  </div>`;
+  document.body.append(fab,drawer);
+  const q=x=>drawer.querySelector('[data-aps-'+x+']');
+  const title=drawer.querySelector('h2'), status=q('status'), log=q('log'), alert=q('error');
+  const form=q('form'), input=q('input'), send=form.querySelector('button'), back=q('back');
+  const escalate=q('escalate'), resolve=q('resolve');
+  const stateName={pending:'Esperando asesor',active:'Conversación con el equipo AP',resolved:'Conversación resuelta',self_service:'Asistente virtual'};
+  const fresh=()=>({thread_id:null,status:'self_service',offer:false,messages:[]});
+  let role=null, uid=null, epoch=0, serial=0, unread=0;
+  let thread=null, selectedName='', inbox=[], snapshot=fresh(), busy=false, ready=false, loading=false, lastPaint='', timer=null, lastOp=null, opener=null;
+  const drafts=new Map();
+  const clock=new Intl.DateTimeFormat('es-CO',{hour:'2-digit',minute:'2-digit',timeZone:'America/Bogota'});
+  function roleVisible(){return !admin.hidden?'admin':!customer.hidden?'customer':null}
+  function same(e,r){return epoch===e && role===r && roleVisible()===r}
+  async function assertSession(e,r){
+    const out=await api.auth.getSession();
+    const id=out.data?.session?.user?.id;
+    if (!id || !same(e,r) || (uid && uid!==id)) throw Error('session');
+    uid=id;
+  }
+  function warn(message=''){alert.textContent=message;alert.hidden=!message}
+  function draftKey(){return role==='admin'?thread||'':'customer'}
+  function rememberDraft(){const k=draftKey();if(k)drafts.set(k,input.value)}
+  function setDraft(){input.value=drafts.get(draftKey())||''}
+  function sizeNav(){
+    const nav=document.querySelector(role==='admin'?'#adminBottomNav':'.customer-bottom-nav');
+    const height=nav?.getBoundingClientRect().height||0;
+    fab.style.setProperty('--aps-nav-height',height?Math.ceil(height)+'px':'calc(66px + env(safe-area-inset-bottom))');
+  }
+  function showBadge(n){
+    unread=n;badge.hidden=!n;badge.textContent=n>99?'99+':String(n);
+    fab.setAttribute('aria-label',role==='admin'?'Abrir servicio al cliente'+(n?', '+n+' pendientes':''):'Abrir servicio al cliente');
+    const label=moreButton.querySelector('em');
+    if(label)label.textContent=n?n+(n===1?' pendiente':' pendientes'):'Abrir soporte';
+  }
+  function clearRole(next){
+    epoch++;serial++;uid=null;role=next;thread=null;selectedName='';inbox=[];
+    snapshot=fresh();busy=false;ready=false;loading=false;lastPaint='';lastOp=null;drafts.clear();
+    input.value='';log.replaceChildren();warn();showBadge(0);
+    if(drawer.open){opener=null;drawer.close()}
+    fab.hidden=!next;sizeNav();
+    if(next==='admin')void refresh();
+  }
+  function syncRole(){const next=roleVisible();if(role!==next)clearRole(next)}
+  for(const el of [admin,customer])new MutationObserver(syncRole).observe(el,{attributes:true,attributeFilter:['hidden']});
+  api.auth.onAuthStateChange?.((evt)=>{
+    if(evt==='SIGNED_OUT')clearRole(null);
+  });
+  if(typeof ResizeObserver!=='undefined'){
+    const ro=new ResizeObserver(sizeNav);
+    for(const el of document.querySelectorAll('#adminBottomNav,.customer-bottom-nav'))ro.observe(el);
+  }
+  window.addEventListener('resize',sizeNav,{passive:true});
+  function element(tag,cls,text){
+    const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node
+  }
+  function render(force=false){
+    const list=role==='admin'&&!thread;
+    const closed=role==='admin'&&snapshot.status==='resolved';
+    title.textContent=list?'Chats de soporte':role==='admin'?selectedName||'Cliente':'Ayuda AP';
+    status.textContent=list?'Servicio al cliente':stateName[snapshot.status]||'Servicio al cliente';
+    back.hidden=!thread||role!=='admin';
+    form.hidden=list||closed;
+    input.disabled=busy||!ready;
+    send.disabled=busy||!ready;
+    escalate.hidden=role!=='customer'||!snapshot.offer||snapshot.status!=='self_service';
+    resolve.hidden=role!=='admin'||!thread||closed||!ready;
+    escalate.disabled=resolve.disabled=busy||!ready;
+    const source=list?inbox:snapshot.messages;
+    const key=JSON.stringify([list,thread,ready,source]);
+    if(!force&&key===lastPaint)return;
+    lastPaint=key;
+    const nearEnd=log.scrollHeight-log.scrollTop-log.clientHeight<100;
+    log.replaceChildren();
+    if(list){
+      log.setAttribute('aria-label','Conversaciones de soporte');
+      if(!inbox.length)log.append(element('p','aps-empty',ready?'No tienes chats de soporte pendientes.':'Cargando conversaciones…'));
+      for(const item of inbox){
+        const b=element('button','aps-case');b.type='button';
+        b.append(element('strong','',item.customer_name||'Cliente'),element('small','',stateName[item.status]||'Conversación'));
+        b.onclick=()=>{thread=item.id;selectedName=item.customer_name;ready=false;snapshot=fresh();lastOp=null;setDraft();warn();render(true);void refresh(true)};
+        log.append(b);
+      }
+      return;
+    }
+    log.setAttribute('aria-label','Conversación');
+    if(!snapshot.messages.length){
+      log.append(element('p','aps-empty',!ready?'Cargando chat…':role==='customer'?'Hola, soy el asistente de AP. Pregúntame por tus pedidos, la próxima cuota o cómo enviar un comprobante.':'Aún no hay mensajes.'));
+    }
+    const fragment=document.createDocumentFragment();
+    for(const m of snapshot.messages){
+      const mine=role==='admin'?m.kind==='agent':m.kind==='customer';
+      const note=m.kind==='system';
+      const b=element('div','aps-msg'+(mine?' aps-mine':'')+(note?' aps-note':''));
+      if(!mine&&!note){
+        const sender=({assistant:'Asistente AP',agent:'Equipo AP',customer:'Cliente'})[m.kind];
+        if(sender)b.append(element('span','aps-from',sender));
+      }
+      b.append(element('div','aps-body',m.body||''));
+      const stamp=new Date(m.created_at);
+      if(!note&&Number.isFinite(stamp.getTime()))b.append(element('time','aps-time',clock.format(stamp)));
+      fragment.append(b);
+    }
+    log.append(fragment);
+    if(force||nearEnd)log.scrollTop=log.scrollHeight;
+  }
+  function apply(data){snapshot={...fresh(),...data,messages:Array.isArray(data?.messages)?data.messages:[]};ready=true}
+  async function refresh(force=false){
+    if(!role||busy||(!force&&loading)||document.visibilityState==='hidden')return;
+    if(!drawer.open&&role!=='admin')return;
+    const e=epoch,r=role, t=thread, req=++serial,list=r==='admin'&&!t;
+    loading=true;
+    try{
+      await assertSession(e,r);
+      const res=list?await api.rpc('ap_support_inbox'):await api.rpc('ap_support_read',t?{p_thread:t}:{});
+      if(!same(e,r)||req!==serial||thread!==t)return;
+      if(res.error)throw res.error;
+      if(list){inbox=Array.isArray(res.data)?res.data:[];showBadge(inbox.filter(x=>x.status==='pending').length);ready=true;}
+      else apply(res.data);
+      if(drawer.open){warn();render(force)}
+    }catch{
+      if(drawer.open&&same(e,r)&&req===serial){warn('No pudimos cargar el chat. Comprueba tu conexión o vuelve a abrirlo.');render()}
+    }finally{if(req===serial)loading=false}
+  }
+  async function action(method,args,done){
+    if(!role||busy||!ready)return;
+    const e=epoch,r=role, t=thread;serial++;loading=false;busy=true;warn();render();
+    try{
+      await assertSession(e,r);
+      const res=await api.rpc(method,args);
+      if(!same(e,r)||thread!==t)return;
+      if(res.error)throw res.error;
+      apply(res.data);
+      done?.();render(true);
+    }catch(err){
+      if(same(e,r)&&thread===t)warn(err?.code==='22023'?'El mensaje no se pudo procesar. Prueba con una frase más breve.':'No se pudo completar. Comprueba tu conexión y vuelve a intentarlo.');
+    }finally{if(same(e,r)){busy=false;render();if(!drawer.open&&r==='admin'){thread=null;ready=false;void refresh(true)}}}
+  }
+  function openPanel(event){
+    syncRole();if(!role||drawer.open||!drawer.showModal)return;
+    opener=event?.currentTarget||fab;
+    if(!busy){thread=null;selectedName='';if(role==='admin')ready=false;}
+    setDraft();warn();drawer.showModal();render(true);void refresh(true);
+  }
+  fab.onclick=openPanel;moreButton.onclick=openPanel;
+  q('close').onclick=()=>drawer.close();
+  drawer.addEventListener('click',e=>{if(e.target===drawer)drawer.close()});
+  drawer.addEventListener('close',()=>{
+    rememberDraft();
+    if(opener&&!opener.hidden&&opener.isConnected)opener.focus();
+    opener=null;
+    if(role==='admin'&&!busy){thread=null;ready=false;void refresh(true)}
+  });
+  back.onclick=()=>{
+    if(busy)return;
+    rememberDraft();thread=null;selectedName='';ready=false;lastOp=null;setDraft();warn();render(true);void refresh(true);
+  };
+  input.addEventListener('input',rememberDraft);
+  form.addEventListener('submit',e=>{
+    e.preventDefault();const body=input.value.trim();if(!body||busy)return;
+    const id=lastOp&&lastOp.body===body&&lastOp.thread===thread?lastOp.id:crypto.randomUUID();
+    lastOp={id,body,thread};
+    const args={p_body:body,p_request:id};if(thread)args.p_thread=thread;
+    void action('ap_support_send',args,()=>{lastOp=null;input.value='';rememberDraft();if(drawer.open)input.focus()});
+  });
+  escalate.onclick=()=>void action('ap_support_escalate',{},null);
+  resolve.onclick=()=>void action('ap_support_resolve',{p_thread:thread},null);
+  function poll(){
+    if(document.visibilityState!=='hidden'&&(drawer.open||role==='admin'))void refresh();
+    timer=setTimeout(poll,drawer.open?5500:24000);
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){clearTimeout(timer);poll();}});
+  syncRole();poll();
+})();

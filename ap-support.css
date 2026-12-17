@@ -1,0 +1,59 @@
+#apSupportFab{
+  position:fixed;bottom:calc(var(--aps-nav-height,66px) + 10px);left:18px;z-index:9998;
+  width:54px;height:54px;display:grid;place-items:center;padding:9px;
+  color:#efd38e;background:#2f2517;border:1px solid #ac8a46;border-radius:19px;
+  box-shadow:0 5px 19px #0006;cursor:pointer
+}
+#apSupportFab svg{height:100%;width:100%;display:block}
+#apSupportFab .aps-count{position:absolute;right:-7px;top:-7px;min-width:22px;height:22px;padding:0 5px;border:1px solid #4c390c;border-radius:100px;background:#efd38e;color:#1b1408;font-size:12px;font-weight:800;display:grid;place-items:center}
+#apSupport{
+  --aps-bg:#171518;--aps-thread:#100e10;--aps-border:#39343a;--aps-ink:#fbf7f1;
+  --aps-muted:#c2b9c1;--aps-accent:#efd38e;--aps-in:#272328;--aps-out:#49391f;
+  --aps-action:#efd38e;--aps-action-text:#211708;
+  position:fixed;inset:auto 0 0;width:min(100%,570px);height:min(87dvh,790px);max-height:87dvh;max-width:100%;
+  margin:0 auto;padding:0;color:var(--aps-ink);background:var(--aps-bg);border:1px solid var(--aps-border);
+  border-radius:24px 24px 0 0;overflow:hidden;box-shadow:0 0 45px #0006
+}
+body.light #apSupport{
+  --aps-bg:#fff;--aps-thread:#f8f6f2;--aps-border:#ddd6cb;--aps-ink:#211d19;
+  --aps-muted:#655d55;--aps-accent:#725016;--aps-in:#fff;--aps-out:#f0e1bc;
+  --aps-action:#79531a;--aps-action-text:#fff
+}
+body.light #apSupportFab{color:#68480d;background:#fcf1d3;border-color:#9b752a}
+#apSupport::backdrop{background:#0009}
+#apSupport .aps-sheet{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+#apSupport .aps-heading{display:flex;align-items:center;gap:9px;padding:12px;border-bottom:1px solid var(--aps-border)}
+#apSupport .aps-avatar{flex:0 0 42px;height:42px;display:grid;place-items:center;border:1px solid var(--aps-border);border-radius:13px;color:var(--aps-accent)}
+#apSupport .aps-avatar svg{width:29px;height:29px}
+#apSupport .aps-titles{flex:1;min-width:0}
+#apSupport h2{font-size:17px;color:var(--aps-ink);margin:0;overflow-wrap:anywhere}
+#apSupport [data-aps-status]{color:var(--aps-muted);font-size:13px;margin:3px 0 0}
+#apSupport .aps-control{flex:0 0 41px;min-height:40px;color:var(--aps-accent);background:transparent;border:1px solid var(--aps-border);border-radius:12px;padding:0;font-size:16px}
+#apSupport .aps-log{
+  grid-row:3;overflow-y:auto;overscroll-behavior:contain;min-height:0;display:flex;flex-direction:column;gap:10px;padding:14px;
+  background-color:var(--aps-thread);background-image:radial-gradient(var(--aps-border) .55px,transparent .55px);background-size:16px 16px
+}
+#apSupport .aps-empty{color:var(--aps-muted);font-size:14px;align-self:center;text-align:center;max-width:35ch;margin:14px auto}
+#apSupport .aps-msg{
+  align-self:flex-start;width:fit-content;max-width:88%;min-width:0;
+  padding:9px 12px;background:var(--aps-in);border-radius:14px 14px 14px 4px;border:1px solid var(--aps-border);
+  color:var(--aps-ink);font-size:15px;line-height:1.4
+}
+#apSupport .aps-mine{align-self:flex-end;background:var(--aps-out);border-radius:14px 14px 4px 14px}
+#apSupport .aps-note{align-self:center;text-align:center;color:var(--aps-muted);font-size:13px;border-radius:14px}
+#apSupport .aps-body{white-space:pre-wrap;overflow-wrap:anywhere}
+#apSupport .aps-from{display:block;color:var(--aps-accent);font-size:13px;font-weight:750;margin-bottom:3px}
+#apSupport .aps-time{display:block;text-align:right;margin-top:2px;color:var(--aps-muted);font-size:11px}
+#apSupport .aps-compose{grid-row:4;padding:9px 12px calc(9px + env(safe-area-inset-bottom));border-top:1px solid var(--aps-border);background:var(--aps-bg)}
+#apSupport .aps-compose:has([data-aps-form][hidden]):has([data-aps-escalate][hidden]):has([data-aps-resolve][hidden]){display:none}
+#apSupport form{display:flex;align-items:center;gap:8px;margin:0}
+#apSupport form input{flex:1 1 auto;min-width:0;width:auto;min-height:44px;margin:0;padding:9px 12px;border:1px solid var(--aps-border);border-radius:20px;color:var(--aps-ink);background:var(--aps-in);font-size:16px}
+#apSupport form input::placeholder{color:var(--aps-muted)}
+#apSupport .aps-send{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;padding:0;color:var(--aps-action-text);background:var(--aps-action);border:0;border-radius:15px}
+#apSupport .aps-action,#apSupport .aps-case{width:100%;text-align:left;padding:10px 12px;border-radius:14px;background:var(--aps-in);border:1px solid var(--aps-border);color:var(--aps-ink);min-height:44px}
+#apSupport .aps-action{color:var(--aps-accent);text-align:center;margin-bottom:7px}
+#apSupport .aps-case strong,#apSupport .aps-case small{display:block;overflow-wrap:anywhere}
+#apSupport .aps-case small{color:var(--aps-muted);margin-top:4px}
+#apSupport .aps-error{margin:0;padding:7px 12px;font-size:13px;color:var(--aps-accent)}
+#apSupport button:disabled{opacity:.55;cursor:default}
+#apSupport :focus-visible,#apSupportFab:focus-visible{outline:2px solid currentColor;outline-offset:2px}
