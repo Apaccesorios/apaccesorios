@@ -33,8 +33,8 @@
       <button class="aps-action" type="button" data-aps-escalate hidden>Hablar con un asesor</button>
       <button class="aps-action" type="button" data-aps-resolve hidden>Marcar como resuelto</button>
       <form data-aps-form>
-        <input data-aps-input aria-label="Escribe un mensaje" placeholder="Escribe un mensaje…" maxlength="800" required autocomplete="off">
-        <button class="aps-send" type="submit" aria-label="Enviar mensaje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></svg></button>
+        <textarea data-aps-input aria-label="Escribe un mensaje" placeholder="Escribe un mensaje…" maxlength="800" rows="1" enterkeyhint="enter" autocomplete="off"></textarea>
+        <button class="aps-send" type="button" aria-label="Enviar mensaje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></svg></button>
       </form>
     </footer>
   </div>`;
@@ -59,7 +59,7 @@
     for(const [label,question] of quickQuestions){
       const b=element('button','aps-choice',label);
       b.type='button';
-      b.addEventListener('click',()=>submitText(question,true));
+      b.addEventListener('click',()=>fillQuickQuestion(question));
       chips.append(b);
     }
     parent.append(chips);
@@ -80,7 +80,22 @@
   function warn(message=''){alert.textContent=message;alert.hidden=!message}
   function draftKey(){return role==='admin'?thread||'':'customer'}
   function rememberDraft(){const k=draftKey();if(k)drafts.set(k,input.value)}
-  function setDraft(){input.value=drafts.get(draftKey())||''}
+  function fitDraft(){
+    input.style.height='auto';
+    if(input.clientWidth)input.style.height=Math.max(44,Math.min(116,input.scrollHeight+2))+'px';
+  }
+  function setDraft(){input.value=drafts.get(draftKey())||'';fitDraft()}
+  function fillQuickQuestion(question){
+    if(!ready||busy)return;
+    const current=input.value;
+    if(current.trim()!==question){
+      const next=current.trim()?current.trimEnd()+'\n'+question:question;
+      if(next.length>input.maxLength){warn('El borrador ya está cerca del límite de 800 caracteres.');return;}
+      input.value=next;rememberDraft();fitDraft();
+    }
+    input.focus();
+    input.setSelectionRange(input.value.length,input.value.length);
+  }
   function sizeNav(){
     const nav=document.querySelector(role==='admin'?'#adminBottomNav':'.customer-bottom-nav');
     const height=nav?.getBoundingClientRect().height||0;
@@ -208,7 +223,7 @@
     syncRole();if(!role||drawer.open||!drawer.showModal)return;
     opener=event?.currentTarget||fab;
     if(!busy){thread=null;selectedName='';if(role==='admin')ready=false;}
-    setDraft();warn();drawer.showModal();render(true);void refresh(true);
+    setDraft();warn();drawer.showModal();render(true);fitDraft();void refresh(true);
   }
   fab.onclick=openPanel;moreButton.onclick=openPanel;
   q('close').onclick=()=>drawer.close();
@@ -223,16 +238,17 @@
     if(busy)return;
     rememberDraft();thread=null;selectedName='';ready=false;lastOp=null;setDraft();warn();render(true);void refresh(true);
   };
-  input.addEventListener('input',rememberDraft);
-  function submitText(value,fromChoice=false){
+  input.addEventListener('input',()=>{rememberDraft();fitDraft()});
+  function submitText(value){
     const body=value.trim();
     if(!body||busy||!ready)return;
     const id=lastOp&&lastOp.body===body&&lastOp.thread===thread?lastOp.id:crypto.randomUUID();
     lastOp={id,body,thread};
     const args={p_body:body,p_request:id};if(thread)args.p_thread=thread;
-    void action('ap_support_send',args,()=>{lastOp=null;if(!fromChoice){input.value='';rememberDraft();}});
+    void action('ap_support_send',args,()=>{lastOp=null;input.value='';rememberDraft();fitDraft()});
   }
-  form.addEventListener('submit',e=>{e.preventDefault();submitText(input.value)});
+  form.addEventListener('submit',e=>e.preventDefault());
+  send.addEventListener('click',()=>submitText(input.value));
 
   escalate.onclick=()=>void action('ap_support_escalate',{},null);
   resolve.onclick=()=>void action('ap_support_resolve',{p_thread:thread},null);
