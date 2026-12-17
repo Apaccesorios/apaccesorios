@@ -2377,6 +2377,24 @@ textarea {
   transform-origin: top left;
 }
 
+.apeople-photo-viewer-product .apeople-viewer-image-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.apeople-photo-viewer-product .apeople-viewer-image-area img {
+  pointer-events: none;
+  width: auto;
+  max-width: 100%;
+  flex: 0 0 auto;
+  transform-origin: center;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 /* AJUSTES DE NAVEGACIÓN */
 
 #customerSection .customer-tabs {

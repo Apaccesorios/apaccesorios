@@ -1,11 +1,11 @@
 
-const CACHE = 'ap-accesorios-v20-tarjetas-alineadas-1';
+const CACHE = 'ap-accesorios-v21-pellizcar-foto-1';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=13-tarjetas-alineadas-1',
-  './app.js?v=19-categorias-1',
+  './styles.css?v=14-pellizcar-foto-1',
+  './app.js?v=20-pellizcar-foto-1',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
   './ap-support.js?v=3',

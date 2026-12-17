@@ -6766,7 +6766,7 @@ function crearFotoCatalogoAPeople(producto, compacta = false) {
   imagen.alt = 'Foto del catálogo: '+nombre;
   imagen.loading = 'lazy';
   imagen.addEventListener('error', sinFoto, {once:true});
-  boton.addEventListener('click', () => abrirVisorFotosAPeople([{url:foto}],0));
+  boton.addEventListener('click', () => abrirVisorFotosAPeople([{url:foto}], 0, {title:nombre, product:true}));
   boton.append(imagen);
   marco.append(boton);
   return marco;
@@ -9652,6 +9652,108 @@ async function cargarFotosPublicacionAPeople(
 // APEOPLE - VISOR DE FOTOGRAFÍAS
 // ==================================================
 
+// The preview owns these gestures; the catalog and document never receive zoom handlers.
+function configurarGestosFotoProducto(area, imagen, cambiarFoto) {
+  let escala = 1;
+  let x = 0;
+  let y = 0;
+  let gesto = null;
+  let usoDosDedos = false;
+  const limitar = (valor, limite) => Math.max(-limite, Math.min(limite, valor));
+
+  function transformar(nuevaEscala, nuevoX, nuevoY) {
+    escala = Math.max(1, Math.min(3, nuevaEscala));
+    const maxX = Math.max(0, (imagen.offsetWidth * escala - area.clientWidth) / 2);
+    const maxY = Math.max(0, (imagen.offsetHeight * escala - area.clientHeight) / 2);
+    x = escala === 1 ? 0 : limitar(nuevoX, maxX);
+    y = escala === 1 ? 0 : limitar(nuevoY, maxY);
+    imagen.style.transform = `translate(${x}px, ${y}px) scale(${escala})`;
+  }
+
+  function medirToques(a, b) {
+    const marco = area.getBoundingClientRect();
+    return {
+      distancia: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+      centroX: (a.clientX + b.clientX) / 2 - marco.left - marco.width / 2,
+      centroY: (a.clientY + b.clientY) / 2 - marco.top - marco.height / 2
+    };
+  }
+
+  function empezar(toques) {
+    if (toques.length >= 2) {
+      usoDosDedos = true;
+      const {distancia, centroX, centroY} = medirToques(toques[0], toques[1]);
+      gesto = {tipo:'pinza', distancia:Math.max(1, distancia), escala,
+        anclaX:(centroX - x) / escala, anclaY:(centroY - y) / escala};
+    } else if (toques.length === 1) {
+      gesto = {tipo:'dedo', toqueX:toques[0].clientX, toqueY:toques[0].clientY,
+        x, y, deslizar:!usoDosDedos && escala === 1};
+    } else {
+      gesto = null;
+    }
+  }
+
+  function evitarZoomPagina(event) {
+    if (event.cancelable) event.preventDefault();
+  }
+
+  area.addEventListener('touchstart', event => {
+    if (!imagen.complete || !imagen.naturalWidth) return;
+    const toques = event.targetTouches;
+    if (toques.length > 1) evitarZoomPagina(event);
+    if (toques.length === 1) usoDosDedos = false;
+    empezar(toques);
+  }, {passive:false});
+
+  area.addEventListener('touchmove', event => {
+    const toques = event.targetTouches;
+    if (!toques.length || !imagen.complete || !imagen.naturalWidth) return;
+    evitarZoomPagina(event);
+    if (toques.length >= 2) {
+      if (gesto?.tipo !== 'pinza') empezar(toques);
+      const {distancia, centroX, centroY} = medirToques(toques[0], toques[1]);
+      const nueva = Math.max(1, Math.min(3, gesto.escala * distancia / gesto.distancia));
+      transformar(nueva, centroX - gesto.anclaX * nueva, centroY - gesto.anclaY * nueva);
+    } else {
+      if (gesto?.tipo !== 'dedo') empezar(toques);
+      if (escala > 1) {
+        transformar(escala, gesto.x + toques[0].clientX - gesto.toqueX,
+          gesto.y + toques[0].clientY - gesto.toqueY);
+      }
+    }
+  }, {passive:false});
+
+  area.addEventListener('touchend', event => {
+    const toques = event.targetTouches;
+    const final = event.changedTouches[0];
+    if (!toques.length && gesto?.deslizar && final) {
+      const dx = final.clientX - gesto.toqueX;
+      const dy = final.clientY - gesto.toqueY;
+      if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        evitarZoomPagina(event);
+        cambiarFoto(dx < 0 ? 1 : -1);
+      }
+    }
+    empezar(toques);
+    if (!toques.length) usoDosDedos = false;
+  }, {passive:false});
+
+  area.addEventListener('touchcancel', () => {
+    gesto = null;
+    usoDosDedos = false;
+  });
+  // Safari can also emit its native pinch events on this element.
+  for (const tipo of ['gesturestart', 'gesturechange', 'gestureend']) {
+    area.addEventListener(tipo, evitarZoomPagina, {passive:false});
+  }
+
+  return () => {
+    gesto = null;
+    usoDosDedos = false;
+    transformar(1, 0, 0);
+  };
+}
+
 function abrirVisorFotosAPeople(
   fotos,
   indiceInicial = 0,
@@ -9681,12 +9783,14 @@ function abrirVisorFotosAPeople(
   );
 
   let zoom = 1;
+  const esProducto = opciones?.product === true;
 
   const modal = document.createElement('dialog');
 
   modal.id = 'apeoplePhotoViewer';
 
   modal.className = 'apeople-photo-viewer';
+  if (esProducto) modal.classList.add('apeople-photo-viewer-product');
 
   modal.innerHTML = `
 
@@ -9715,7 +9819,7 @@ function abrirVisorFotosAPeople(
 
     </div>
 
-    <div class="apeople-viewer-controls">
+    <div class="apeople-viewer-controls"${esProducto && fotos.length === 1 ? " hidden" : ""}>
 
       <button
         type="button"
@@ -9725,6 +9829,7 @@ function abrirVisorFotosAPeople(
         ‹
       </button>
 
+      ${esProducto ? '' : `
       <button
         type="button"
         id="apeopleViewerZoomOut"
@@ -9744,6 +9849,7 @@ function abrirVisorFotosAPeople(
       >
         +
       </button>
+      `}
 
       <button
         type="button"
@@ -9769,9 +9875,10 @@ function abrirVisorFotosAPeople(
     '#apeopleViewerImage'
   );
 
-  if(opciones?.product){
+  if(esProducto){
     modal.querySelector('.apeople-viewer-header strong').textContent=opciones.title||'Fotos del producto';
     imagen.alt='Fotografía de '+(opciones.title||'tu producto');
+    imagen.draggable = false;
     if(fotos.length===1){
       modal.querySelector('#apeopleViewerPrevious').hidden=true;
       modal.querySelector('#apeopleViewerNext').hidden=true;
@@ -9811,6 +9918,11 @@ function abrirVisorFotosAPeople(
   );
 
   let solicitudImagen = 0;
+  const reiniciarZoomProducto = esProducto
+    ? configurarGestosFotoProducto(modal.querySelector('.apeople-viewer-image-area'), imagen, paso => {
+        (paso > 0 ? siguiente : anterior).click();
+      })
+    : null;
 
   // ==================================================
   // CONTROL DE ZOOM
@@ -9840,7 +9952,8 @@ function abrirVisorFotosAPeople(
 
     zoom = 1;
 
-    actualizarZoom();
+    if (reiniciarZoomProducto) reiniciarZoomProducto();
+    else actualizarZoom();
 
     imagen.removeAttribute('src');
 
@@ -9949,7 +10062,7 @@ function abrirVisorFotosAPeople(
   // AMPLIAR FOTOGRAFÍA
   // ==================================================
 
-  ampliar.addEventListener('click', () => {
+  ampliar?.addEventListener('click', () => {
 
     zoom = Math.min(
       3,
@@ -9964,7 +10077,7 @@ function abrirVisorFotosAPeople(
   // REDUCIR FOTOGRAFÍA
   // ==================================================
 
-  reducir.addEventListener('click', () => {
+  reducir?.addEventListener('click', () => {
 
     zoom = Math.max(
       1,
