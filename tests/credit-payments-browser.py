@@ -53,7 +53,7 @@ window.supabase={createClient:()=>({
 """
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=environ['AP_CHROME'],args=['--no-sandbox'])
- for width,theme in [(390,'light'),(1024,'dark')]:
+ for width,theme in [(320,'dark'),(390,'light'),(1024,'dark')]:
   ctx=browser.new_context(viewport={'width':width,'height':915},service_workers='block',timezone_id='America/Bogota')
   ctx.route('https://cdn.jsdelivr.net/**',lambda r:r.fulfill(content_type='application/javascript',body=stub))
   ctx.route('https://edazffbsoslkwprogdiv.supabase.co/**',lambda r:r.fulfill(content_type='image/svg+xml',body='<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="gold"/></svg>'))
@@ -91,7 +91,15 @@ with sync_playwright() as p:
   expect(card.get_by_role('button',name='Aprobar pago')).to_be_disabled()
   card.get_by_role('button',name='Ver comprobante').click()
   expect(card.locator('img')).to_be_visible()
-  card.get_by_text('Confirmo que recibí').click()
+  checkbox=card.get_by_role('checkbox',name='Confirmo que recibí el valor de la cuota')
+  label=card.get_by_text('Confirmo que recibí el valor de la cuota',exact=True)
+  cb,text_rect,card_rect=checkbox.bounding_box(),label.bounding_box(),card.bounding_box()
+  assert 18<=cb['width']<=24 and 18<=cb['height']<=24, cb
+  assert text_rect['x']>cb['x']+cb['width'] and text_rect['x']+text_rect['width']<=card_rect['x']+card_rect['width'], text_rect
+  assert text_rect['width']>120 and text_rect['height']<75, text_rect
+  label.click()
+  expect(checkbox).to_be_checked()
+  expect(card.get_by_role('button',name='Aprobar pago')).to_be_enabled()
   card.get_by_role('button',name='Aprobar pago').click()
   expect(admin.locator('#adminPaymentFeedback')).to_contain_text('75.000')
   admin.get_by_role('button',name='Verificados').click()

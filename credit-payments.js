@@ -262,7 +262,7 @@ window.apCreditPayments = (() => {
         <p class="muted" data-proof-status role="status"></p>
         ${p.status==='pending'?`<form class="ap-pay-admin-form">
           <label>Observación<textarea name="note" maxlength="500" rows="2" placeholder="Obligatoria si rechazas el comprobante"></textarea></label>
-          <label class="ap-pay-confirm"><input type="checkbox" name="confirm"> Confirmo que recibí el valor de la cuota</label>
+          <label class="ap-pay-confirm"><input type="checkbox" name="confirm"><span>Confirmo que recibí el valor de la cuota</span></label>
           <div class="ap-pay-actions">
             <button type="submit" class="primary-btn" value="approve" disabled>Aprobar pago</button>
             <button type="submit" class="secondary-btn" value="reject">Rechazar comprobante</button>
