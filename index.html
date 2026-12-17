@@ -9,7 +9,7 @@
 
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=10-apeople-feed-1">
+  <link rel="stylesheet" href="styles.css?v=10-apeople-admin-1">
 
   <title>AP ACCESORIOS</title>
 
@@ -849,39 +849,15 @@
             <em>Próximamente</em>
           </article>
 
-          <button
-            type="button"
-            class="more-card"
-            data-admin-go="apeople"
-            id="adminAPeopleBtn"
-          >
+          <button type="button" class="more-card" data-admin-go="register">
             <span class="more-icon" aria-hidden="true">
-              <svg
-                width="30"
-                height="30"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.7"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                <circle cx="9" cy="7" r="4"/>
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14"/>
               </svg>
             </span>
-
-            <b>APeople</b>
-
-            <small>
-              Comunidad, opiniones y moderación
-            </small>
-
+            <b>Registrar producto</b>
+            <small>Agregar un artículo al catálogo</small>
             <em>Ver módulo</em>
-
           </button>
 
         </div>
@@ -909,7 +885,7 @@
             <h1 class="apeople-brand">APeople</h1>
 
             <p class="muted">
-              Administración y moderación de contenido.
+              Participa en la comunidad y modera las publicaciones.
             </p>
 
           </div>
@@ -924,7 +900,7 @@
 
         </div>
 
-        <div class="apeople-admin-metrics">
+        <div id="adminAPeopleMetrics" class="apeople-admin-metrics" hidden>
 
           <article class="metric">
 
@@ -975,12 +951,12 @@
           aria-label="Administración de APeople"
         >
 
-          <button
-            type="button"
-            class="apeople-tab active"
-            data-admin-apeople-view="reviews"
-          >
-            Publicaciones
+          <button type="button" class="apeople-tab active" data-admin-apeople-view="feed" aria-pressed="true">
+            Comunidad
+          </button>
+
+          <button type="button" class="apeople-tab" data-admin-apeople-view="reviews" aria-pressed="false">
+            Moderar publicaciones
           </button>
 
           <button
@@ -988,14 +964,18 @@
             class="apeople-tab"
             data-admin-apeople-view="comments"
           >
-            Comentarios
+            Moderar comentarios
           </button>
 
         </nav>
 
+        <section id="adminAPeopleFeedView">
+          <div id="adminAPeopleFeedSlot"></div>
+        </section>
+
         <!-- MODERACIÓN DE PUBLICACIONES -->
 
-        <section id="adminAPeopleReviewsView">
+        <section id="adminAPeopleReviewsView" hidden>
 
           <div class="section-heading">
 
@@ -1239,15 +1219,17 @@
 
   <button
     type="button"
-    data-admin-view="register"
+    id="adminAPeopleBtn"
+    data-admin-view="apeople"
   >
     <span class="nav-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 5v14"></path>
-        <path d="M5 12h14"></path>
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path>
       </svg>
     </span>
-    <small>Registrar</small>
+    <small>APeople</small>
   </button>
 
   <button
@@ -1611,6 +1593,7 @@
 
         <!-- COMUNIDAD -->
 
+        <div id="customerAPeopleFeedAnchor" hidden></div>
         <section id="apeopleCommunityView">
 
           <div class="section-heading">
@@ -1832,7 +1815,7 @@
 <!-- =========================================== -->
 
 <script
-  src="app.js?v=10-apeople-feed-1"
+  src="app.js?v=10-apeople-admin-1"
   onerror="alert('No se pudo cargar app.js')">
 </script>
 

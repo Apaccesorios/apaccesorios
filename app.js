@@ -545,7 +545,7 @@ function mostrarVistaAdmin(nombre) {
   if (nombre === 'credits') cargarSolicitudesCreditoAdmin();
 
   if (nombre === 'apeople') {
-    mostrarVistaAPeopleAdmin('reviews');
+    mostrarVistaAPeopleAdmin('feed');
   }
 
   if (nombre === 'register') {
@@ -6076,7 +6076,21 @@ let apeopleSesionActual = 0;
 // APEOPLE - NAVEGACIÓN INTERNA DEL CLIENTE
 // ==================================================
 
+function ubicarFeedAPeople(enAdmin) {
+  const feed = document.getElementById('apeopleCommunityView');
+  if (!feed) return;
+  if (enAdmin) {
+    const destino = document.getElementById('adminAPeopleFeedSlot');
+    if (destino && feed.parentNode !== destino) destino.append(feed);
+  } else {
+    const ancla = document.getElementById('customerAPeopleFeedAnchor');
+    if (ancla && ancla.nextElementSibling !== feed) ancla.after(feed);
+  }
+}
+
 function mostrarVistaAPeople(nombre) {
+
+  ubicarFeedAPeople(false);
 
   const vistas = {
     community: document.getElementById(
@@ -6154,6 +6168,7 @@ document.querySelectorAll(
 function mostrarVistaAPeopleAdmin(nombre) {
 
   const vistas = {
+    feed: document.getElementById('adminAPeopleFeedView'),
 
     reviews: document.getElementById(
       'adminAPeopleReviewsView'
@@ -6190,6 +6205,18 @@ function mostrarVistaAPeopleAdmin(nombre) {
     );
 
   });
+
+  const metricas = document.getElementById('adminAPeopleMetrics');
+  if (metricas) metricas.hidden = nombre !== 'reviews';
+
+  if (nombre === 'feed') {
+    ubicarFeedAPeople(true);
+    const feed = document.getElementById('apeopleCommunityView');
+    if (feed) feed.hidden = false;
+    apeopleProductoFiltro = null;
+    apeoplePedidoFiltro = null;
+    cargarComunidadAPeople(true);
+  }
 
   if (nombre === 'reviews') {
     cargarResenasAPeopleAdmin();
@@ -6376,7 +6403,7 @@ async function cargarMuestraComentariosAPeople(publicaciones) {
   try {
     const {data,error} = await supabaseClient.from('comunidad_comentarios')
       .select('review_id, nombre_publico, comment_text, created_at')
-      .in('review_id', ids).order('created_at', {ascending:false}).limit(60);
+      .in('review_id', ids).is('parent_comment_id', null).order('created_at', {ascending:false}).limit(60);
     if (error) return muestras;
     for (const comentario of data || []) {
       const lista = muestras.get(comentario.review_id) || [];
@@ -6752,297 +6779,176 @@ async function cambiarMeGustaAPeople(publicacion, boton) {
 // ==================================================
 
 function abrirComentariosAPeople(publicacion, tarjeta, boton) {
-
-  let panel = tarjeta.querySelector(
-    '.apeople-comments-panel'
-  );
-
+  let panel = tarjeta.querySelector('.apeople-comments-panel');
+  const previa = tarjeta.querySelector('.apeople-interacciones-previas');
   if (panel) {
-
     panel.hidden = !panel.hidden;
-
     boton.setAttribute('aria-expanded', String(!panel.hidden));
-    const previa = tarjeta.querySelector('.apeople-interacciones-previas');
     if (previa) previa.hidden = !panel.hidden;
-
-    if (!panel.hidden) {
-
-      cargarComentariosAPeople(
-        publicacion.id,
-        panel
-      );
-
-    }
-
+    if (!panel.hidden) void cargarComentariosAPeople(publicacion.id,panel);
     return;
   }
 
   panel = document.createElement('section');
-
   panel.className = 'apeople-comments-panel';
-
   panel.innerHTML = `
-
-    <div class="apeople-comments-heading">
-      <strong>Comentarios</strong>
-    </div>
-
-    <p
-      class="apeople-comments-message muted"
-      aria-live="polite"
-    ></p>
-
+    <div class="apeople-comments-heading"><strong>Comentarios</strong></div>
+    <p class="apeople-comments-message muted" aria-live="polite"></p>
     <div class="apeople-comments-list"></div>
-
     <form class="apeople-comment-form">
-
-      <textarea
-        class="apeople-comment-input"
-        placeholder="Comparte tu opinión..."
-        aria-label="Escribe tu comentario"
-        maxlength="1000"
-        rows="3"
-        required
-      ></textarea>
-
-      <p class="muted">Si publicas con tu nombre, se mostrará el nombre registrado en tu cuenta. No se mostrará tu correo ni tu teléfono.</p>
-      <div class="apeople-comment-choices">
-        <button type="submit" class="secondary-btn" value="anonymous">Publicar sin nombre</button>
-        <button type="submit" class="primary-btn" value="named">Publicar con mi nombre</button>
+      <div class="apeople-reply-target" hidden>
+        <span aria-live="polite"></span>
+        <button type="button" class="secondary-btn" data-ap-cancel-reply>Cancelar respuesta</button>
       </div>
-
-    </form>
-
-  `;
+      <textarea class="apeople-comment-input" placeholder="Comparte tu opinión..."
+        aria-label="Escribe tu comentario" maxlength="1000" rows="3" required></textarea>
+      <p class="muted">Al publicar, se mostrará el nombre de tu cuenta en APeople.</p>
+      <button type="submit" class="primary-btn">Publicar con mi nombre</button>
+    </form>`;
 
   tarjeta.appendChild(panel);
-  const previa = tarjeta.querySelector('.apeople-interacciones-previas');
   if (previa) previa.hidden = true;
+  boton.setAttribute('aria-expanded','true');
 
-  boton.setAttribute(
-    'aria-expanded',
-    'true'
-  );
-
-  const formulario = panel.querySelector(
-    '.apeople-comment-form'
-  );
-
-  formulario.addEventListener('submit', event => {
-
-    event.preventDefault();
-
-    enviarComentarioAPeople(
-      publicacion,
-      panel,
-      boton,
-      event.submitter?.value === 'named'
-    );
-
+  panel.querySelector('[data-ap-cancel-reply]').addEventListener('click',()=>{
+    seleccionarRespuestaAPeople(panel,null);
+    panel.querySelector('.apeople-comment-input').focus();
   });
-
-  cargarComentariosAPeople(
-    publicacion.id,
-    panel
-  );
+  panel.querySelector('.apeople-comment-form').addEventListener('submit', event=>{
+    event.preventDefault();
+    void enviarComentarioAPeople(publicacion,panel,boton);
+  });
+  void cargarComentariosAPeople(publicacion.id,panel);
 }
 
-// ==================================================
-// APEOPLE - CONSULTAR COMENTARIOS
-// ==================================================
+function seleccionarRespuestaAPeople(panel,comentario) {
+  panel.dataset.replyTo = comentario?.id || '';
+  const destino = panel.querySelector('.apeople-reply-target');
+  const campo = panel.querySelector('.apeople-comment-input');
+  destino.hidden = !comentario;
+  destino.querySelector('span').textContent = comentario
+    ? 'Respondiendo a '+nombrePublicoAPeople(comentario.nombre_publico)
+    : '';
+  campo.placeholder = comentario ? 'Escribe tu respuesta...' : 'Comparte tu opinión...';
+}
 
-async function cargarComentariosAPeople(reviewId, panel) {
-
-  const lista = panel.querySelector(
-    '.apeople-comments-list'
-  );
-
-  const mensaje = panel.querySelector(
-    '.apeople-comments-message'
-  );
-
-  mensaje.textContent =
-    'Consultando comentarios...';
-
-  try {
-
-    const { data, error } = await supabaseClient
-
-      .from('comunidad_comentarios')
-
-      .select(
-        'id, nombre_publico, comment_text, created_at'
-      )
-
-      .eq('review_id', reviewId)
-
-      .order('created_at', {
-        ascending: false
-      })
-
-      .limit(50);
-
-    if (error) throw error;
-
-    lista.replaceChildren();
-
-    const comentarios = data || [];
-
-    comentarios.forEach(comentario => {
-
-      const elemento =
-        document.createElement('article');
-
-      elemento.className = 'apeople-comment';
-
-      elemento.innerHTML = `
-
-        <div class="apeople-comment-header">
-
-          <strong>
-
-            ${escapeHTML(
-              nombrePublicoAPeople(comentario.nombre_publico)
-            )}
-
-          </strong>
-
-          <small class="muted">
-
-            ${escapeHTML(
-              formatoFecha(comentario.created_at)
-            )}
-
-          </small>
-
-        </div>
-
-        <p>
-
-          ${escapeHTML(
-            comentario.comment_text || ''
-          )}
-
-        </p>
-
-      `;
-
-      lista.appendChild(elemento);
-
+function dibujarComentarioAPeople(comentario,panel,principal) {
+  const tarjeta = document.createElement('article');
+  tarjeta.className = 'apeople-comment' + (principal ? '' : ' apeople-comment-reply');
+  const cabecera = document.createElement('div');
+  cabecera.className = 'apeople-comment-header';
+  const autor = document.createElement('strong');
+  autor.textContent = nombrePublicoAPeople(comentario.nombre_publico);
+  const fecha = document.createElement('small');
+  fecha.className = 'muted';
+  fecha.textContent = formatoFecha(comentario.created_at);
+  cabecera.append(autor,fecha);
+  const cuerpo = document.createElement('p');
+  cuerpo.textContent = comentario.comment_text || '';
+  tarjeta.append(cabecera);
+  if (comentario.autor_administrador) {
+    const insignia = document.createElement('span');
+    insignia.className = 'apeople-admin-reply-badge';
+    insignia.textContent = 'Administración';
+    tarjeta.append(insignia);
+  }
+  tarjeta.append(cuerpo);
+  if (principal) {
+    const responder = document.createElement('button');
+    responder.type = 'button';
+    responder.className = 'apeople-reply-btn';
+    responder.textContent = 'Responder';
+    responder.setAttribute('aria-label','Responder a '+autor.textContent);
+    responder.addEventListener('click',()=>{
+      if (panel.querySelector('.apeople-comment-input').disabled) return;
+      seleccionarRespuestaAPeople(panel,comentario);
+      panel.querySelector('.apeople-comment-input').focus();
     });
+    tarjeta.append(responder);
+  }
+  return tarjeta;
+}
 
-    mensaje.textContent = comentarios.length
-
-      ? ''
-
-      : 'Sé el primero en comentar.';
-
+async function cargarComentariosAPeople(reviewId,panel) {
+  const lista = panel.querySelector('.apeople-comments-list');
+  const mensaje = panel.querySelector('.apeople-comments-message');
+  const consulta = String(Number(panel.dataset.commentsQuery || 0) + 1);
+  panel.dataset.commentsQuery = consulta;
+  mensaje.textContent = 'Consultando comentarios...';
+  const campos = 'id, nombre_publico, comment_text, created_at, parent_comment_id, autor_administrador';
+  try {
+    const {data:principales,error} = await supabaseClient.from('comunidad_comentarios')
+      .select(campos).eq('review_id',reviewId).is('parent_comment_id',null)
+      .order('created_at',{ascending:false}).limit(30);
+    if (error) throw error;
+    const hilos = new Map();
+    if (principales?.length) {
+      const respuestas = await supabaseClient.from('comunidad_comentarios')
+        .select(campos).eq('review_id',reviewId).in('parent_comment_id',principales.map(c=>c.id))
+        .order('created_at',{ascending:true}).limit(120);
+      if (respuestas.error) throw respuestas.error;
+      for (const respuesta of respuestas.data || []) {
+        const hilo = hilos.get(respuesta.parent_comment_id) || [];
+        hilo.push(respuesta);
+        hilos.set(respuesta.parent_comment_id,hilo);
+      }
+    }
+    if (!panel.isConnected || panel.dataset.commentsQuery !== consulta) return;
+    const fragmento = document.createDocumentFragment();
+    for (const comentario of principales || []) {
+      const raiz = dibujarComentarioAPeople(comentario,panel,true);
+      const respuestas = hilos.get(comentario.id);
+      if (respuestas?.length) {
+        const hilo = document.createElement('div');
+        hilo.className = 'apeople-replies';
+        hilo.setAttribute('aria-label','Respuestas a '+nombrePublicoAPeople(comentario.nombre_publico));
+        for (const respuesta of respuestas) hilo.append(dibujarComentarioAPeople(respuesta,panel,false));
+        raiz.append(hilo);
+      }
+      fragmento.append(raiz);
+    }
+    lista.replaceChildren(fragmento);
+    mensaje.textContent = principales?.length ? '' : 'Sé el primero en comentar.';
   } catch (error) {
-
-    console.error(
-      'Error cargando comentarios:',
-      error
-    );
-
-    mensaje.textContent =
-      'No se pudieron consultar los comentarios.';
-
+    if (!panel.isConnected || panel.dataset.commentsQuery !== consulta) return;
+    console.error('Error cargando comentarios:',error);
+    mensaje.textContent = 'No se pudieron consultar los comentarios.';
   }
 }
 
-// ==================================================
-// APEOPLE - PUBLICAR COMENTARIO
-// ==================================================
+async function enviarComentarioAPeople(publicacion,panel,botonComentarios) {
+  const campo = panel.querySelector('.apeople-comment-input');
+  const boton = panel.querySelector('button[type="submit"]');
+  if (!campo || !boton || boton.disabled) return;
 
-async function enviarComentarioAPeople(
-  publicacion,
-  panel,
-  botonComentarios,
-  conNombre = false
-) {
-
-  const campo = panel.querySelector(
-    '.apeople-comment-input'
-  );
-
-  const botones = Array.from(panel.querySelectorAll('button[type="submit"]'));
-  const botonEnviar = botones.find(b => b.value === (conNombre ? 'named' : 'anonymous'));
-  if (!campo || !botonEnviar || botones.some(b => b.disabled)) return;
-  const etiqueta = botonEnviar.textContent;
-
-  const comentario = campo.value.trim();
-
-  if (!comentario || comentario.length > 1000) {
-
-    notify('Escribe un comentario válido.');
-
-    return;
-  }
-
-  botones.forEach(b => b.disabled = true);
-
-  campo.disabled = true;
-
-  botonEnviar.textContent = 'Publicando...';
-
+  const texto = campo.value.trim();
+  if (!texto || texto.length > 1000) { notify('Escribe un comentario válido.'); return; }
+  const padre = panel.dataset.replyTo || null;
+  const cancelar = panel.querySelector('[data-ap-cancel-reply]');
+  boton.disabled = campo.disabled = cancelar.disabled = true;
+  boton.textContent = 'Publicando...';
   try {
-
-    const { data, error } = await supabaseClient.rpc(
-      conNombre ? 'apeople_comentar_con_nombre' : 'apeople_comentar',
-      {
-        p_review_id: publicacion.id,
-        p_comment_text: comentario
-      }
+    const params = {p_review_id:publicacion.id,p_comment_text:texto};
+    if (padre) params.p_parent_comment_id = padre;
+    const {data,error} = await supabaseClient.rpc(
+      padre ? 'apeople_responder_con_nombre' : 'apeople_comentar_con_nombre',params
     );
-
     if (error) throw error;
-
-    if (!data) {
-
-      throw new Error(
-        'No se confirmó el comentario.'
-      );
-
-    }
-
+    if (!data) throw new Error('No se confirmó el comentario.');
     campo.value = '';
-
-    publicacion.total_comments =
-      (Number(publicacion.total_comments) || 0) + 1;
-
-    botonComentarios.textContent =
-      `Comentarios ${publicacion.total_comments}`;
-
-    notify(
-      'Comentario publicado correctamente.'
-    );
-
-    await cargarComentariosAPeople(
-      publicacion.id,
-      panel
-    );
-
+    seleccionarRespuestaAPeople(panel,null);
+    publicacion.total_comments = (Number(publicacion.total_comments) || 0) + 1;
+    botonComentarios.textContent = 'Comentarios '+publicacion.total_comments;
+    notify(padre ? 'Respuesta publicada.' : 'Comentario publicado.');
+    await cargarComentariosAPeople(publicacion.id,panel);
   } catch (error) {
-
-    console.error(
-      'Error publicando comentario:',
-      error
-    );
-
-    notify(
-      conNombre && error?.code === '22023'
-        ? 'Revisa que tu cuenta tenga un nombre registrado o publica sin mostrarlo.'
-        : 'No se pudo publicar el comentario.'
-    );
-
+    console.error('Error publicando comentario:',error);
+    notify(error?.code === '22023'
+      ? 'Revisa que tu cuenta tenga un nombre registrado.'
+      : 'No se pudo publicar. Revisa la conexión o actualiza los comentarios.');
   } finally {
-
-    botones.forEach(b => b.disabled = false);
-
-    campo.disabled = false;
-
-    botonEnviar.textContent = etiqueta;
-
+    boton.disabled = campo.disabled = cancelar.disabled = false;
+    boton.textContent = 'Publicar con mi nombre';
   }
 }
 

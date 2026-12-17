@@ -2845,3 +2845,23 @@ body.light .customer-order-card {
 #customerSection.apeople-feed-focus > .customer-credit-summary { display: none; }
 #customerSection.apeople-feed-focus { margin-top: 0; }
 #customerSection.apeople-feed-focus .apeople-header { padding: 10px 0 8px; }
+
+#adminAPeopleView .apeople-navigation .apeople-tab { min-height: 44px; }
+.apeople-reply-btn {
+  border: 0;
+  padding: 8px 2px;
+  min-height: 42px;
+  background: transparent;
+  color: var(--gold2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.apeople-reply-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.apeople-replies { margin: 2px 0 12px 12px; padding-left: 10px; border-left: 2px solid var(--line); }
+.apeople-comment-reply { padding: 8px 0; }
+.apeople-reply-target { margin-bottom: 7px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--gold2); font-size: 13px; }
+.apeople-reply-target button { padding: 6px 8px; min-height: 38px; }
+.apeople-admin-reply-badge { display: inline-block; margin: 4px 0; border: 1px solid var(--line);
+  border-radius: 999px; padding: 2px 7px; color: var(--gold2); font-size: 11px; }
