@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v13-envios-1';
+const CACHE = 'ap-accesorios-v13-envios-2';
 
 const FILES = [
   './',
@@ -10,8 +10,8 @@ const FILES = [
   './ap-push.js?v=5',
   './ap-support.js?v=3',
   './ap-support.css?v=3',
-  './shipping-ui.js?v=1',
-  './shipping-ui.css?v=1',
+  './shipping-ui.js?v=2',
+  './shipping-ui.css?v=2',
   './admin-stats.js?v=1',
   './admin-stats.css?v=1',
   './manifest.webmanifest',

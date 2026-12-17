@@ -100,7 +100,10 @@
       section.append(el('p','muted','Para adjuntar la guía, primero aprueba el comprobante y confirma el pedido.'));
     }
     section.append(consult,note,media);card.append(section);
-    if(order.status==='delivered')receiptBox(section,order.id);
+    if(order.status==='delivered'){
+      receiptBox(section,order.id);
+      void showDeliveryIssue(section,order.id,admin);
+    }
   }
   function okPhoto(file){
     return Boolean(file && mime[file.type] && file.size>0 && file.size<=5*1024*1024);
@@ -135,6 +138,17 @@
     };
     section.append(view,text,pictures);
   }
+  async function showDeliveryIssue(section,saleId,admin){
+    try{
+      const out=await api.rpc('ap_novedad_entrega_envio',{p_sale_id:saleId});
+      if(out.error||!out.data?.observacion||!section.isConnected)return;
+      const panel=el('div','ap-receipt-report');
+      panel.append(el('strong','',admin?'Novedad reportada por el cliente':'Tu novedad de entrega'),
+        el('p','ap-receipt-observation',out.data.observacion),
+        el('p','muted','Teléfono de contacto: '+(out.data.phone||'No indicado')));
+      section.append(panel);
+    }catch{}
+  }
   function confirmReceipt(saleId){
     return new Promise(resolve=>{
       if(document.querySelector('#apReceiptDialog')){resolve(null);return;}
@@ -148,12 +162,26 @@
       const selected=el('p','muted','JPG, PNG o WebP, hasta 5 MB por foto. Solo tú y el equipo de AP pueden verlas.');
       selected.setAttribute('role','status');
       const message=el('p','muted');message.setAttribute('role','alert');
+      const issueToggle=el('input');issueToggle.type='checkbox';issueToggle.id='apReceiptIssue';
+      const issueLabel=el('label','ap-receipt-issue-toggle');
+      issueLabel.append(issueToggle,el('span','','El producto llegó dañado o incompleto'));
+      const issueFields=el('div','ap-receipt-issue-fields');issueFields.hidden=true;
+      const remark=el('textarea');remark.id='apReceiptComment';remark.rows=3;remark.maxLength=1000;
+      remark.placeholder='Cuéntanos qué pasó con el pedido';
+      const remarkLabel=el('label','','Observación');remarkLabel.htmlFor=remark.id;
+      const phone=el('input');phone.id='apReceiptPhone';phone.type='tel';phone.inputMode='tel';phone.maxLength=28;phone.autocomplete='tel';
+      phone.placeholder='Tu número de teléfono';
+      const phoneLabel=el('label','','Teléfono de contacto');phoneLabel.htmlFor=phone.id;
+      issueFields.append(el('p','muted','El equipo de AP verá tu reporte y podrá contactarte para revisarlo. No incluyas contraseñas ni fotos de documentos.'),
+        remarkLabel,remark,phoneLabel,phone);
+      issueToggle.onchange=()=>{issueFields.hidden=!issueToggle.checked;message.textContent='';};
+
       const controls=el('div','ap-receipt-actions');
       const back=button('Volver');
       const confirm=button('Confirmar recepción',true);
       const clear=button('Quitar fotos');clear.hidden=true;
       controls.append(back,clear,confirm);
-      d.append(title,describe,label,picker,selected,message,controls);document.body.append(d);
+      d.append(title,describe,label,picker,selected,issueLabel,issueFields,message,controls);document.body.append(d);
       let busy=false,result=null;
       back.onclick=()=>d.close();
       d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
@@ -169,7 +197,15 @@
         if(busy)return;
         const files=Array.from(picker.files||[]);
         if(files.length>4||files.some(f=>!okPhoto(f))){message.textContent='Elige hasta cuatro fotos JPG, PNG o WebP de máximo 5 MB cada una.';return;}
-        busy=true;back.disabled=confirm.disabled=picker.disabled=clear.disabled=true;message.textContent='';
+        const report=issueToggle.checked;
+        const observation=remark.value.trim(), contact=phone.value.trim();
+        if(report&&(!observation||observation.length>1000)){
+          message.textContent='Cuéntanos qué pasó en la observación.';remark.focus();return;
+        }
+        if(report&&(!/^\+?[0-9 ()-]+$/.test(contact)||!/^\d{7,15}$/.test(contact.replace(/\D/g,'')))){
+          message.textContent='Escribe un teléfono de contacto válido.';phone.focus();return;
+        }
+        busy=true;back.disabled=confirm.disabled=picker.disabled=clear.disabled=issueToggle.disabled=remark.disabled=phone.disabled=true;message.textContent='';
         const paths=[];
         try{
           for(let i=0;i<files.length;i++){
@@ -180,19 +216,27 @@
             paths.push(path);
           }
           selected.textContent='Confirmando la recepción…';
-          const out=await api.rpc('ap_confirmar_entrega_con_fotos',{p_sale_id:saleId,p_paths:paths});
+          const params={p_sale_id:saleId,p_paths:paths};
+          if(report){params.p_observacion=observation;params.p_phone=contact;}
+          const out=await api.rpc(report?'ap_confirmar_entrega_con_novedad':'ap_confirmar_entrega_con_fotos',params);
           if(out.error||out.data!==true)throw out.error||Error('recepción');
           result=true;d.close();
         }catch{
           // A network failure can happen after the server has already committed.
           try{
             const check=await api.from('sales').select('status').eq('id',saleId).maybeSingle();
-            if(!check.error&&check.data?.status==='delivered'){result=true;d.close();return;}
+            if(!check.error&&check.data?.status==='delivered'){
+              const issue=report?await api.rpc('ap_novedad_entrega_envio',{p_sale_id:saleId}):null;
+              if(!report||(!issue.error&&issue.data?.observacion===observation&&
+                  String(issue.data?.phone||'').replace(/\D/g,'')===contact.replace(/\D/g,''))){
+                result=true;d.close();return;
+              }
+            }
           }catch{}
           if(paths.length)try{await api.storage.from('fotos_entrega_envio').remove(paths)}catch{}
           selected.textContent='Puedes volver a intentar o confirmar sin fotos.';
           message.textContent='No se pudo confirmar la recepción. No cambies el estado si aún no recibiste el paquete.';
-        }finally{busy=false;back.disabled=confirm.disabled=picker.disabled=clear.disabled=false;}
+        }finally{busy=false;back.disabled=confirm.disabled=picker.disabled=clear.disabled=issueToggle.disabled=remark.disabled=phone.disabled=false;}
       };
       if(!d.showModal){d.remove();resolve(null);return}
       d.showModal();

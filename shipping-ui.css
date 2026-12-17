@@ -13,3 +13,11 @@
 .ap-shipping-receipt p{line-height:1.45}
 .ap-shipping-receipt [role="alert"]:empty{display:none}
 .ap-receipt-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+.ap-receipt-issue-toggle{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:start;gap:8px;margin:13px 0;font-weight:700}
+.ap-shipping-receipt .ap-receipt-issue-toggle input{width:20px;height:20px;min-height:0;margin:2px 0 0;accent-color:var(--gold)}
+.ap-receipt-issue-fields,.ap-receipt-report{display:grid;gap:8px;border:1px solid var(--line);border-radius:13px;padding:11px;margin:6px 0}
+.ap-receipt-issue-fields label{font-weight:700}
+.ap-receipt-issue-fields textarea,.ap-receipt-issue-fields input{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:9px;width:100%;min-width:0;padding:9px;margin:0}
+.ap-receipt-issue-fields p,.ap-receipt-report p{margin:0}
+.ap-receipt-observation{white-space:pre-wrap;overflow-wrap:anywhere}
