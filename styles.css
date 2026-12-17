@@ -13,14 +13,26 @@
   --gold2: #f1d58c;
 }
 
+html.light,
 body.light {
+  color-scheme: light;
   --bg: #f4f4f2;
   --panel: #fff;
   --text: #171717;
-  --muted: #686868;
-  --line: #dedbd2;
-  --gold: #98701d;
-  --gold2: #c49a43;
+  --muted: #58544e;
+  --line: #d8d3c9;
+  --gold: #825d1d;
+  --gold2: #6f501a;
+  --light-soft: #f8f6f0;
+  --light-tint: #f6edda;
+  --light-fill: #ead092;
+  --light-ink-on-fill: #241a08;
+  --light-edge: #af8947;
+  --light-shadow: 0 5px 16px rgba(66, 49, 18, .10);
+  /* Legacy checkout and order styles use these three tokens. */
+  --card: var(--panel);
+  --border: var(--line);
+  --accent: #d7ab53;
 }
 
 html, body {
@@ -2594,4 +2606,168 @@ body.light #adminOrdersView .order-status-select { color-scheme: light; }
 #adminCreditApplications { display: grid; gap: 12px; margin-top: 10px; }
 @media (min-width: 670px) {
   #adminCreditsView .credit-folders { grid-template-columns: repeat(5,minmax(0,1fr)); }
+}
+
+/* Modo claro compartido: solo actúa con el tema claro seleccionado. */
+body.light .logo span { color: var(--text); }
+
+/* Fichas y formularios que antes mantenían el fondo del modo oscuro. */
+body.light .customer-detail-section,
+body.light #adminCustomersList .admin-customer-card,
+body.light .customer-purchase-card {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--line);
+}
+body.light .customer-detail-section .credit-application-card { background: var(--light-soft); }
+body.light #adminCustomersView,
+body.light .customer-info-item p,
+body.light #adminCustomersList .admin-customer-card p,
+body.light .customer-purchase-data strong,
+body.light .customer-purchase-product strong,
+body.light .credit-review-controls label { color: var(--text); }
+
+body.light .customer-detail-header h2,
+body.light .customer-detail-section h3,
+body.light #adminCustomersView .page-heading h1,
+body.light #adminCustomersList .admin-customer-card h3,
+body.light .customer-purchase-header h4,
+body.light .customer-purchase-products h5,
+body.light .customer-purchase-product > strong,
+body.light .customer-purchase-total strong,
+body.light .credit-review-controls h4,
+body.light .credit-progress-labels,
+body.light .credit-progress-labels strong,
+body.light .credit-progress-footer,
+body.light .credit-progress-footer span:last-child {
+  color: var(--gold2);
+}
+body.light .customer-info-item small,
+body.light .customer-detail-section .muted,
+body.light #adminCustomersList .admin-customer-card small,
+body.light .customer-purchase-header small,
+body.light .customer-purchase-data small,
+body.light .customer-purchase-product small,
+body.light .customer-purchase-date,
+body.light .customer-purchase-total span { color: var(--muted); }
+body.light .customer-info-item,
+body.light .customer-purchase-data,
+body.light .customer-purchase-product,
+body.light .customer-purchase-total { border-color: var(--line); }
+body.light .customer-detail-section hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+body.light .customer-tab-btn {
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--line);
+}
+body.light .customer-tab-btn.active,
+body.light .customer-purchase-status {
+  color: var(--gold2);
+  background: var(--light-tint);
+  border-color: var(--light-edge);
+}
+body.light .credit-progress-track { background: #e9e0cc; border-color: var(--line); }
+
+/* Controles, enlaces y foco con contraste sobre superficies claras. */
+body.light #adminCustomersView .customer-search input,
+body.light .credit-approved-limit,
+body.light .credit-admin-observations {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--light-edge);
+}
+body.light #adminCustomersView .customer-search input::placeholder,
+body.light .credit-admin-observations::placeholder { color: var(--muted); }
+body.light #adminCustomersList .admin-customer-card button,
+body.light #adminCustomerDetail .btn-secondary,
+body.light #adminCustomerDetail #volverListaClientes,
+body.light .credit-action-btn {
+  background: var(--light-tint);
+  color: var(--gold2);
+  border-color: var(--light-edge);
+}
+body.light #adminCustomersList .admin-customer-card button:active,
+body.light #adminCustomerDetail .btn-secondary:active {
+  background: var(--light-fill);
+  color: var(--light-ink-on-fill);
+}
+body.light .credit-document-link,
+body.light .credit-document-link:hover,
+body.light .credit-document-link:focus-visible,
+body.light a.order-line-photo { color: var(--gold2); }
+body.light .credit-document-link { border-bottom-color: var(--light-edge); }
+body.light .credit-document-link:focus-visible,
+body.light .credit-review-controls :is(input, textarea, button):focus-visible,
+body.light #adminCustomersView .customer-search input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+body.light input[type="file"]::file-selector-button {
+  background: var(--light-tint);
+  color: var(--gold2);
+  border: 1px solid var(--light-edge);
+  border-radius: 8px;
+  padding: 5px 8px;
+}
+
+/* El dorado de texto es oscuro en modo claro; los fondos dorados son otra cosa. */
+body.light .primary-btn,
+body.light .category-tab.active,
+body.light .add-cart-btn,
+body.light #confirmOrderBtn,
+body.light #cartFloatingCount,
+body.light .toast,
+body.light .apeople-tab.active,
+body.light .apeople-filter.active,
+body.light .apeople-avatar,
+body.light .customer-order-step.current .customer-order-circle {
+  background: var(--light-fill);
+  color: var(--light-ink-on-fill);
+}
+body.light .customer-order-step { opacity: 1; color: var(--muted); }
+body.light .customer-order-step.completed { color: var(--text); }
+body.light .customer-order-step.current .customer-order-circle { border-color: var(--light-edge); }
+
+/* Fotos, carrito y las dos barras fijas. Las capas exteriores de los modales se mantienen oscuras. */
+body.light .product-photo,
+body.light .customer-product img,
+body.light .cart-item img,
+body.light .order-line-photo,
+body.light .order-line-placeholder,
+body.light .apeople-viewer-image-area { background: var(--light-soft); }
+body.light #customerCartFab {
+  background: var(--panel);
+  color: var(--gold2);
+  box-shadow: var(--light-shadow);
+}
+body.light .customer-tabs.customer-bottom-nav,
+body.light #adminBottomNav {
+  background: var(--panel) !important;
+  border-top-color: var(--line);
+  box-shadow: 0 -4px 16px rgba(66, 49, 18, .13);
+}
+body.light .customer-bottom-nav .customer-tab,
+body.light #adminBottomNav button { color: var(--muted) !important; }
+body.light .customer-bottom-nav .customer-tab.active,
+body.light #adminBottomNav button.active {
+  color: var(--gold2) !important;
+  background: var(--light-tint) !important;
+}
+body.light .customer-bottom-nav .active svg,
+body.light #adminBottomNav .active svg { filter: none; }
+body.light .password-toggle { color: var(--gold2); }
+body.light .password-toggle:focus-visible { outline-color: var(--gold2); }
+body.light #adminBottomNav button.active small,
+body.light .customer-bottom-nav .customer-tab.active small { color: inherit !important; }
+body.light #adminBottomNav button.active span { filter: none; }
+body.light #adminOrdersView .order-status-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%23825d1d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+body.light .customer-order-card {
+  background: var(--panel);
+  border-color: var(--line);
+  box-shadow: var(--light-shadow);
 }

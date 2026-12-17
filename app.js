@@ -5994,12 +5994,26 @@ customerCategory?.addEventListener(
 // CAMBIAR TEMA
 // ==================================================
 
-document.getElementById('themeBtn')
-  ?.addEventListener('click', () => {
+const themeButton = document.getElementById('themeBtn');
+const themeMeta = document.querySelector('meta[name="theme-color"]');
 
-    document.body.classList.toggle('light');
+function aplicarTemaAP(claro) {
+  document.documentElement.classList.toggle('light', claro);
+  document.body.classList.toggle('light', claro);
+  themeMeta?.setAttribute('content', claro ? '#f4f4f2' : '#090909');
+  themeButton?.setAttribute('aria-pressed', String(claro));
+  themeButton?.setAttribute('title', claro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro');
+  themeButton?.setAttribute('aria-label', claro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro');
+}
 
-  });
+let temaClaroGuardado = false;
+try { temaClaroGuardado = localStorage.getItem('ap-tema') === 'light'; } catch {}
+aplicarTemaAP(temaClaroGuardado);
+themeButton?.addEventListener('click', () => {
+  const claro = !document.body.classList.contains('light');
+  aplicarTemaAP(claro);
+  try { localStorage.setItem('ap-tema', claro ? 'light' : 'dark'); } catch {}
+});
 
 // ==================================================
 // DETECTAR RECUPERACIÓN DE CONTRASEÑA
