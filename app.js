@@ -3,7 +3,6 @@ const SUPABASE_URL = 'https://edazffbsoslkwprogdiv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_5BYHRIsSwOUJ0mm_O6HLIw_qJPDg5r2';
 
 const BUCKET_NAME = 'productos';
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
@@ -49,8 +48,6 @@ const registerBtn = document.getElementById('registerBtn');
 const productForm = document.getElementById('productForm');
 const productList = document.getElementById('productList');
 const productMessage = document.getElementById('productMessage');
-const productImage = document.getElementById('productImage');
-const imagePreview = document.getElementById('imagePreview');
 const saveProductBtn = document.getElementById('saveProductBtn');
 const customerName = document.getElementById('customerName');
 const customerCatalog = document.getElementById('customerCatalog');
@@ -75,11 +72,9 @@ const toast = document.getElementById('toast');
 // VARIABLES GENERALES
 // ==================================================
 
-let currentImageUrl = '';
-let previewObjectUrl = null;
-
 let customerProducts = [];
 let adminProducts = [];
+let editingProductStock = null;
 let adminCustomers = [];
 let selectedAdminCategory = '';
 
@@ -1869,87 +1864,6 @@ document.getElementById('customerLogoutBtn')
   ?.addEventListener('click', cerrarSesion);
 
 // ==================================================
-// VISTA PREVIA DE IMAGEN
-// ==================================================
-
-function mostrarImagen(url) {
-  if (!imagePreview) return;
-
-  if (previewObjectUrl) {
-    URL.revokeObjectURL(previewObjectUrl);
-    previewObjectUrl = null;
-  }
-
-  imagePreview.onerror = () => {
-    imagePreview.hidden = true;
-    if (productMessage) {
-      productMessage.textContent = 'No se pudo mostrar la fotografía guardada.';
-    }
-  };
-
-  imagePreview.onload = () => {
-    if (productMessage) productMessage.textContent = '';
-  };
-
-  if (url) {
-    imagePreview.src = url;
-    imagePreview.hidden = false;
-  } else {
-    imagePreview.removeAttribute('src');
-    imagePreview.hidden = true;
-  }
-}
-
-// ==================================================
-// SELECCIONAR FOTOGRAFÍA
-// ==================================================
-
-productImage?.addEventListener('change', () => {
-  const file = productImage.files[0];
-
-  if (!file) {
-    mostrarImagen(currentImageUrl);
-    return;
-  }
-
-  if (!file.type.startsWith('image/')) {
-    productImage.value = '';
-    if (productMessage) productMessage.textContent = 'Selecciona una imagen válida.';
-    mostrarImagen(currentImageUrl);
-    return;
-  }
-
-  if (file.size > MAX_IMAGE_SIZE) {
-    productImage.value = '';
-    if (productMessage) {
-      productMessage.textContent = 'La imagen no puede superar los 5 MB.';
-    }
-    mostrarImagen(currentImageUrl);
-    return;
-  }
-
-  if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
-
-  previewObjectUrl = URL.createObjectURL(file);
-
-  if (imagePreview) {
-    imagePreview.onerror = () => {
-      imagePreview.hidden = true;
-      if (productMessage) {
-        productMessage.textContent = 'No se pudo mostrar la imagen seleccionada.';
-      }
-    };
-
-    imagePreview.onload = () => {
-      if (productMessage) productMessage.textContent = '';
-    };
-
-    imagePreview.src = previewObjectUrl;
-    imagePreview.hidden = false;
-  }
-});
-
-// ==================================================
 // SUBIR FOTOGRAFÍA
 // ==================================================
 
@@ -1960,10 +1874,8 @@ async function subirImagen(file) {
     'image/webp': 'webp'
   };
 
-  const extension =
-    extensiones[file.type] ||
-    file.name.split('.').pop().toLowerCase() ||
-    'jpg';
+  const extension=extensiones[file.type];
+  if(!extension)throw new Error('Formato de foto no permitido.');
 
   const nombreArchivo = `${crypto.randomUUID()}.${extension}`;
 
@@ -2003,10 +1915,8 @@ function limpiarFormulario() {
   if (formTitle) formTitle.textContent = 'Registrar producto';
   if (saveProductBtn) saveProductBtn.textContent = 'Guardar producto';
 
-  currentImageUrl = '';
-  if (productImage) productImage.value = '';
-
-  mostrarImagen('');
+  window.apProductGallery?.reset();
+  editingProductStock=null;
   if (productMessage) productMessage.textContent = '';
 }
 
@@ -2022,10 +1932,12 @@ productForm?.addEventListener('submit', async (event) => {
 
   if (saveProductBtn) saveProductBtn.disabled = true;
   if (productMessage) productMessage.textContent = 'Guardando producto...';
+  let ticket=null;
 
   try {
     const id = document.getElementById('productId').value;
-    const file = productImage.files[0];
+    const gallery = window.apProductGallery;
+    if(!gallery)throw new Error('No se cargó la galería. Vuelve a abrir la app.');
 
     const product = {
       name: document.getElementById('productName').value.trim(),
@@ -2039,8 +1951,7 @@ productForm?.addEventListener('submit', async (event) => {
       ),
       stock: Number(
         document.getElementById('productStock').value
-      ),
-      image_url: currentImageUrl || null
+      )
     };
 
     if (
@@ -2057,46 +1968,26 @@ productForm?.addEventListener('submit', async (event) => {
       return;
     }
 
-    if (file) {
-      if (!file.type.startsWith('image/') || file.size > MAX_IMAGE_SIZE) {
-        if (productMessage) {
-          productMessage.textContent = 'La imagen debe ser válida y no superar los 5 MB.';
-        }
-        return;
-      }
-
-      if (productMessage) productMessage.textContent = 'Subiendo fotografía...';
-      product.image_url = await subirImagen(file);
-    }
-
+    ticket=gallery.lock();
+    const urls=await gallery.upload(ticket,subirImagen,(photo,total)=>{
+      if(productMessage)productMessage.textContent='Subiendo foto '+photo+' de '+total+'…';
+    });
+    if(!gallery.current(ticket))return;
     if (productMessage) productMessage.textContent = 'Guardando información...';
 
-    let result;
-
-    if (id) {
-      result = await supabaseClient.rpc('admin_editar_producto', {
-        p_id: id,
-        p_name: product.name,
-        p_category: product.category,
-        p_description: product.description || null,
-        p_purchase_price: product.purchase_price,
-        p_sale_price: product.sale_price,
-        p_stock: product.stock,
-        p_image_url: product.image_url
-      });
-    } else {
-      result = await supabaseClient.rpc('admin_crear_producto', {
-        p_name: product.name,
-        p_category: product.category,
-        p_description: product.description || null,
-        p_purchase_price: product.purchase_price,
-        p_sale_price: product.sale_price,
-        p_stock: product.stock,
-        p_image_url: product.image_url
-      });
-    }
+    const result=await supabaseClient.rpc('admin_guardar_producto_galeria',{
+      p_id:id || null,
+      p_name:product.name,
+      p_category:product.category,
+      p_description:product.description || null,
+      p_purchase_price:product.purchase_price,
+      p_sale_price:product.sale_price,
+      p_stock:id&&editingProductStock===product.stock?null:product.stock,
+      p_image_urls:urls
+    });
 
     if (result.error) throw result.error;
+    if(!gallery.current(ticket))return;
 
     notify(
       id
@@ -2113,6 +2004,7 @@ productForm?.addEventListener('submit', async (event) => {
     if (productMessage) productMessage.textContent = 'Error: ' + error.message;
 
   } finally {
+    if(ticket!==null)window.apProductGallery?.release(ticket);
     if (saveProductBtn) saveProductBtn.disabled = false;
   }
 });
@@ -2121,25 +2013,22 @@ productForm?.addEventListener('submit', async (event) => {
 // CREAR TARJETA DE PRODUCTO ADMINISTRATIVO
 // ==================================================
 
+function crearFotoSimpleProducto(product,admin=false) {
+  const url=urlFotoPedidoAdmin(product.image_url);
+  if(!url)return null;
+  const img=document.createElement('img');
+  if(admin)img.className='product-photo';
+  img.src=url;img.alt=product.name||'Producto';img.loading='lazy';img.decoding='async';
+  img.addEventListener('error',()=>{img.hidden=true;},{once:true});
+  return img;
+}
+
 function crearTarjeta(product) {
   const card = document.createElement('article');
   card.className = 'product-card';
 
-  if (product.image_url) {
-    const image = document.createElement('img');
-
-    image.className = 'product-photo';
-    image.alt = product.name;
-    image.loading = 'lazy';
-    image.decoding = 'async';
-
-    image.onerror = () => {
-      image.hidden = true;
-    };
-
-    image.src = product.image_url;
-    card.appendChild(image);
-  }
+  const gallery=window.apProductGallery ? window.apProductGallery.carousel(product,{admin:true}) : crearFotoSimpleProducto(product,true);
+  if(gallery)card.append(gallery);
 
   const name = document.createElement('strong');
   name.textContent = product.name;
@@ -2441,11 +2330,9 @@ function editarProducto(product) {
   document.getElementById('purchasePrice').value = product.purchase_price;
   document.getElementById('salePrice').value = product.sale_price;
   document.getElementById('productStock').value = product.stock;
+  editingProductStock=Number(product.stock);
 
-  currentImageUrl = product.image_url || '';
-  if (productImage) productImage.value = '';
-
-  mostrarImagen(currentImageUrl);
+  void window.apProductGallery?.select(product);
 
   if (formTitle) formTitle.textContent = 'Editar producto';
   if (saveProductBtn) saveProductBtn.textContent = 'Actualizar producto';
@@ -6158,24 +6045,8 @@ function crearTarjetaCliente(product) {
 
   // FOTOGRAFÍA DEL PRODUCTO
 
-  if (product.image_url) {
-    const image = document.createElement('img');
-
-    image.src = product.image_url;
-
-    image.alt =
-      product.name || 'Producto AP ACCESORIOS';
-
-    image.loading = 'lazy';
-
-    image.decoding = 'async';
-
-    image.onerror = () => {
-      image.hidden = true;
-    };
-
-    card.appendChild(image);
-  }
+  const gallery=window.apProductGallery ? window.apProductGallery.carousel(product) : crearFotoSimpleProducto(product);
+  if(gallery)card.append(gallery);
 
   // INFORMACIÓN DEL PRODUCTO
 
@@ -9684,7 +9555,8 @@ async function cargarFotosPublicacionAPeople(
 
 function abrirVisorFotosAPeople(
   fotos,
-  indiceInicial = 0
+  indiceInicial = 0,
+  opciones = undefined
 ) {
 
   if (
@@ -9797,6 +9669,15 @@ function abrirVisorFotosAPeople(
   const imagen = modal.querySelector(
     '#apeopleViewerImage'
   );
+
+  if(opciones?.product){
+    modal.querySelector('.apeople-viewer-header strong').textContent=opciones.title||'Fotos del producto';
+    imagen.alt='Fotografía de '+(opciones.title||'tu producto');
+    if(fotos.length===1){
+      modal.querySelector('#apeopleViewerPrevious').hidden=true;
+      modal.querySelector('#apeopleViewerNext').hidden=true;
+    }
+  }
 
   const contador = modal.querySelector(
     '#apeopleViewerCount'

@@ -67,6 +67,7 @@
   <link rel="stylesheet" href="admin-stats.css?v=1">
   <link rel="stylesheet" href="ap-support.css?v=3">
   <link rel="stylesheet" href="shipping-ui.css?v=3">
+  <link rel="stylesheet" href="product-gallery.css?v=1">
   <link rel="stylesheet" href="ap-profile.css?v=1">
 </head>
 
@@ -606,21 +607,11 @@
             placeholder="Descripción del producto"
           ></textarea>
 
-          <label for="productImage">
-            Fotografía del producto
-          </label>
-
-          <input
-            id="productImage"
-            type="file"
-            accept="image/*"
-          >
-
-          <img
-            id="imagePreview"
-            alt="Vista previa del producto"
-            hidden
-          >
+          <label for="productImage">Fotografías del producto</label>
+          <p id="apProductGalleryHelp" class="muted">Agrega hasta 8 fotos de distintos ángulos (JPG, PNG o WebP, 5 MB cada una). La primera será la foto principal.</p>
+          <input id="productImage" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="apProductGalleryHelp apProductGalleryNotice">
+          <p id="apProductGalleryNotice" role="status" aria-live="polite"></p>
+          <ol id="apProductGalleryPreview" aria-label="Vista previa de las fotos"></ol>
 
           <label for="purchasePrice">
             Precio de compra
@@ -1881,8 +1872,9 @@
 <!-- ARCHIVO PRINCIPAL DE AP ACCESORIOS -->
 <!-- =========================================== -->
 
+<script src="product-gallery.js?v=1"></script>
 <script
-  src="app.js?v=17-checkout-entrega-1"
+  src="app.js?v=18-galeria-productos-1"
   onerror="alert('No se pudo cargar app.js')">
 </script>
 
