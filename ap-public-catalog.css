@@ -53,3 +53,34 @@
 
 /* Announce navigation to assistive technology without drawing a ring on text. */
 #apPublicTitle:focus { outline: none; }
+
+/* Keep viewer controls completely outside the photo, including on narrow phones. */
+.ap-public-gallery > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: .65rem;
+  margin-bottom: .8rem;
+}
+.ap-public-gallery > header h2 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  align-self: center;
+  line-height: 1.18;
+  font-size: clamp(1.05rem, 4.6vw, 1.45rem);
+}
+.ap-public-gallery > header button {
+  white-space: nowrap;
+  padding-inline: clamp(.5rem, 2.5vw, 1rem);
+}
+.ap-public-gallery > header button:focus { outline-offset: -3px; }
+.ap-public-gallery > footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: .35rem;
+  margin-top: .8rem;
+}
+#apPublicPrevPhoto { grid-column: 1; grid-row: 1; justify-self: start; }
+#apPublicGalleryCount { grid-column: 2; grid-row: 1; justify-self: center; }
+#apPublicNextPhoto { grid-column: 3; grid-row: 1; justify-self: end; }

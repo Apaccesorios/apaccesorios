@@ -31,6 +31,18 @@ with sync_playwright() as p:
         photo.click()
         gal=page.locator('#apPublicGallery')
         expect(gal).to_be_visible()
+        close_button=gal.get_by_role('button',name='Cerrar fotos')
+        close_button.focus()
+        close=close_button.bounding_box()
+        title=gal.locator('header h2').bounding_box()
+        stage=gal.locator('#apPublicGalleryImage').bounding_box()
+        assert close['y']+close['height']+9<stage['y']
+        assert title['x']+title['width']<close['x']
+        gal.locator('header h2').evaluate("h=>h.textContent='Título de producto que puede seguir en varias líneas sin chocar con el cierre'")
+        title=gal.locator('header h2').bounding_box()
+        stage=gal.locator('#apPublicGalleryImage').bounding_box()
+        assert title['y']+title['height']+8<stage['y']
+        assert close_button.bounding_box()['y']+close['height']+9<stage['y']
         expect(gal.get_by_text('1 de 2')).to_be_visible()
         expect(gal.locator('img[aria-hidden]')).to_be_visible()
         page.wait_for_function("document.querySelector('#apPublicGallery img[aria-hidden]')?.naturalWidth > 0")
