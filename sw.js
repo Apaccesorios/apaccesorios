@@ -1,18 +1,19 @@
 
-const CACHE = 'ap-accesorios-excel-creditos-v34';
+const CACHE = 'ap-accesorios-comprobante-cupo-v35';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=29-buscar-admin',
-  './ap-transfer.js?v=1',
-  './app.js?v=43-confianza',
+  './styles.css?v=30-tema-compacto',
+  './ap-purchase-proof.js?v=1',
+  './ap-transfer.js?v=2-foto',
+  './app.js?v=44-cupo-manual',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',
   './ap-review-photos.js?v=1',
   './ap-guest-support.js?v=1',
-  './ap-guest-checkout.js?v=15-guia-invitado',
+  './ap-guest-checkout.js?v=16-foto',
   './ap-guest-checkout.css?v=9-ayuda',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=15-filtros',
@@ -44,6 +45,7 @@ const FILES = [
   './ap-install.js?v=5-confirmar',
   './admin-stats.js?v=2-cuotas-vigentes',
   './ap-credit-export.js?v=1',
+  './ap-manual-credit.js?v=1',
   './admin-stats.css?v=1',
   './manifest.webmanifest?v=2',
   './ap-icon-180.png',

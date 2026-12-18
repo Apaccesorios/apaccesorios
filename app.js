@@ -602,10 +602,22 @@ function instalarEstilosCheckout() {
       color: #111;
     }
 
+    .checkout-back-actions {
+      margin-top: 12px;
+    }
+
     #checkoutBackBtn {
-      background: transparent;
-      color: inherit;
-      border: 1px solid var(--border, #444);
+      width: 100%;
+      min-height: 44px;
+      padding: 12px 14px;
+      box-sizing: border-box;
+      background: var(--panel, var(--bg));
+      color: var(--text);
+      border: 1px solid var(--line, var(--border));
+      border-radius: 11px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
     }
 
     .checkout-message {
@@ -711,11 +723,7 @@ function mostrarVistaAdmin(nombre) {
 
   if (nombre === 'register') {
     if (adminInventoryState !== 'ready') void cargarProductos();
-    setTimeout(() => {
-      document.getElementById('productName')?.focus({
-        preventScroll: true
-      });
-    }, 50);
+    document.getElementById('productName')?.focus({preventScroll:true});
   }
 }
 
@@ -1319,6 +1327,7 @@ function abrirFichaCliente(customerId) {
       hidden
     >
       <h3>Resumen de créditos</h3>
+      <div data-ap-manual-credit></div>
 
       <div id="adminCustomerCreditsContent">
         <p class="muted">
@@ -1372,7 +1381,9 @@ function abrirFichaCliente(customerId) {
         }
 
         if (apartado === 'credits') {
-          cargarCreditosCliente(customerId, 'adminCustomerCreditsContent');
+          const refresh=()=>void cargarCreditosCliente(customerId,'adminCustomerCreditsContent');
+          refresh();
+          window.apManualCredit?.mount(detalle.querySelector('[data-ap-manual-credit]'),cliente,refresh);
         }
         if (apartado === 'payments') {
           void cargarPagosFichaCliente(customerId);
@@ -1704,7 +1715,17 @@ if (nombre === 'apeople') {
 
 document.querySelectorAll('[data-customer-view]').forEach(button => {
   button.addEventListener('click', () => {
-    mostrarVistaCliente(button.dataset.customerView);
+    const name=button.dataset.customerView;
+    mostrarVistaCliente(name);
+    const panel={catalog:customerCatalogView,orders:customerOrdersView,credits:customerCreditsView}[name];
+    if(!panel)return;
+    requestAnimationFrame(()=>{
+      if(panel.hidden||customerSection?.hidden)return;
+      const bar=document.querySelector('.topbar');
+      const offset=(bar?.offsetHeight||0)+12;
+      const top=Math.max(0,window.scrollY+panel.getBoundingClientRect().top-offset);
+      window.scrollTo(0,top);
+    });
   });
 });
 
@@ -3952,6 +3973,8 @@ async function cargarCreditosCliente(
       const solicitud = applications?.[0] || null;
       const corrigiendo = solicitud?.status === 'correction_required';
       const puedeRetirar = ['pending','correction_required'].includes(solicitud?.status);
+      const cupoVigente=account?.account_status==='active'&&Number(account.approved_limit)>0;
+      const estadoCuenta={active:'Activa',suspended:'Suspendida',rejected:'No aprobada',pending:'Pendiente'};
 
       let contenido = '';
 
@@ -3981,8 +4004,9 @@ if (account) {
       </p>
 
       <p>Estado de la cuenta:
-        <strong>${escapeHTML(account.account_status)}</strong>
+        <strong>${escapeHTML(estadoCuenta[account.account_status]||account.account_status)}</strong>
       </p>
+      ${cupoVigente?'<p class="muted">Ya tienes un cupo aprobado. No necesitas enviar otra solicitud para usarlo.</p>':''}
     </div>
   `;
 } else {
@@ -4032,7 +4056,7 @@ if (solicitud) {
     </div>
   `;
 }
-if (!solicitud || corrigiendo || solicitud.status === 'cancelled') {
+if (!cupoVigente && (!solicitud || corrigiendo || solicitud.status === 'cancelled')) {
 
 // ==================================================
 // FORMULARIO PARA SOLICITAR CRÉDITO
@@ -5082,12 +5106,9 @@ function prepararInterfazCarrito() {
 
         </div>
         </div>
-          <button
-            type="button"
-            id="checkoutBackBtn"
-          >
-            Volver al carrito
-          </button>
+        <div class="checkout-back-actions">
+          <button type="button" id="checkoutBackBtn" class="secondary-btn">Volver al carrito</button>
+        </div>
 
         <p
           id="checkoutMessage"

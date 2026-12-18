@@ -3170,3 +3170,22 @@ body.light {
 .ap-admin-product-search>div{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
 .ap-admin-product-search input{width:auto;min-width:0;flex:1 1 min(14rem,100%);min-height:44px;font-size:16px}
 .ap-admin-product-search button{min-height:44px;max-width:100%}
+
+/* Keep the administrative module cards legible on compact phones. */
+@media (max-width: 360px) {
+  #adminMoreView .more-grid { grid-template-columns: 1fr; }
+  #adminMoreView .more-card {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    grid-template-areas: "icon title" "icon description" "icon action";
+    align-content: center;
+    align-items: start;
+    gap: 3px 11px;
+    min-height: 76px;
+    padding: 11px 13px;
+  }
+  #adminMoreView .more-card .more-icon { grid-area: icon; align-self: center; margin: 0; }
+  #adminMoreView .more-card > b { grid-area: title; min-width: 0; }
+  #adminMoreView .more-card > small { grid-area: description; min-width: 0; }
+  #adminMoreView .more-card > em { grid-area: action; margin-top: 1px; }
+}

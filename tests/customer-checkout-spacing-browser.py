@@ -71,6 +71,17 @@ with sync_playwright() as p:
    close=q.locator('#closeCustomerCart').bounding_box()
    assert out['overflow']==0 and out['headerPosition']=='sticky' and out['firstControl'][3]>=44,out
    assert close['width']>=44 and close['height']>=44 and panel['y']<=close['y']<=panel['y']+panel['height']-44,(panel,close)
+   q.evaluate("document.getElementById('checkoutDeliveryStep').hidden=true;document.getElementById('checkoutPaymentStep').hidden=false;")
+   back=q.locator('#checkoutBackBtn')
+   back.scroll_into_view_if_needed()
+   submit=q.locator('#checkoutSubmitBtn')
+   ba,su=back.bounding_box(),submit.bounding_box()
+   assert ba['height']>=44 and ba['width']==su['width'] and abs(ba['x']-su['x'])<1
+   assert ba['y']-su['y']-su['height']>=10
+   visual=back.evaluate("(e)=>[getComputedStyle(e).borderTopLeftRadius,getComputedStyle(e).color,getComputedStyle(e).backgroundColor]")
+   assert float(visual[0].removesuffix('px'))>=10 and visual[1]!=visual[2],visual
+   back.click()
+   expect(q.locator('#cartItems')).to_be_visible()
    q.locator('#closeCustomerCart').click()
    assert not q.locator('#customerCartModal').is_visible()
    print('PASS',w,light,out,'after scroll',panel,close)

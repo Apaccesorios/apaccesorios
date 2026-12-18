@@ -96,7 +96,7 @@ with sync_playwright() as pw:
         assert orders.bounding_box()['width']>=44
         orders.click()
         expect(guest.get_by_text('Gestiona aquí los pedidos que hiciste en esta pestaña.',exact=False)).to_be_visible()
-        expect(guest.get_by_text('No hay pedidos sin cuenta en esta pestaña.')).to_be_visible()
+        expect(guest.get_by_text('No vemos pedidos en esta pestaña.')).to_be_visible()
         guest.get_by_role('button',name='Cerrar compra sin cuenta').click()
         nav.get_by_role('button',name='Solicitar crédito').click()
         expect(p.locator('#registerSection')).to_be_visible()
@@ -104,7 +104,9 @@ with sync_playwright() as pw:
         back=p.locator('#registerSection').get_by_role('button',name='Volver al catálogo',exact=True)
         expect(back).to_have_count(1)
         button_box=back.bounding_box()
-        form_box=p.locator("#registerForm").bounding_box()
+        expect(p.locator("#registerForm")).to_be_hidden()
+        expect(p.locator("#apCreditIntro")).to_be_visible()
+        form_box=p.locator("#apCreditIntro").bounding_box()
         assert 13 <= form_box["y"]-(button_box["y"]+button_box["height"]) <= 17
         back.click()
         title=p.get_by_role('heading',name='Nuestro catálogo')

@@ -3,7 +3,6 @@
   const login=document.querySelector('#loginSection');
   if(!login)return;
   const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-  const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
   const cop=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',minimumFractionDigits:0,maximumFractionDigits:2});
   const date=new Intl.DateTimeFormat('es-CO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Bogota'});
   const localCities=new Set(['cartago','cartago valle','cartago valle del cauca','cartago colombia','cartago valle del cauca colombia','cartago valle colombia']);
@@ -68,14 +67,15 @@
       <p data-gc-bank-note></p>
       <p data-gc-reserved-amount hidden></p>
       <p class="muted" data-gc-reserved-freight hidden></p>
+      <button type="button" class="primary-btn" data-gc-choose-proof>Ya pagué · Adjuntar foto</button>
       <p class="muted" data-gc-switch-note hidden>Esta reserva quedó por transferencia. Si aún no has pagado y prefieres contraentrega en Cartago, cancela esta reserva y haz el pedido con esa forma de pago. Si ya pagaste, no la canceles.</p>
       <div data-gc-transfer-status></div>
       <div data-gc-transfer-help></div>
       <div data-gc-transfer-progress></div>
       <dl data-gc-account></dl>
       <p class="muted" data-gc-expiry></p>
-      <label>Foto del comprobante<input type="file" data-gc-proof accept="image/jpeg,image/png,image/webp"></label>
-      <p class="muted">JPG, PNG o WEBP, máximo 5 MB.</p>
+      <label>Foto del comprobante<input type="file" data-gc-proof accept="image/*"></label>
+      <p class="muted">JPG, PNG o WebP, hasta 5 MB. Si tu iPhone no abre la foto, adjunta una captura del comprobante.</p>
       <p class="muted">Si vas a cerrar esta pestaña, guarda primero el enlace privado de seguimiento que aparece abajo.</p>
       <div class="ap-gc-actions">
         <button class="primary-btn" type="button" data-gc-send-proof>Enviar comprobante</button>
@@ -196,7 +196,7 @@
   }
   function setBusy(value){
     busy=value;
-    for(const selector of ['close','back','edit','correct-city','submit','send-proof','proof','credit','cancel','receive','review'])q(selector).disabled=value;
+    for(const selector of ['close','back','edit','correct-city','submit','send-proof','proof','credit','cancel','receive','review','choose-proof'])q(selector).disabled=value;
     for(const b of dialog.querySelectorAll('[data-gc-orders], [data-gc-order-action]'))b.disabled=value;
     q('delivery').querySelector('button[type=submit]').disabled=value;
   }
@@ -717,9 +717,7 @@
   async function sendProof(){
     if(busy||stage!=='transfer'||!canSendProof(order))return;
     const file=q('proof').files?.[0];
-    if(!file||!types[file.type]||file.size<=0||file.size>5*1024*1024){
-      say('Selecciona una imagen JPG, PNG o WEBP de hasta 5 MB.');return;
-    }
+    if(!file?.size){say('Selecciona una foto del comprobante primero.');return;}
     const token=epoch;
     const sale=order.sale_id;
     setBusy(true);say('Enviando comprobante…');
@@ -728,12 +726,17 @@
       const session=await getGuestSession(api,token,false);
       if(!live(token))return;
       if(!session||!uuid.test(session.user?.id||''))throw Error('session');
-      if(!proof||proof.file!==file)proof={
-        file,path:session.user.id+'/'+crypto.randomUUID()+'.'+types[file.type],uploaded:false
-      };
+      if(!proof||proof.file!==file){
+        let prepared;
+        try{prepared=await window.apPurchaseProof.prepare(file);}catch(error){
+          if(live(token))say(error?.message||'Adjunta una captura del comprobante.');return;
+        }
+        if(!live(token)||order?.sale_id!==sale)return;
+        proof={file,image:prepared.image,path:session.user.id+'/'+crypto.randomUUID()+'.'+prepared.extension,uploaded:false};
+      }
       if(!proof.uploaded){
-        const {error}=await api.storage.from('comprobantes_compras').upload(proof.path,file,{
-          upsert:false,contentType:file.type,cacheControl:'0'
+        const {error}=await api.storage.from('comprobantes_compras').upload(proof.path,proof.image,{
+          upsert:false,contentType:proof.image.type,cacheControl:'0'
         });
         if(!live(token))return;
         // An interrupted upload can leave this exact randomly named file already on disk.
@@ -839,6 +842,8 @@
     if(r.order_status==='delivered'&&window.apGuestReview?.open){
       button('Opinar en APeople',event=>openReview(r,event.currentTarget),'primary-btn');
     }
+    if(canSendProof(r)&&!['shipped','delivered','cancelled'].includes(orderPhase(r)))
+      button('Adjuntar comprobante',()=>void readOrder(r,token),'primary-btn');
     button('Ver pedido #'+r.sale_id.slice(0,8),()=>void readOrder(r,token),'secondary-btn');
     card.append(actions);
     return card;
@@ -892,7 +897,13 @@
   q('cancel').addEventListener('click',()=>void updateOrder('ap_guest_cancel_transfer'));
   q('receive').addEventListener('click',()=>void updateOrder('ap_guest_confirm_receipt'));
   q('review').addEventListener('click',event=>openReview(order,event.currentTarget));
-  q('proof').addEventListener('change',()=>{proof=null;});
+  q('choose-proof').addEventListener('click',()=>{
+    if(stage==='transfer'&&!busy&&canSendProof(order))q('proof').click();
+  });
+  q('proof').addEventListener('change',()=>{
+    proof=null;
+    if(q('proof').files?.length){say('Foto seleccionada. Toca Enviar comprobante.');q('send-proof').scrollIntoView({block:'nearest'});}
+  });
   q('close').addEventListener('click',()=>{if(!busy)dialog.close();});
   q('back').addEventListener('click',()=>{if(!busy){dialog.close();window.apPublicCatalog?.showCart();}});
   q('edit').addEventListener('click',()=>{if(!busy){say('');showPart('summary','delivery');}});

@@ -137,6 +137,7 @@ with sync_playwright() as pw:
             d.get_by_label('Pago contra entrega',exact=True).check()
             d.get_by_role('button',name='Confirmar pedido').click()
             expect(d.get_by_role('heading',name='Pedido registrado')).to_be_visible()
+            expect(d.get_by_role('button',name='Ya pagué · Adjuntar foto')).to_be_hidden()
             assert page.evaluate('GC.clear===1')
             assert page.evaluate("GC.calls.find(x=>x[0]==='ap_guest_order_create')[1].p_delivery.city")== 'Cartago, Valle del Cauca'
             d.get_by_role('button',name='Cerrar compra sin cuenta').click()
@@ -235,7 +236,11 @@ with sync_playwright() as pw:
             expect(d.get_by_text('Esta reserva quedó por transferencia.',exact=False)).to_be_visible()
             expect(d.get_by_role('button',name='Cancelar reserva')).to_be_visible()
             assert page.evaluate("GC.calls.filter(x=>x[0]==='ap_guest_cancel_transfer').length")==0
-            d.get_by_label('Foto del comprobante').set_input_files({'name':'prueba.jpg','mimeType':'image/jpeg','buffer':bytes([255,216,255,224])})
+            photo=d.get_by_label('Foto del comprobante')
+            photo.evaluate("e=>e.addEventListener('click',event=>{event.preventDefault();window.guestPhotoPicked=true},{once:true})")
+            d.get_by_role('button',name='Ya pagué · Adjuntar foto').click()
+            assert page.evaluate('window.guestPhotoPicked===true')
+            photo.set_input_files({'name':'prueba.jpg','mimeType':'image/jpeg','buffer':bytes([255,216,255,224])})
             d.get_by_role('button',name='Enviar comprobante').click()
             expect(d.get_by_text('Comprobante en revisión',exact=True)).to_be_visible()
             expect(d.get_by_text('TEST-4242')).to_have_count(0)

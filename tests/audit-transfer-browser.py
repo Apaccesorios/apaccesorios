@@ -86,14 +86,21 @@ with sync_playwright() as pw:
   expect(d.get_by_text('1122334455')).to_be_visible()
   expect(d).to_contain_text('El flete no está incluido')
   assert not pg.evaluate("APCase.calls.includes('upload') || !APCase.reserveArgs || APCase.reserveArgs.p_expected_total!==30000")
+  visibleCTA=d.get_by_role('button',name='Ya pagué · Adjuntar foto')
+  expect(visibleCTA).to_be_visible()
+  assert visibleCTA.bounding_box()['height']>=44
   d.get_by_role('button',name='Cerrar').click()
-  pg.get_by_role('button',name='Ver reserva y comprobante').click()
+  pg.get_by_role('button',name='Adjuntar comprobante',exact=True).click()
   expect(d).to_be_visible()
-  d.locator('input[type=file]').set_input_files({'name':'demo.png','mimeType':'image/png','buffer':b'demo'})
+  with pg.expect_file_chooser() as picker:
+   visibleCTA.click()
+  picker.value.set_files({'name':'demo.png','mimeType':'application/octet-stream','buffer':bytes([137,80,78,71,13,10,26,10])})
+  expect(d.get_by_role('status')).to_contain_text('Foto seleccionada')
   d.get_by_role('button',name='Enviar comprobante').click()
   expect(d).to_contain_text('Comprobante en revisión')
   expect(d.get_by_text('1122334455')).to_have_count(0)
   assert pg.evaluate("APCase.proof.p_sale_id.endsWith('000000000501') && APCase.calls.indexOf('ap_transfer_reserve')<APCase.calls.indexOf('upload')")
+  expect(visibleCTA).to_have_count(0)
   assert not errors,errors
   ctx.close()
  b.close()

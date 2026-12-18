@@ -3,7 +3,6 @@
   'use strict';
   const format=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',minimumFractionDigits:0,maximumFractionDigits:2});
   const hour=new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Bogota'});
-  const allowed={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
   let pending=null, currentUser=null, db=null, drawer=null, transferGeneration=0;
   const el=(tag,label='',className='')=>{const node=document.createElement(tag);node.textContent=label;if(className)node.className=className;return node;};
   async function rpc(name,args){
@@ -81,38 +80,51 @@
     if(canPay||expired){
       const form=el('form','','ap-transfer-proof');
       const file=document.createElement('input');
-      file.type='file';file.id='apTransferProof';file.accept=Object.keys(allowed).join(',');file.required=true;
-      const label=el('label','Foto del comprobante (JPG, PNG o WebP, hasta 5 MB)');label.htmlFor=file.id;
+      file.type='file';file.id='apTransferProof';file.accept='image/*';file.required=true;
+      const label=el('label','Foto del comprobante');label.htmlFor=file.id;
+      const hint=el('p','JPG, PNG o WebP, hasta 5 MB. Si tu iPhone no abre la foto, adjunta una captura del comprobante.','muted');
+      const choose=button('Ya pagué · Adjuntar foto',()=>file.click(),'primary-btn');
+      body.insertBefore(choose,body.children[3]||null);
       const feedback=el('p','','message');feedback.setAttribute('role','status');
       const send=el('button','Enviar comprobante','primary-btn');send.type='submit';
       let upload=null;
-      form.append(label,file,send,feedback);
+      form.append(label,file,hint,send,feedback);
+      file.addEventListener('change',()=>{upload=null;if(file.files?.[0]){feedback.textContent='Foto seleccionada. Toca Enviar comprobante.';form.scrollIntoView({block:'nearest'});}});
       form.addEventListener('submit',async event=>{
         event.preventDefault();
         if(send.disabled)return;
-        const chosen=file.files?.[0], extension=allowed[chosen?.type];
-        if(!extension||!chosen.size||chosen.size>5*1024*1024){feedback.textContent='Adjunta una imagen JPG, PNG o WebP de hasta 5 MB.';return;}
-        send.disabled=true;file.disabled=true;
+        const chosen=file.files?.[0];
+        if(!chosen){feedback.textContent='Adjunta la foto antes de enviarla.';return;}
+        const generation=transferGeneration;
+        const active=()=>generation===transferGeneration&&body.isConnected&&drawer?.open;
+        send.disabled=true;file.disabled=true;choose.disabled=true;
         try{
-          const generation=transferGeneration;
           const auth=await db.auth.getUser();
+          if(!active())return;
           const uid=auth.data?.user?.id;
           if(!uid||auth.error)throw new Error('Inicia sesión para enviar el comprobante.');
-          if(!upload || upload.file!==chosen){
-            feedback.textContent='Subiendo la imagen…';
-            const path=uid+'/'+crypto.randomUUID()+'.'+extension;
-            const result=await db.storage.from('comprobantes_compras').upload(path,chosen,{upsert:false,contentType:chosen.type});
-            if(result.error)throw new Error('No logramos subir la imagen. Vuelve a intentar.');
-            upload={file:chosen,path};
+          if(!upload||upload.file!==chosen){
+            const prepared=await window.apPurchaseProof.prepare(chosen);
+            if(!active())return;
+            upload={file:chosen,image:prepared.image,path:uid+'/'+crypto.randomUUID()+'.'+prepared.extension,uploaded:false};
           }
+          if(!upload.uploaded){
+            feedback.textContent='Subiendo la imagen…';
+            const result=await db.storage.from('comprobantes_compras').upload(upload.path,upload.image,{upsert:false,contentType:upload.image.type});
+            if(!active())return;
+            if(result.error&&!['409','Duplicate','ResourceAlreadyExists','KeyAlreadyExists'].includes(String(result.error.statusCode||result.error.code||'')))
+              throw new Error('No logramos subir la imagen. Vuelve a intentar.');
+            upload.uploaded=true;
+          }
+          if(!active())return;
           feedback.textContent='Registrando el comprobante…';
           const saved=normalize(await rpc('ap_transfer_attach_proof',{p_sale_id:saleId,p_proof_path:upload.path}));
           if(!saved?.sale_id)throw new Error('No pudimos confirmar el envío. Revisa Mis pedidos antes de volver a intentar.');
-          if(generation!==transferGeneration||!body.isConnected)return;
+          if(!active())return;
           render(body,{...data,...saved},onChange);onChange?.();
         }catch(error){
-          feedback.textContent=error.message||'No se pudo registrar el comprobante. Revisa la conexión y vuelve a intentar.';
-        }finally{send.disabled=false;file.disabled=false;}
+          if(active())feedback.textContent=error.message||'No se pudo registrar el comprobante. Revisa la conexión y vuelve a intentar.';
+        }finally{send.disabled=false;file.disabled=false;choose.disabled=false;}
       });
       body.append(form);
     }
@@ -150,6 +162,8 @@
     if(!data)return;
     const node=el('section','','ap-transfer-order');
     node.append(el('p','Transferencia: '+(statuses[data.state]||'Consulta el pago')));
+    const canAttach=['awaiting_payment','proof_rejected','expired','cancelled'].includes(data.state);
+    if(canAttach)node.append(button('Adjuntar comprobante',()=>open(order.id,refresh,order.shipping_scope),'primary-btn'));
     node.append(button(['proof_pending','approved','late_review','late_resolved'].includes(data.state)?'Ver estado del pago':'Ver reserva y comprobante',()=>open(order.id,refresh,order.shipping_scope)));
     card.append(node);
   }
