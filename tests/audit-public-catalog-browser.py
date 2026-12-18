@@ -47,6 +47,9 @@ with sync_playwright() as p:
   expect(pg.locator('#apPublicCartRows')).to_contain_text('× 2')
   pg.locator('#apPublicCart [data-ap-public-close]').click()
   pg.locator('#apPublicCredit').click()
+  expect(pg.locator('#registerForm')).to_be_hidden()
+  expect(pg.locator('#apCreditIntro')).to_be_visible()
+  pg.locator('#apCreditContinue').click()
   expect(pg.locator('#registerSection')).to_be_visible()
   expect(pg.locator('#apPublicCatalog')).to_be_hidden()
   assert not errors,errors

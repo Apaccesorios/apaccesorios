@@ -91,11 +91,14 @@ with sync_playwright() as p:
   c=b.new_context(viewport={'width':width,'height':800},service_workers='block')
   c.route('**/vendor/supabase-2.120.1.js*',lambda r:r.fulfill(content_type='application/javascript',body=stub))
   c.route('**/ap-public-catalog.js*',lambda r:r.fulfill(content_type='application/javascript',body=''))
+  network={'state':'online'}
   def supa(r):
    if r.request.url.endswith('/ap_public_catalogue_v2'):return r.abort()
    if r.request.method=='OPTIONS':
     return r.fulfill(status=204,headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST,OPTIONS','access-control-allow-headers':'apikey,content-profile,content-type'})
    assert r.request.url.endswith('/ap_guest_tracking_status') and r.request.post_data_json=={'p_secret':'a'*64}
+   if network['state']=='offline':return r.fulfill(status=503,headers={'access-control-allow-origin':'*'})
+   if network['state']=='revoked':return r.fulfill(body='null',content_type='application/json',headers={'access-control-allow-origin':'*'})
    return r.fulfill(json={'reference':'abcd1234','status':'shipped','carrier':'Envía','guide_number':'AB-12345','address':'NEVER DISPLAY'},headers={'access-control-allow-origin':'*'})
   c.route('https://edazffbsoslkwprogdiv.supabase.co/**',supa)
   fake_mode(c)
@@ -125,5 +128,14 @@ with sync_playwright() as p:
   read.get_by_role('button',name='Copiar guía').click()
   expect(read.get_by_text('Seleccionamos la guía',exact=False)).to_be_visible()
   assert read.get_by_label('Número de guía').evaluate('(e)=>e.selectionStart===0&&e.selectionEnd===e.value.length')
-  read_ctx.close();print('PASS',width,'private link after origin closed, clean context, read-only guide and copy')
+  network['state']='offline'
+  read.get_by_role('button',name='Actualizar estado').click()
+  expect(read.get_by_role('button',name='Reintentar')).to_be_visible()
+  expect(read.get_by_label('Número de guía')).to_be_hidden()
+  expect(read.locator('#apTrackGuideNumber')).to_have_value('')
+  network['state']='revoked'
+  read.get_by_role('button',name='Reintentar').click()
+  expect(read.get_by_text('Este enlace venció',exact=False)).to_be_visible()
+  expect(read.get_by_label('Número de guía')).to_be_hidden()
+  read_ctx.close();print('PASS',width,'private link, clean context, and guide hidden on offline/revoked lookup')
  b.close()

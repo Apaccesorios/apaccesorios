@@ -85,12 +85,12 @@
   <script defer src="ap-transfer.js?v=1"></script>
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=42-compra-ficha" onerror="apBoot.error()"></script>
+  <script defer src="app.js?v=43-confianza" onerror="apBoot.error()"></script>
   <script defer src="ap-product-share.js?v=2-compra-ficha"></script>
   <script defer src="ap-public-catalog.js?v=14-compra-ficha"></script>
   <script defer src="ap-guest-review.js?v=2-fotos"></script>
   <script defer src="ap-guest-support.js?v=1"></script>
-  <script defer src="ap-guest-checkout.js?v=14-enlace-visible"></script>
+  <script defer src="ap-guest-checkout.js?v=15-guia-invitado"></script>
   <script defer src="ap-share.js?v=1"></script>
   <link rel="stylesheet" href="styles.css?v=29-buscar-admin" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
@@ -444,11 +444,9 @@
 
       <div class="welcome">
         <div>
-          <p class="eyebrow">ÚNETE A NOSOTROS</p>
-          <h1>Crear cuenta</h1>
-          <p class="muted">
-            Registra tus datos para comprar en AP ACCESORIOS.
-          </p>
+          <p class="eyebrow">CRÉDITO AP</p>
+          <h1 id="apCreditIntroTitle" tabindex="-1">Solicitar crédito</h1>
+          <p class="muted">La cuenta es para solicitar crédito. Para comprar de contado puedes seguir sin registrarte.</p>
         </div>
       </div>
 
@@ -461,8 +459,16 @@
       </aside>
 
       <button type="button" class="auth-switch ap-back-catalog" data-ap-register-back>Volver al catálogo</button>
-      <form id="registerForm" class="metric" aria-describedby="registerDataUse">
-        <p id="registerDataUse" class="muted">Usamos tu correo para activar la cuenta y tus datos de contacto y dirección para gestionar tus compras y entregas. Si solicitas crédito, te indicaremos qué documentos debes enviar desde Créditos.</p>
+      <section id="apCreditIntro" class="metric" aria-labelledby="apCreditSteps">
+        <h2 id="apCreditSteps">Antes de crear tu cuenta</h2>
+        <p>El crédito está disponible en Cartago, Valle del Cauca. Crear una cuenta no equivale a solicitar ni a aprobar un crédito.</p>
+        <p class="muted">Para crearla, te pediremos nombre, cédula, celular, correo y dirección. Usamos el correo para activar tu cuenta, la cédula para identificarte y tus datos de contacto y dirección para gestionar tu cuenta y tus entregas.</p>
+        <p class="muted">Después de activar tu cuenta, entra a Créditos. Allí verás qué documentos necesitas y podrás decidir si envías la solicitud.</p>
+        <button type="button" class="primary-btn" id="apCreditContinue">Continuar a crear mi cuenta</button>
+      </section>
+      <form id="registerForm" class="metric" aria-describedby="registerDataUse" hidden>
+        <h2>Crear cuenta</h2>
+        <p id="registerDataUse" class="muted">Activar tu cuenta es el primer paso. No estás enviando una solicitud de crédito todavía.</p>
         <aside class="ap-referral-consent" id="apReferralSignupNotice" hidden>
           <label for="apReferralSignupConsent"><input id="apReferralSignupConsent" type="checkbox">
             <span>Usar esta invitación. Quien me invitó verá si confirmé mi cuenta, si completé mi primera compra y si generó un bono, sin ver mis datos, mi pedido ni el monto.</span>
@@ -2219,7 +2225,7 @@
 <script defer src="ap-support.js?v=7-contexto"></script>
 <script defer src="shipping-ui.js?v=4-guia-texto"></script>
 <script defer src="ap-profile.js?v=2-reintentar"></script>
-<script defer src="ap-notices.js?v=3-limpiar"></script>
+<script defer src="ap-notices.js?v=4-abrir-aviso"></script>
 <script defer src="ap-review-photos.js?v=1"></script>
 <dialog id="apLoanPilot" aria-labelledby="apLoanPilotTitle">
   <div class="ap-loan-shell">

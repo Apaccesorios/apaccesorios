@@ -43,9 +43,9 @@
       const text=node('span');const date=new Date(r.created_at);
       text.append(node('strong',title),node('small',section+(Number.isFinite(date.valueOf())?' · '+fmt.format(date):'')));
       b.append(symbol,text,node('span','','ap-notice-unread'));li.append(b);list.append(li);
-      b.addEventListener('click',async()=>{
-        if(!r.seen&&!await read([r.id]))return;
+      b.addEventListener('click',()=>{
         if(!active)return;
+        if(!r.seen)void read([r.id]);
         pane.close();
         if(dest==='support')document.getElementById('apSupportFab')?.click();
         else if(dest==='suggestion')window.apSuggestions?.openAdmin();

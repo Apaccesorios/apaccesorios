@@ -1,18 +1,18 @@
 
-const CACHE = 'ap-accesorios-compra-ficha-v32';
+const CACHE = 'ap-accesorios-confianza-v33';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=29-buscar-admin',
   './ap-transfer.js?v=1',
-  './app.js?v=42-compra-ficha',
+  './app.js?v=43-confianza',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',
   './ap-review-photos.js?v=1',
   './ap-guest-support.js?v=1',
-  './ap-guest-checkout.js?v=14-enlace-visible',
+  './ap-guest-checkout.js?v=15-guia-invitado',
   './ap-guest-checkout.css?v=9-ayuda',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=15-filtros',
@@ -29,7 +29,7 @@ const FILES = [
   './product-gallery.css?v=1',
   './ap-profile.js?v=2-reintentar',
   './ap-profile.css?v=1',
-  './ap-notices.js?v=3-limpiar',
+  './ap-notices.js?v=4-abrir-aviso',
   './ap-suggestions.js?v=4-acuse',
   './ap-suggestions.css?v=2-tema',
   './ap-notices.css?v=1',

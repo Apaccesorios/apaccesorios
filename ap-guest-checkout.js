@@ -103,7 +103,7 @@
     </section>
     <section data-gc-history hidden aria-label="Mis pedidos sin cuenta">
       <div class="ap-gc-history-head"><h3>Mis pedidos sin cuenta</h3><button class="secondary-btn" type="button" data-gc-orders>Actualizar</button></div>
-      <p class="muted">Gestiona aquí los pedidos que hiciste en esta pestaña. Para consultar el estado desde otro celular, abre el pedido y guarda su enlace privado.</p>
+      <p class="muted">Gestiona aquí los pedidos que hiciste en esta pestaña. Para consultar desde otro celular, abre el pedido y guarda su enlace privado. El aviso de despacho aparece aquí cuando tienes la pestaña abierta; no enviamos una alerta al cerrarla.</p>
       <p data-gc-history-alert class="ap-gc-dispatch-note" role="status" hidden></p>
       <div data-gc-order-list></div>
     </section>
@@ -843,6 +843,7 @@
     card.append(actions);
     return card;
   }
+  const emptyGuestOrders='No vemos pedidos en esta pestaña. Si compraste en otra, abre el enlace privado desde el mensaje o la nota donde lo guardaste. Si no lo encuentras, conserva la referencia o el comprobante para pedir ayuda a AP Accesorios. No repitas el pedido ni el pago sin comprobar qué pasó con el primero.';
   async function openOrders(){
     if(!guestOnly()||busy)return;
     if(!dialog.open){opening=document.activeElement;dialog.showModal();}
@@ -855,7 +856,7 @@
       const api=getApi();
       const session=await getGuestSession(api,token,false);
       if(!live(token))return;
-      if(!session){say('No hay pedidos sin cuenta en esta pestaña.');return;}
+      if(!session){say(emptyGuestOrders);return;}
       const attempt=pendingAttempt();
       if(attempt){
         const found=await lookupAttempt(api,attempt).catch(()=>null);
@@ -868,7 +869,7 @@
       const orders=(Array.isArray(data)?data:data?.orders||[]).map(normalizeOrder).filter(Boolean);
       list.replaceChildren(...orders.map(r=>historyCard(r,token)));
       observeOrders(orders);
-      say(orders.length?'':'No hay pedidos sin cuenta en esta pestaña.');
+      say(orders.length?'':emptyGuestOrders);
     }catch{if(live(token))say('No se pudieron consultar tus pedidos sin cuenta.');}
     finally{if(live(token))setBusy(false);}
   }

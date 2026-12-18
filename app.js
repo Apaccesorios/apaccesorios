@@ -78,7 +78,7 @@ const toast = document.getElementById('toast');
 
 let customerProducts = [];
 const AP_CATALOG_SNAPSHOT='ap-catalog-cover-v2';
-let catalogOwner=null,catalogRequest=0,catalogMoreObserver=null;
+let catalogOwner=null,catalogRequest=0,catalogMoreObserver=null,catalogLoadingMore=false,catalogPartial=false;
 function cachedCatalog(owner){
   try{
     const data=JSON.parse(localStorage.getItem(AP_CATALOG_SNAPSHOT));
@@ -649,12 +649,23 @@ function showLogin(message = '', catalogueFirst = false) {
 
 function showRegister() {
   ocultarTodasLasPantallas();
-  if (registerSection) registerSection.hidden = false;
-  if (registerMessage) registerMessage.textContent = '';
-  requestAnimationFrame(() => {
-    if (!registerSection?.hidden) document.getElementById('registerName')?.focus({preventScroll:true});
+  if(registerSection)registerSection.hidden=false;
+  if(registerMessage)registerMessage.textContent='';
+  const intro=document.getElementById('apCreditIntro');
+  if(intro)intro.hidden=false;
+  if(registerForm)registerForm.hidden=!!intro;
+  requestAnimationFrame(()=>{
+    if(!registerSection?.hidden)document.getElementById('apCreditIntroTitle')?.focus({preventScroll:true});
   });
 }
+
+document.getElementById('apCreditContinue')?.addEventListener('click',()=>{
+  const intro=document.getElementById('apCreditIntro');
+  if(!intro||!registerForm||registerSection?.hidden)return;
+  intro.hidden=true;
+  registerForm.hidden=false;
+  document.getElementById('registerName')?.focus();
+});
 
 function showResetPassword() {
   ocultarTodasLasPantallas();
@@ -6661,66 +6672,80 @@ async function cargarCatalogoClientes() {
     customerCatalog.replaceChildren();
   }
 
-  // Guest and registered accounts receive the same safe public catalogue projection.
+  // Paint the first page without waiting for later pages or saved-cart hydration.
   const data=[];
-  let error=null;
+  let error=null, complete=false;
+  const canPreview=customerProducts.length===0;
+  catalogPartial=false;catalogLoadingMore=false;
   try {
-    for(let offset=0;offset<1000;offset+=250){
-      const page=await supabaseClient.rpc('ap_public_catalogue_v2',{p_offset:offset,p_limit:250});
-      if(generation!==catalogRequest||owner!==catalogOwner||customerSection?.hidden)return;
+    let offset=0;
+    while(offset<1000){
+      const limit=offset===0?30:Math.min(250,1000-offset);
+      const page=await supabaseClient.rpc('ap_public_catalogue_v2',{p_offset:offset,p_limit:limit});
+      if(!current())return;
       if(page.error||!Array.isArray(page.data))throw page.error||Error('Catálogo no disponible');
       data.push(...page.data);
-      if(page.data.length<250)break;
+      if(page.data.length<limit){complete=true;break;}
+      if(offset===0&&canPreview){
+        catalogLoadingMore=true;
+        customerProducts=[...data];
+        cargarCategoriasClientes();
+        mostrarProductosClientes();
+        customerMessage.textContent='Mostrando los primeros productos. Cargando el resto del catálogo…';
+      }
+      offset+=page.data.length;
     }
   } catch(problem) {
     error=problem;
-    // Compatibility with an older DB during a staggered release: the old
-    // projection still supports name and price sorting, never fake availability.
-    if(problem?.code==='PGRST202'){
+    if(!data.length&&problem?.code==='PGRST202'){
       const legacy=await supabaseClient.from('catalogo_clientes')
         .select('id,name,description,category,sale_price,image_url').order('name',{ascending:true}).order('id',{ascending:true});
-      if(!legacy.error&&Array.isArray(legacy.data)){data.splice(0,data.length,...legacy.data);error=null;}
+      if(!current())return;
+      if(!legacy.error&&Array.isArray(legacy.data)){
+        data.splice(0,data.length,...legacy.data);error=null;complete=data.length<1000;
+      }
     }
   }
-
-  if(generation!==catalogRequest||owner!==catalogOwner||customerSection?.hidden)return;
-  if (error) {
-    if(customerProducts.length){
-      customerMessage.textContent='Mostrando el catálogo guardado. No se pudo actualizar.';
-      return;
+  if(!current())return;
+  catalogLoadingMore=false;
+  const retry=label=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='secondary-btn';b.textContent='Reintentar';
+    b.addEventListener('click',()=>void cargarCatalogoClientes());
+    customerMessage.replaceChildren(document.createTextNode(label+' '),b);
+  };
+  const paint=rows=>{
+    customerProducts=rows;
+    cargarCategoriasClientes();
+    mostrarProductosClientes();
+  };
+  if(error){
+    if(canPreview&&data.length){
+      catalogPartial=true;
+      paint(data);
+      retry('Mostrando parte del catálogo. No pudimos cargar el resto.');
+      void pendingCart.then(()=>{if(current()){reconcileCustomerCart(data);renderizarCarrito();}});
+    }else if(customerProducts.length){
+      retry('Mostrando el catálogo guardado. No se pudo actualizar.');
+    }else{
+      retry('No se pudo cargar el catálogo.');
+      customerCatalog.textContent='No fue posible consultar los productos.';
     }
-    console.error('Error cargando catálogo:', error);
-
-    customerMessage.textContent =
-      'No se pudo cargar el catálogo. Intenta nuevamente.';
-
-    customerCatalog.textContent =
-      'No fue posible consultar los productos.';
-
     return;
   }
 
+  catalogPartial=!complete;
+  const unchanged=!!snapshot?.length&&JSON.stringify(snapshot)===JSON.stringify(data);
+  if(!unchanged)paint(data);
+  if(complete)saveCatalog(owner,data);
+  customerMessage.textContent=complete
+    ?data.length+' producto(s) en nuestro catálogo.'
+    :'Mostrando los primeros '+data.length+' productos del catálogo.';
   await pendingCart;
   if(!current())return;
-  const fresh=data||[];
-  const catalogSame=!!snapshot?.length&&JSON.stringify(snapshot)===JSON.stringify(fresh);
-  if(!catalogSame)customerProducts=fresh;
-  saveCatalog(owner,fresh);
-
-  // VERIFICAR PRODUCTOS DISPONIBLES
-
-  // Do not permanently remove a saved item on a potentially truncated page.
-  reconcileCustomerCart(customerProducts,fresh.length<1000);
-
-  if(!catalogSame){
-    cargarCategoriasClientes();
-    mostrarProductosClientes();
-  }
-
+  // Incomplete or capped results must not remove previously saved items.
+  reconcileCustomerCart(data,complete);
   renderizarCarrito();
-
-  customerMessage.textContent =
-    `${customerProducts.length} producto(s) en nuestro catálogo.`;
 }
 
 // ==================================================
@@ -6827,8 +6852,14 @@ function crearTarjetaCliente(product, priority = false) {
   addButton.disabled=product.available===false;
   addButton.textContent = addButton.disabled ? 'Agotado' : 'Agregar al carrito';
 
-  addButton.addEventListener('click', () => {
-    agregarAlCarrito(product);
+  addButton.addEventListener('click', async () => {
+    const session=cartSession;
+    await cartReady;
+    if(session!==cartSession||customerSection?.hidden)return;
+    const current=customerProducts.find(item=>item.id===product.id);
+    if(!current||current.available===false)return;
+    reconcileCustomerCart([current]);
+    agregarAlCarrito(current);
   });
 
   info.append(
@@ -6922,8 +6953,9 @@ function mostrarProductosClientes() {
     empty.className='customer-empty';
     empty.style.gridColumn='1 / -1';
     const message=document.createElement('p');
-    message.textContent=search||category||availableOnly
-      ?'No encontramos productos con esos filtros.'
+    message.textContent=catalogLoadingMore?'Buscando en el resto del catálogo…'
+      :catalogPartial?'Sin coincidencias en los productos cargados.'
+      :search||category||availableOnly?'No encontramos productos con esos filtros.'
       :'Todavía no hay productos disponibles.';
     empty.append(message);
     if(search||category||availableOnly){
@@ -7261,20 +7293,22 @@ async function cargarComunidadAPeople(reiniciar = true) {
 
   const productoFiltro = apeopleProductoFiltro;
   const sesionInicioFeed = apeopleSesionActual;
-  const feedTurn = reiniciar ? (feed.apFeedTurn = (feed.apFeedTurn || 0) + 1) : feed.apFeedTurn;
+  const role=adminSection?.hidden?'customer':'admin';
+  const sameFeed=feed.apDisplayKey?.session===sesionInicioFeed&&
+    feed.apDisplayKey?.filter===productoFiltro&&feed.apDisplayKey?.role===role;
+  const retain=reiniciar&&sameFeed&&apeoplePublicaciones.length>0;
+  const oldMoreHidden=cargarMas?.hidden ?? true;
+  const feedTurn=reiniciar?(feed.apFeedTurn=(feed.apFeedTurn||0)+1):feed.apFeedTurn;
 
   apeopleCargando = true;
 
   if (cargarMas) cargarMas.hidden = true;
 
-  if (reiniciar) {
-
-    apeopleOffset = 0;
-
-    apeoplePublicaciones = [];
-
+  if(reiniciar&&!retain){
+    apeopleOffset=0;
+    apeoplePublicaciones=[];
     feed.replaceChildren();
-
+    feed.apDisplayKey=null;
   }
 
   mensaje.replaceChildren();
@@ -7316,7 +7350,7 @@ async function cargarComunidadAPeople(reiniciar = true) {
       {
         p_product_id: productoFiltro,
         p_limit: 20,
-        p_offset: apeopleOffset
+        p_offset: reiniciar?0:apeopleOffset
       }
     );
 
@@ -7324,6 +7358,12 @@ async function cargarComunidadAPeople(reiniciar = true) {
 
     if (error) throw error;
 
+    if(reiniciar&&retain){
+      apeopleOffset=0;
+      apeoplePublicaciones=[];
+      feed.replaceChildren();
+    }
+    feed.apDisplayKey={session:sesionInicioFeed,filter:productoFiltro,role};
     const publicaciones = data || [];
 
     const vistas = new Set(apeoplePublicaciones.map(p => p.id));
@@ -7384,12 +7424,15 @@ async function cargarComunidadAPeople(reiniciar = true) {
       error
     );
 
-    aviso.textContent =
-      'No se pudieron consultar las publicaciones.';
+    aviso.textContent=apeoplePublicaciones.length
+      ?'No pudimos actualizar. Conservamos las publicaciones que ya estaban en pantalla.'
+      :'No se pudieron consultar las publicaciones.';
+    const retry=document.createElement('button');
+    retry.type='button';retry.className='secondary-btn';retry.textContent='Reintentar';
+    retry.addEventListener('click',()=>void cargarComunidadAPeople(reiniciar));
+    mensaje.appendChild(retry);
 
-    if (cargarMas && apeoplePublicaciones.length) {
-      cargarMas.hidden = false;
-    }
+    if(cargarMas&&apeoplePublicaciones.length)cargarMas.hidden=retain?oldMoreHidden:false;
 
   } finally {
 

@@ -23,6 +23,7 @@
   const base='https://edazffbsoslkwprogdiv.supabase.co';
   const key='sb_publishable_5BYHRIsSwOUJ0mm_O6HLIw_qJPDg5r2';
   async function check(){
+    refresh.textContent='Actualizar estado';
     card.hidden=true;guide.hidden=true;carrier.textContent='';number.value='';copyStatus.textContent='';
     if(!secret){
       status.textContent='El enlace de seguimiento está incompleto. Abre el enlace completo que guardaste.';
@@ -30,17 +31,19 @@
       return;
     }
     status.textContent='Consultando el pedido…';refresh.disabled=true;
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),10000);
     try{
       const response=await fetch(base+'/rest/v1/rpc/ap_guest_tracking_status',{
         method:'POST',headers:{apikey:key,'Content-Profile':'public','Content-Type':'application/json'},
         body:JSON.stringify({p_secret:secret}),cache:'no-store',referrerPolicy:'no-referrer',
-        credentials:'omit',signal:AbortSignal.timeout(10000)
+        credentials:'omit',signal:controller.signal
       });
       if(!response.ok)throw Error('request');
       const value=await response.json();
       const position=states.findIndex(([id])=>id===value?.status);
       if(!value||!/^[0-9a-f]{8}$/.test(value.reference)||(position<0&&value.status!=='cancelled')){
-        status.textContent='Este enlace venció, se reemplazó o ya no está disponible.';
+        status.textContent='Este enlace venció, se reemplazó o se desactivó. Usa el último que guardaste o pide ayuda antes de crear otro pedido o repetir el pago.';
         return;
       }
       byId('apTrackReference').textContent='Pedido #'+value.reference;
@@ -60,8 +63,8 @@
       }
       status.textContent='Estado actualizado.';
       card.hidden=false;
-    }catch{status.textContent='No pudimos consultar el estado. Revisa tu conexión y vuelve a intentar.';}
-    finally{refresh.disabled=false;}
+    }catch{status.textContent='No pudimos comprobar el estado. Revisa tu conexión y selecciona Reintentar.';refresh.textContent='Reintentar';}
+    finally{clearTimeout(timeout);refresh.disabled=false;}
   }
   refresh.addEventListener('click',check);
   void check();
