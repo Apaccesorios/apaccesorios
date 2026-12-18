@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-posventa-v37';
+const CACHE = 'ap-accesorios-invitados-v38';
 
 const FILES = [
   './',
@@ -13,7 +13,7 @@ const FILES = [
   './ap-guest-review.js?v=2-fotos',
   './ap-review-photos.js?v=1',
   './ap-guest-support.js?v=1',
-  './ap-guest-checkout.js?v=17-confirmacion',
+  './ap-guest-checkout.js?v=18-avisos',
   './ap-guest-checkout.css?v=9-ayuda',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=15-filtros',
@@ -33,7 +33,7 @@ const FILES = [
   './ap-notices.js?v=5-posventa',
   './ap-suggestions.js?v=4-acuse',
   './ap-suggestions.css?v=2-tema',
-  './ap-notices.css?v=2-cliente',
+  './ap-notices.css?v=3-invitado',
   './ap-referrals.js?v=7-usados',
   './ap-cod.js?v=2-bonos',
   './ap-referrals.css?v=3-usados',
@@ -44,6 +44,7 @@ const FILES = [
   './ap-share.js?v=1',
   './ap-posventa.js?v=1',
   './ap-customer-inbox.js?v=1',
+  './ap-guest-inbox.js?v=1',
   './ap-posventa.css?v=1',
   './ap-install.js?v=5-confirmar',
   './admin-stats.js?v=2-cuotas-vigentes',

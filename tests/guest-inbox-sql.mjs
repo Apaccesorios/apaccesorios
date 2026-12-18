@@ -1,0 +1,75 @@
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const {PGlite} = await import(process.env.PGLITE_MODULE || '@electric-sql/pglite');
+const db = new PGlite();
+const alice='11111111-1111-4111-8111-111111111111',bob='22222222-2222-4222-8222-222222222222',guest='33333333-3333-4333-8333-333333333333',admin='44444444-4444-4444-8444-444444444444';
+const own='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',other='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',anonymous='cccccccc-cccc-4ccc-8ccc-cccccccccccc',old='dddddddd-dddd-4ddd-8ddd-dddddddddddd',markedByAdmin='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+await db.exec(`
+create role anon;create role authenticated;create role ap_guest;
+create schema auth;
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+create table auth.users(id uuid primary key,is_anonymous boolean not null default false);
+create table public.profiles(id uuid primary key,role text not null);
+create schema ap_guest_private;
+create table ap_guest_private.orders(sale_id uuid primary key,user_id uuid not null);
+create function ap_guest_private.actor() returns uuid language plpgsql stable as $$
+declare who uuid:=auth.uid();
+begin
+  if current_setting('request.jwt.claim.role',true)<>'ap_guest' or not exists(select 1 from auth.users where id=who and is_anonymous)
+  then raise exception 'Sesión de invitado requerida.' using errcode='42501'; end if;
+  return who;
+end
+$$;
+create table public.sales(id uuid primary key,customer_id uuid not null,status text);
+create table public.sale_items(id uuid primary key,sale_id uuid not null,product_id uuid);
+create table public.product_reviews(sale_id uuid not null,sale_item_id uuid not null);
+insert into auth.users values ('${alice}',true),('${bob}',true),('${guest}',false),('${admin}',false);
+insert into public.profiles values ('${alice}','customer'),('${bob}','customer'),('${guest}','customer'),('${admin}','admin');
+insert into ap_guest_private.orders values ('${own}','${alice}'),('${other}','${bob}'),('${anonymous}','${guest}'),('${old}','${alice}'),('${markedByAdmin}','${alice}');
+insert into public.sales values ('${own}','${alice}','pending'),('${other}','${bob}','pending'),
+('${anonymous}','${guest}','pending'),('${old}','${alice}','delivered'),('${markedByAdmin}','${alice}','shipped');
+insert into public.sale_items values ('${own}','${own}','${own}'),('${other}','${own}','${other}'),('${markedByAdmin}','${markedByAdmin}','${markedByAdmin}');
+`);
+await db.exec(await readFile(new URL('../supabase/sql/ap-guest-inbox.sql',import.meta.url),'utf8'));
+const actor=async (id,role='ap_guest')=>db.exec(`reset role; select set_config('request.jwt.claim.sub','${id}',false); select set_config('request.jwt.claim.role','${role}',false); set role ${role};`);
+const inbox=async()=> (await db.query('select public.ap_guest_inbox() inbox')).rows[0].inbox;
+await db.exec(`select set_config('request.jwt.claim.sub','${admin}',false);
+update public.sales set status='confirmed' where id in ('${own}','${other}','${anonymous}');
+update public.sales set status='preparing' where id='${own}';
+update public.sales set status='shipped' where id='${own}';
+update public.sales set status='shipped' where id='${own}';
+update public.sales set status='delivered' where id='${markedByAdmin}';
+select set_config('request.jwt.claim.sub','${alice}',false);
+update public.sales set status='delivered' where id='${own}';`);
+await actor(alice);
+let rows=await inbox();
+assert.equal(rows.filter(x=>x.sale_id===own).length,4);
+assert.equal(rows.some(x=>x.kind==='review'),false);
+assert.equal(rows.some(x=>x.sale_id===old||x.sale_id===other||x.sale_id===anonymous),false);
+assert.deepEqual(Object.keys(rows[0]).sort(),['created_at','key','kind','sale_id','seen']);
+await db.query('select public.ap_guest_inbox_seen($1)',[[`confirmed:${own}`,`confirmed:${other}`,`review:${own}`]]);
+assert.equal((await inbox()).find(x=>x.key===`confirmed:${own}`).seen,true);
+await actor(bob);
+assert.equal((await inbox())[0].seen,false);
+await actor(guest,'authenticated');
+await assert.rejects(inbox,/permission denied/);
+await actor(admin,'authenticated');
+await assert.rejects(inbox,/permission denied/);
+await actor(alice,'anon');
+await assert.rejects(inbox,/permission denied/);
+await actor(guest,'ap_guest');
+await assert.rejects(inbox,/Sesión de invitado requerida/);
+await db.exec(`reset role;
+update ap_guest_inbox_private.events set created_at=now()-interval '1 second' where kind='review';`);
+await actor(alice);
+rows=await inbox();
+assert.equal(rows.filter(x=>x.kind==='review').length,1);
+assert.equal(rows.find(x=>x.kind==='review').seen,false);
+await db.exec(`reset role; insert into public.product_reviews values ('${own}','${own}');`);
+await actor(alice);
+assert.equal((await inbox()).filter(x=>x.kind==='review').length,1);
+await db.exec(`reset role; insert into public.product_reviews values ('${own}','${other}');`);
+await actor(alice);
+assert.equal((await inbox()).filter(x=>x.kind==='review').length,0);
+await db.close();
+console.log('PASS guest/anonymous/admin and cross-account isolation, durable notices and seen, no old/duplicate transitions, 48h review only after own receipt and while another qualifying line remains');

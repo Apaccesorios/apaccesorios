@@ -91,10 +91,11 @@
   <script defer src="ap-public-catalog.js?v=15-reintentar"></script>
   <script defer src="ap-guest-review.js?v=2-fotos"></script>
   <script defer src="ap-guest-support.js?v=1"></script>
-  <script defer src="ap-guest-checkout.js?v=17-confirmacion"></script>
+  <script defer src="ap-guest-checkout.js?v=18-avisos"></script>
   <script defer src="ap-share.js?v=1"></script>
   <script defer src="ap-posventa.js?v=1"></script>
   <script defer src="ap-customer-inbox.js?v=1"></script>
+  <script defer src="ap-guest-inbox.js?v=1"></script>
   <link rel="stylesheet" href="ap-posventa.css?v=1">
   <link rel="stylesheet" href="styles.css?v=30-tema-compacto" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
@@ -160,7 +161,7 @@
   <link rel="stylesheet" href="product-gallery.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-profile.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-referrals.css?v=3-usados" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="ap-notices.css?v=2-cliente" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ap-notices.css?v=3-invitado" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-suggestions.css?v=2-tema" media="print" onload="this.media='all'">
   <style>
     #apSuggestionCustomer .aps-choice { position: relative; }
@@ -224,6 +225,10 @@
         <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
         <span id="apCustomerInboxCount" aria-hidden="true" hidden></span>
       </button>
+      <button class="icon-btn ap-notice-bell" type="button" id="apGuestInboxBell" aria-label="Notificaciones de invitado" aria-haspopup="dialog" hidden>
+        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
+        <span id="apGuestInboxCount" aria-hidden="true" hidden></span>
+      </button>
       <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema">◐</button>
     </div>
   </header>
@@ -246,6 +251,7 @@
         </div>
         <div class="ap-home-actions">
           <button type="button" class="secondary-btn ap-guest-share-app" data-ap-share>Compartir aplicación</button>
+          <button type="button" class="secondary-btn" id="apGuestHelpEntry">Ayuda con mi compra</button>
           <aside class="ap-install-panel" data-ap-install data-ap-install-guest hidden aria-label="Acceso directo a AP Accesorios">
             <button type="button" class="secondary-btn" data-ap-install-action aria-controls="apLoginInstallHint" aria-expanded="false">Agregar AP al inicio</button>
             <div id="apLoginInstallHint" class="ap-install-tip" data-ap-install-hint hidden>
@@ -2120,6 +2126,15 @@
 
         </div>
 
+        <details id="apLoanLockedBenefit" class="customer-detail-section ap-loan-benefit">
+          <summary>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+            <strong>Préstamos</strong><span class="muted">Bloqueado</span>
+          </summary>
+          <p>Para acceder a este beneficio necesitas haber ganado y tener disponibles <strong>$400.000 de cupo de crédito</strong>.</p>
+          <p class="muted">El beneficio aún no está abierto a solicitudes reales. Alcanzar ese cupo no aprueba ni desembolsa un préstamo automáticamente.</p>
+        </details>
+
         <section id="apLoanCustomerCard" class="customer-detail-section" hidden>
           <h3>Préstamos · Piloto</h3>
           <p class="muted">Prueba habilitada en este navegador. No genera un préstamo real.</p>
@@ -2230,6 +2245,14 @@
   </div>
 </dialog>
 
+<dialog id="apGuestInboxDialog" aria-labelledby="apGuestInboxTitle">
+  <div class="ap-notice-sheet">
+    <header><h2 id="apGuestInboxTitle">Notificaciones de invitado</h2><button type="button" class="secondary-btn" data-close>Cerrar</button></header>
+    <div class="ap-notice-tools"><button type="button" class="secondary-btn" data-update>Actualizar</button><button type="button" class="secondary-btn" data-enable hidden>Activar avisos con la app abierta</button></div>
+    <p class="ap-notice-status" role="status"></p>
+    <ul class="ap-notice-list"></ul>
+  </div>
+</dialog>
 <dialog id="apCustomerInboxDialog" aria-labelledby="apCustomerInboxTitle">
   <div class="ap-notice-sheet">
     <header><h2 id="apCustomerInboxTitle">Mis notificaciones</h2><button type="button" class="secondary-btn" data-close>Cerrar</button></header>

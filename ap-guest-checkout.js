@@ -87,6 +87,7 @@
       <h3>Pedido registrado</h3><p data-gc-receipt></p>
       <div data-gc-detail-status></div>
       <div data-gc-detail-help></div>
+      <div data-gc-posventa></div>
       <div data-gc-progress></div>
       <p class="ap-gc-dispatch-note" data-gc-dispatch-note hidden>Tu pedido va en camino. Estate pendiente para recibirlo y confirma la entrega solo cuando lo tengas.</p>
       <p class="muted">Para gestionar tu compra o confirmar la recepción, abre Mis pedidos en esta pestaña.</p>
@@ -103,7 +104,7 @@
     </section>
     <section data-gc-history hidden aria-label="Mis pedidos sin cuenta">
       <div class="ap-gc-history-head"><h3>Mis pedidos sin cuenta</h3><button class="secondary-btn" type="button" data-gc-orders>Actualizar</button></div>
-      <p class="muted">Gestiona aquí los pedidos que hiciste en esta pestaña. Para consultar desde otro celular, abre el pedido y guarda su enlace privado. El aviso de despacho aparece aquí cuando tienes la pestaña abierta; no enviamos una alerta al cerrarla.</p>
+      <p class="muted">Gestiona aquí los pedidos que hiciste en esta pestaña. Para consultar desde otro celular, abre el pedido y guarda su enlace privado. Consulta el historial de avisos en la campana. Los avisos nuevos no llegan al cerrar la pestaña.</p>
       <p data-gc-history-alert class="ap-gc-dispatch-note" role="status" hidden></p>
       <div data-gc-order-list></div>
     </section>
@@ -671,6 +672,17 @@
     q('receipt').textContent='Pedido #'+ending+' · '+money(value.total)+'. '+statusText(value)+'.';
     q('detail-status').replaceChildren(orderOverview(value));
     renderOrderHelp(value,'detail');
+    const post=q('posventa');post.replaceChildren();
+    if(value.order_status==='delivered'){
+      const current=epoch,sale=value.sale_id;
+      window.apGuestInbox?.mountPost(post,value,async(name,args)=>{
+        if(!live(current)||order?.sale_id!==sale||!post.isConnected)throw Error('inactive');
+        const api=getApi();
+        if(!await getGuestSession(api,current,false)||!live(current)||order?.sale_id!==sale)throw Error('inactive');
+        return api.rpc(name,{...args,p_sale_id:sale});
+      });
+    }
+    document.dispatchEvent(new Event('ap:guest-activity'));
     q('progress').replaceChildren(orderProgress(value));
     const shipped=value.order_status==='shipped';
     q('receive').hidden=!shipped;
@@ -821,6 +833,37 @@
     }catch{if(live(token))say('No se pudo cargar este pedido.');}
     finally{if(live(token))setBusy(false);}
   }
+  async function inboxRpc(name,args){
+    if(!guestOnly()||!enabled()||!['ap_guest_inbox','ap_guest_inbox_seen'].includes(name))return {unavailable:true};
+    if(!client){try{if(!sessionStorage.getItem(guestStorageKey))return {unavailable:true};}catch{return {unavailable:true};}}
+    const api=getApi(), saved=await api.auth.getSession();
+    if(!guestOnly())return {unavailable:true};
+    if(saved.error)throw saved.error;
+    if(!hasGuestRole(saved.data?.session))return {unavailable:true};
+    return api.rpc(name,args);
+  }
+  async function openNoticeOrder(sale,action,opener){
+    if(!guestOnly()||!enabled()||busy||dialog.open||!uuid.test(sale))return;
+    opening=opener;
+    dialog.showModal();showPart('history');q('order-list').replaceChildren();
+    const token=epoch;
+    try{
+      if(!await getGuestSession(getApi(),token,false)||!live(token)){
+        if(live(token))say(emptyGuestOrders);return;
+      }
+      await readOrder({sale_id:sale},token);
+      if(!live(token)||order?.sale_id!==sale)return;
+      if(action==='review')openReview(order,q('review'));
+      if(action==='post'){
+        const target=q('posventa').querySelector('details');
+        if(target){target.open=true;target.scrollIntoView({block:'nearest'});target.querySelector('summary')?.focus({preventScroll:true});}
+        else{
+          const help=q('detail-help').querySelector('details');
+          if(help){help.open=true;help.scrollIntoView({block:'nearest'});}
+        }
+      }
+    }catch{if(live(token))say('No pudimos abrir este pedido. Consulta Mis pedidos para reintentar.');}
+  }
   function openReview(current,opener){
     if(busy||!guestOnly()||current?.order_status!=='delivered'||!window.apGuestReview?.open)return;
     window.apGuestReview.open({api:getApi(),saleId:current.sale_id,opener});
@@ -935,7 +978,7 @@
     ++epoch;clearTimeout(expiryTimer);setBusy(false);items=[];draft=null;order=null;method='';requestId=null;proof=null;
     for(const {box,clear} of trackingBlocks){clear();box.open=false;box.hidden=true;}
     q('delivery').reset();q('payment').reset();q('proof').value='';
-    q('status').textContent='';q('order-list').replaceChildren();q('account').replaceChildren();q('items').replaceChildren();
+    q('status').textContent='';q('posventa').replaceChildren();q('order-list').replaceChildren();q('account').replaceChildren();q('items').replaceChildren();
     q('progress').replaceChildren();q('transfer-progress').replaceChildren();
     for(const part of ['detail','transfer']){const help=q(part+'-help');help.replaceChildren();delete help.dataset.sale;}
     q('challenge').replaceChildren();
@@ -954,7 +997,7 @@
   if(home)guestScope.observe(home,{attributes:true,attributeFilter:['hidden']});
   document.addEventListener('ap:guest-checkout',event=>start(event.detail?.items||window.apPublicCatalog?.getCart(),event.detail?.opener));
   document.addEventListener('ap:guest-orders',()=>void openOrders());
-  window.apGuestCheckout={openOrders};
+  window.apGuestCheckout={openOrders,inboxRpc,openNoticeOrder};
   if(enabled())window.apPublicCatalog?.enableCheckout();
   scheduleShipmentPoll(1200);
 })();
