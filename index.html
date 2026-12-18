@@ -62,7 +62,9 @@
   <script defer src="ap-transfer.js?v=1"></script>
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=33-catalogo-orden" onerror="apBoot.error()"></script>
+  <script defer src="app.js?v=34-rapido" onerror="apBoot.error()"></script>
+  <script defer src="ap-public-catalog.js?v=9-rapido"></script>
+  <script defer src="ap-guest-checkout.js?v=4"></script>
   <link rel="stylesheet" href="styles.css?v=25-espacios" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
   <link rel="stylesheet" href="ap-loan-pilot.css?v=1" media="print" onload="this.media='all'">
@@ -128,7 +130,7 @@
   <link rel="stylesheet" href="ap-profile.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-referrals.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-notices.css?v=1" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="ap-suggestions.css?v=2-tema">
+  <link rel="stylesheet" href="ap-suggestions.css?v=2-tema" media="print" onload="this.media='all'">
   <style>
     #apSuggestionCustomer .aps-choice { position: relative; }
     #apSuggestionCustomer .aps-choice[data-ready] { margin-top: .35rem; }
@@ -152,8 +154,8 @@
     }
   </style>
   <link rel="stylesheet" href="ap-public-catalog.css?v=9-dock">
-  <link rel="stylesheet" href="ap-guest-checkout.css?v=2-spacing">
-  <link rel="stylesheet" href="ap-customer-spacing.css?v=1">
+  <link rel="stylesheet" href="ap-guest-checkout.css?v=2-spacing" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ap-customer-spacing.css?v=1" media="print" onload="this.media='all'">
 </head>
 
 <body>
@@ -2167,7 +2169,7 @@
 </dialog>
 
 <script defer src="credit-payments.js?v=3"></script>
-<script defer src="admin-stats.js?v=1"></script>
+<script defer fetchpriority="low" src="admin-stats.js?v=1"></script>
 <script defer src="ap-push.js?v=7-guia"></script>
 <script defer src="ap-support.js?v=7-contexto"></script>
 <script defer src="shipping-ui.js?v=3"></script>
@@ -2186,7 +2188,7 @@
     <div id="apLoanFrameSlot"></div>
   </div>
 </dialog>
-<script defer src="ap-loan-pilot.js?v=1"></script>
+<script defer fetchpriority="low" src="ap-loan-pilot.js?v=1"></script>
 <dialog id="apCatalogDrafts" aria-labelledby="apCatalogDraftTitle">
   <header class="ap-draft-heading">
     <div>
@@ -2260,7 +2262,7 @@
     <p class="ap-draft-feedback" data-draft-result role="status"></p>
   </section>
 </dialog>
-<script defer src="ap-catalog-drafts.js?v=2-archivar"></script>
+<script defer fetchpriority="low" src="ap-catalog-drafts.js?v=2-archivar"></script>
 <dialog id="apShareDialog" class="ap-profile-dialog" aria-labelledby="apShareTitle">
   <header class="ap-profile-head">
     <h2 id="apShareTitle">Compartir aplicación</h2>
@@ -2279,7 +2281,7 @@
     <p class="message" data-ap-share-status role="status"></p>
   </div>
 </dialog>
-<script defer src="ap-share.js?v=1"></script>
+<script defer fetchpriority="low" src="ap-share.js?v=1"></script>
 <dialog id="apSuggestionCustomer" class="ap-profile-dialog ap-suggestions" aria-labelledby="apSuggestionCustomerTitle">
   <header class="ap-profile-head">
     <h2 id="apSuggestionCustomerTitle">Buzón de sugerencias</h2>
@@ -2354,7 +2356,7 @@
   </footer>
 </dialog>
 <script defer src="ap-referrals.js?v=5-invitados"></script>
-<script defer src="ap-cod.js?v=2-bonos"></script>
+<script defer fetchpriority="low" src="ap-cod.js?v=2-bonos"></script>
 <dialog id="apPublicCart" class="ap-public-dialog" aria-labelledby="apPublicCartTitle">
   <header><h2 id="apPublicCartTitle">Tu carrito</h2><button type="button" class="secondary-btn" data-ap-public-close>Seguir explorando</button></header>
   <ul id="apPublicCartRows"></ul>
@@ -2372,8 +2374,6 @@
     <button type="button" class="secondary-btn" id="apPublicNextPhoto" aria-label="Foto siguiente" hidden>Siguiente</button>
   </footer>
 </dialog>
-<script defer src="ap-public-catalog.js?v=8-dock"></script>
-<script defer src="ap-guest-checkout.js?v=4"></script>
 </body>
 </html>
 

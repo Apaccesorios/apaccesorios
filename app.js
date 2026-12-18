@@ -674,7 +674,13 @@ function mostrarVistaAdmin(nombre) {
     );
   });
 
-  if (nombre === 'products') cargarProductos();
+  if (nombre === 'products') {
+    if (adminInventoryState === 'ready') {
+      cargarCategoriasAdmin();
+      mostrarProductosAdmin();
+    }
+    void cargarProductos();
+  }
   if (nombre === 'orders') cargarPedidos();
   if (nombre === 'customers') cargarClientes();
   if (nombre === 'credits') cargarSolicitudesCreditoAdmin();
@@ -687,7 +693,7 @@ function mostrarVistaAdmin(nombre) {
   }
 
   if (nombre === 'register') {
-    void cargarProductos();
+    if (adminInventoryState !== 'ready') void cargarProductos();
     setTimeout(() => {
       document.getElementById('productName')?.focus({
         preventScroll: true
@@ -1530,10 +1536,27 @@ async function cargarComprasCliente(customerId) {
 // ACTUALIZAR RESUMEN DE CUPO DEL CLIENTE
 // ==================================================
 
+function pintarResumenCupoCliente(account) {
+  const barra = document.getElementById('customerCreditProgress');
+  if (!barra) return;
+  const total = Number(account?.approved_limit ?? 0);
+  const disponible = Number(account?.available_balance ?? 0);
+  const saldo = document.getElementById('customerCreditLimitLabel');
+  if (saldo) saldo.textContent = money(disponible);
+  const aprobado = document.getElementById('customerCreditApprovedLabel');
+  if (aprobado) aprobado.textContent = `Cupo aprobado: ${money(total)}`;
+  const porcentaje = total > 0 ? Math.max(0, Math.min(100, disponible / total * 100)) : 0;
+  const intensidad = 1 - porcentaje / 100;
+  const [r, g, b] = [214, 173, 85].map((color, i) =>
+    Math.round(color + ([220, 53, 53][i] - color) * intensidad));
+  barra.style.width = `${porcentaje}%`;
+  barra.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+}
+
 async function cargarResumenCupoCliente() {
   try {
-    const elementoBarra = document.getElementById('customerCreditProgress');
-    if (!elementoBarra) return;
+    const balanceSession=cartSession;
+    if(!document.getElementById('customerCreditProgress'))return;
 
     const { data: userData, error: userError } =
       await supabaseClient.auth.getUser();
@@ -1561,36 +1584,7 @@ async function cargarResumenCupoCliente() {
 
     if (accountError) throw accountError;
 
-    const total = Number(account?.approved_limit ?? 0);
-    const disponible = Number(account?.available_balance ?? 0);
-
-    const elementoValor = document.getElementById('customerCreditLimitLabel');
-
-if (elementoValor) {
-  elementoValor.textContent = money(disponible);
-}
-
-    const elementoCupoAprobado = document.getElementById('customerCreditApprovedLabel');
-    if (elementoCupoAprobado) {
-      elementoCupoAprobado.textContent = `Cupo aprobado: ${money(total)}`;
-    }
-
-    const porcentaje = total > 0
-      ? Math.max(0, Math.min(100, (disponible / total) * 100))
-      : 0;
-
-    const intensidad = 1 - (porcentaje / 100);
-
-    const dorado = { r: 214, g: 173, b: 85 };
-    const rojo = { r: 220, g: 53, b: 53 };
-
-    const r = Math.round(dorado.r + (rojo.r - dorado.r) * intensidad);
-    const g = Math.round(dorado.g + (rojo.g - dorado.g) * intensidad);
-    const b = Math.round(dorado.b + (rojo.b - dorado.b) * intensidad);
-
-    elementoBarra.style.width = `${porcentaje}%`;
-    elementoBarra.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
-
+    if (balanceSession===cartSession && !customerSection?.hidden) pintarResumenCupoCliente(account);
   } catch (error) {
     console.error('Error actualizando el resumen del cupo:', error);
   }
@@ -1620,13 +1614,12 @@ function showCustomer(profile,userId) {
   if(document.getElementById('customerAvailable'))document.getElementById('customerAvailable').checked=false;
 
   mostrarVistaCliente('catalog');
-  cargarResumenCupoCliente();
-  window.apCreditPayments?.startCustomer();
-
   prepararInterfazCarrito();
   renderizarCarrito();
 
-  cargarCatalogoClientes();
+  void cargarCatalogoClientes();
+  void cargarResumenCupoCliente();
+  window.apCreditPayments?.startCustomer();
 }
 
 
@@ -2497,7 +2490,7 @@ function mostrarProductosAdmin() {
 function cargarProductos() {
   if (!productList) return Promise.resolve();
   if (adminInventoryLoad) return adminInventoryLoad;
-  productList.textContent = 'Cargando productos...';
+  if (adminInventoryState !== 'ready') productList.textContent = 'Cargando productos...';
 
   const request = Promise.resolve().then(async () => {
     try {
@@ -2513,8 +2506,10 @@ function cargarProductos() {
       const productCountEl = document.getElementById('productCount');
       if (productCountEl) productCountEl.textContent = adminProducts.length;
 
-      cargarCategoriasAdmin();
-      mostrarProductosAdmin();
+      if (!adminViews.products?.hidden && !adminSection?.hidden) {
+        cargarCategoriasAdmin();
+        mostrarProductosAdmin();
+      }
     } catch (error) {
       if (adminInventoryLoad !== request) return;
       adminInventoryState = 'error';
@@ -2784,10 +2779,14 @@ async function cargarPedidos() {
     }
     if (error) throw error;
 
-    adminOrders = data || [];
-    await Promise.all([cargarDestinatariosPedidos(adminOrders), window.apShipping?.loadDeliveryDetails(adminOrders)]);
-    await Promise.all([cargarFotosHistoricasPedidosAdmin(adminOrders), window.apCod?.load(adminOrders),
-      transferModule()?.adminFlags(adminOrders).catch(()=>{})]);
+    const orders = data || [];
+    await Promise.all([
+      cargarDestinatariosPedidos(orders), window.apShipping?.loadDeliveryDetails(orders),
+      cargarFotosHistoricasPedidosAdmin(orders), window.apCod?.load(orders),
+      transferModule()?.adminFlags(orders).catch(()=>{})
+    ]);
+    if (adminSection?.hidden) return;
+    adminOrders = orders;
     mostrarPedidosAdmin();
 
     ordersMessage.textContent = adminOrders.length
@@ -3718,6 +3717,7 @@ async function cargarCreditosCliente(
 
   if (!contenedor) return;
 
+  const creditViewSession=cartSession;
   cargandoCreditosCliente = true;
 
   contenedor.textContent =
@@ -3755,8 +3755,12 @@ async function cargarCreditosCliente(
       customerId = customer.id;
     }
 
-    const { data: account, error: accountError } =
-      await supabaseClient
+    const [
+      { data: account, error: accountError },
+      { data: creditos, error: creditosError },
+      { data: applications, error: applicationsError }
+    ] = await Promise.all([
+      supabaseClient
         .from('credit_accounts')
         .select(`
           approved_limit,
@@ -3766,12 +3770,8 @@ async function cargarCreditosCliente(
           total_verified_payments
         `)
         .eq('customer_id', customerId)
-        .maybeSingle();
-
-    if (accountError) throw accountError;
-
-    const { data: creditos, error: creditosError } =
-      await supabaseClient
+        .maybeSingle(),
+      supabaseClient
         .from('credits')
         .select(`
           id,
@@ -3794,26 +3794,8 @@ async function cargarCreditosCliente(
           )
         `)
         .eq('customer_id', customerId)
-        .order('created_at', { ascending: false });
-
-    if (creditosError) throw creditosError;
-
-    // ==================================================
-    // ACTUALIZAR INDICADORES DEL CUPO DEL CLIENTE
-    // ==================================================
-
-    if (!targetCustomerId) {
-
-  await cargarResumenCupoCliente();
-
-      // ==================================================
-      // CONSULTAR ÚLTIMA SOLICITUD DE CRÉDITO
-      // ==================================================
-
-      const {
-        data: applications,
-        error: applicationsError
-      } = await supabaseClient
+        .order('created_at', { ascending: false }),
+      targetCustomerId ? Promise.resolve({data:null,error:null}) : supabaseClient
         .from('credit_applications')
         .select(`
           id,
@@ -3825,10 +3807,15 @@ async function cargarCreditosCliente(
         `)
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false })
-        .limit(1);
+        .limit(1)
+    ]);
+    if (accountError) throw accountError;
+    if (creditosError) throw creditosError;
+    if (applicationsError) throw applicationsError;
+    if (creditViewSession !== cartSession) return;
 
-      if (applicationsError) throw applicationsError;
-
+    if (!targetCustomerId) {
+      pintarResumenCupoCliente(account);
       const solicitud = applications?.[0] || null;
       const corrigiendo = solicitud?.status === 'correction_required';
       const puedeRetirar = ['pending','correction_required'].includes(solicitud?.status);
@@ -6418,13 +6405,14 @@ async function cargarCatalogoClientes() {
 
   const generation=++catalogRequest;
   const owner=catalogOwner;
-  await cartReady;
-  if(generation!==catalogRequest||owner!==catalogOwner||customerSection?.hidden)return;
+  const pendingCart=cartReady;
+  const current=()=>generation===catalogRequest&&owner===catalogOwner&&!customerSection?.hidden;
   const snapshot=owner?cachedCatalog(owner):null;
   if(snapshot?.length){
     customerProducts=snapshot;
-    reconcileCustomerCart(snapshot);
-    renderizarCarrito();
+    void pendingCart.then(()=>{
+      if(current()){reconcileCustomerCart(snapshot);renderizarCarrito();}
+    });
     cargarCategoriasClientes();
     mostrarProductosClientes();
     customerMessage.textContent=snapshot.length+' producto(s) en nuestro catálogo.';
@@ -6472,6 +6460,8 @@ async function cargarCatalogoClientes() {
     return;
   }
 
+  await pendingCart;
+  if(!current())return;
   const fresh=data||[];
   const catalogSame=!!snapshot?.length&&JSON.stringify(snapshot)===JSON.stringify(fresh);
   if(!catalogSame)customerProducts=fresh;

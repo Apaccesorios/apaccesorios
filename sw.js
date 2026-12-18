@@ -1,19 +1,19 @@
 
-const CACHE = 'ap-accesorios-barra-invitado-v9';
+const CACHE = 'ap-accesorios-catalogo-rapido-v10';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=25-espacios',
   './ap-transfer.js?v=1',
-  './app.js?v=33-catalogo-orden',
+  './app.js?v=34-rapido',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-checkout.js?v=4',
   './ap-guest-checkout.css?v=2-spacing',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=9-dock',
-  './ap-public-catalog.js?v=8-dock',
+  './ap-public-catalog.js?v=9-rapido',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=7-guia',
@@ -57,11 +57,23 @@ self.addEventListener('install', event => {
     (async () => {
       const cache = await caches.open(CACHE);
 
-      await cache.addAll(
-        FILES.map(file =>
-          new Request(file, { cache: 'reload' })
-        )
-      );
+      // Reuse immutable versioned assets from the previous installation.
+      // Always fetch the entry document and anything with a new version.
+      const previous = (await caches.keys()).filter(key =>
+        key.startsWith('ap-accesorios-') && key !== CACHE).reverse();
+      const sources = await Promise.all(previous.map(key => caches.open(key)));
+      const missing = [];
+      await Promise.all(FILES.map(async file => {
+        const request = new Request(file, { cache: 'reload' });
+        if (file.includes('?v=')) {
+          for (const prior of sources) {
+            const saved = await prior.match(request);
+            if (saved?.ok) { await cache.put(request, saved); return; }
+          }
+        }
+        missing.push(request);
+      }));
+      if (missing.length) await cache.addAll(missing);
 
       await self.skipWaiting();
     })()
