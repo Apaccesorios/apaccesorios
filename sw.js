@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-v54-catalogo-inicio';
+const CACHE = 'ap-accesorios-v55-foco-dorado';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=22-reserva',
+  './styles.css?v=23-foco-dorado',
   './ap-transfer.js?v=1',
   './app.js?v=32-catalogo-inicio',
   './ap-captcha-config.js?v=3',

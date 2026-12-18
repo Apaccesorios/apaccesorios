@@ -3062,3 +3062,21 @@ dialog.ap-viewer-full-overlay::backdrop { background: transparent; }
 .ap-transfer-details { display:grid;grid-template-columns:auto minmax(0,1fr);gap:.4rem .75rem;padding:.75rem;border:1px solid var(--line);border-radius:.7rem;}
 .ap-transfer-details dd { margin:0;overflow-wrap:anywhere; }
 .ap-transfer-dialog button { min-height:44px; }
+
+/* Keep browser-generated interaction colors consistent across every view. */
+body {
+  accent-color: var(--gold);
+  -webkit-tap-highlight-color: rgba(214, 173, 85, .24);
+}
+body.light {
+  -webkit-tap-highlight-color: rgba(130, 93, 29, .19);
+}
+:where(a:any-link) { color: var(--gold2); }
+:where(button, input, select, textarea, summary, a[href], [tabindex], [contenteditable]):focus {
+  outline: 2px solid var(--gold2);
+  outline-offset: 2px;
+}
+::selection {
+  background: var(--gold);
+  color: var(--bg);
+}

@@ -43,9 +43,21 @@ with sync_playwright() as pw:
         guest=p.get_by_role('dialog',name='Comprar sin cuenta')
         expect(guest.get_by_role('heading',name='Datos de entrega')).to_be_visible()
         expect(guest.get_by_label('Ciudad')).to_be_visible()
+        close=guest.get_by_role('button',name='Cerrar compra sin cuenta')
+        assert close.evaluate("""b=>{
+          b.focus();
+          const css=getComputedStyle(b);
+          return css.outlineWidth==='2px'&&css.outlineColor==='rgb(241, 213, 140)';
+        }""")
+
         guest.get_by_role('button',name='Volver al carrito').click()
         expect(cart.get_by_text('Perfume de prueba')).to_be_visible()
         cart.get_by_role('button',name='Seguir explorando').click()
+        p.locator('#themeBtn').click()
+        p.locator('#apPublicQuery').focus()
+        assert p.locator('#apPublicQuery').evaluate("e=>getComputedStyle(e).outlineColor")== 'rgb(111, 80, 26)'
+        assert p.locator('body').evaluate("e=>getComputedStyle(e).accentColor")== 'rgb(130, 93, 29)'
+        p.locator('#themeBtn').click()
         nav.get_by_role('button',name='Iniciar sesión').click()
         expect(p.locator('#email')).to_be_visible()
         p.get_by_role('button',name='Volver al catálogo').click()
