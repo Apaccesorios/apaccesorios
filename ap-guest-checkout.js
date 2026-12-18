@@ -6,7 +6,9 @@
   const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
   const cop=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',minimumFractionDigits:0,maximumFractionDigits:2});
   const date=new Intl.DateTimeFormat('es-CO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Bogota'});
-  const localCities=new Set(['cartago','cartago valle','cartago valle del cauca','cartago colombia','cartago valle del cauca colombia']);
+  const localCities=new Set(['cartago','cartago valle','cartago valle del cauca','cartago colombia','cartago valle del cauca colombia','cartago valle colombia']);
+  const localCityText='Cartago, Valle del Cauca';
+  const cityKey=value=>value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z]+/g,' ').trim();
   const dialog=document.createElement('dialog');
   dialog.id='apGuestCheckout';
   dialog.setAttribute('aria-labelledby','apGuestCheckoutTitle');
@@ -25,7 +27,10 @@
       <div class="ap-gc-fields">
         <label>Nombre de quien recibe<input name="name" autocomplete="shipping name" minlength="2" maxlength="100" required></label>
         <label>Teléfono de contacto<input name="phone" type="tel" inputmode="tel" autocomplete="shipping tel" maxlength="30" required></label>
-        <label>Ciudad<input name="city" autocomplete="shipping address-level2" minlength="2" maxlength="100" required></label>
+        <div class="ap-gc-city">
+          <label>Ciudad<input name="city" autocomplete="shipping address-level2" minlength="2" maxlength="100" placeholder="Ej.: Cartago, Valle del Cauca" required></label>
+          <button type="button" class="secondary-btn" data-gc-local>Usar Cartago, Valle del Cauca</button>
+        </div>
         <label>Barrio<input name="barrio" autocomplete="shipping address-level3" minlength="2" maxlength="100" required></label>
         <label>Dirección<input name="address" autocomplete="shipping street-address" minlength="3" maxlength="300" required></label>
         <label>Punto de referencia (opcional)<input name="reference" maxlength="300"></label>
@@ -42,14 +47,16 @@
       <label data-gc-referral class="ap-gc-check" hidden><input name="use_referral" type="checkbox">
         Usar el enlace de invitación para esta compra. Esto no cambia lo que pagas.
       </label>
+      <p data-gc-payment-city></p>
       <p class="muted" data-gc-shipping></p>
-      <label class="ap-gc-mode" data-gc-cod><input type="radio" name="mode" value="contra_entrega" required>Pago contra entrega</label>
+      <label class="ap-gc-mode" data-gc-cod><input type="radio" name="mode" value="contra_entrega" aria-label="Pago contra entrega" required><span>Pago contra entrega<small class="muted" data-gc-cod-hint hidden>Disponible solo en Cartago, Valle del Cauca.</small></span></label>
       <label class="ap-gc-mode" data-gc-wire><input type="radio" name="mode" value="transferencia" required>Transferencia o consignación</label>
-      <p class="muted">No transfieras todavía. Si corresponde, te mostraremos el monto y los datos de pago después de reservar tu pedido.</p>
+      <p class="muted" data-gc-wire-note hidden>No transfieras todavía. Te mostraremos el monto y los datos de pago después de reservar tu pedido.</p>
       <div data-gc-challenge></div>
       <div class="ap-gc-actions">
         <button class="primary-btn" type="submit" data-gc-submit>Confirmar pedido</button>
         <button class="secondary-btn" type="button" data-gc-edit>Editar entrega</button>
+        <button class="secondary-btn" type="button" data-gc-orders data-gc-payment-orders hidden>Ver mis pedidos</button>
       </div>
     </form>
     <section data-gc-transfer hidden>
@@ -201,22 +208,44 @@
     e.preventDefault();
     if(busy||stage!=='delivery'||!q('delivery').reportValidity())return;
     const data=new FormData(q('delivery'));
-    const name=clean(data.get('name')),phone=clean(data.get('phone')),city=clean(data.get('city'));
+    const name=clean(data.get('name')).normalize('NFC'),phone=clean(data.get('phone')),typedCity=clean(data.get('city'));
+    const local=localCities.has(cityKey(typedCity));
+    const city=local?localCityText:typedCity;
     const address=clean(data.get('address')),barrio=clean(data.get('barrio'));
-    if(!name||!city||!address||!barrio||!/^\+?[0-9 ()+.-]+$/.test(phone)||phone.replace(/\D/g,'').length<7||phone.replace(/\D/g,'').length>15){
-      say('Revisa el nombre, teléfono y dirección de entrega.');return;
+    if(Array.from(name).length<2||Array.from(name).length>100||!/[\p{L}]/u.test(name)||!/^[\p{L} '’.-]+$/u.test(name)){
+      say('Escribe el nombre de quien recibe, sin números ni símbolos especiales.');
+      q('delivery').querySelector('input[name=name]')?.focus();
+      return;
     }
-    draft={name,delivery:{city,address,barrio,phone,reference:clean(data.get('reference'))||null,instructions:clean(data.get('instructions'))||null}};
-    const local=localCities.has(city.toLowerCase().replace(/[^a-z]+/g,' ').trim());
+    if(!city||!address||!barrio||!/[\p{L}]/u.test(city)||/[<>\x00-\x1F\x7F]/.test(city+address+barrio)){
+      say('Revisa la ciudad, el barrio y la dirección de entrega.');return;
+    }
+    const reference=clean(data.get('reference')),instructions=clean(data.get('instructions'));
+    if(/[<>\x00-\x1F\x7F]/.test(reference+instructions)){
+      say('Quita los símbolos especiales de la referencia o las instrucciones.');return;
+    }
+    const digits=phone.replace(/\D/g,'');
+    if(!/^\+?[0-9 ().-]+$/.test(phone)||digits.length<7||digits.length>15){
+      say('Escribe un teléfono de entrega válido. Puedes incluir +57.');return;
+    }
+    const normalizedPhone=(phone.startsWith('+')?'+':'')+digits;
+    draft={name,delivery:{city,address,barrio,phone:normalizedPhone,reference:reference||null,instructions:instructions||null}};
     const cod=q('cod').querySelector('input');
-    q('payment').reset();q('cod').hidden=!local;cod.disabled=!local;
+    q('payment').reset();
+    q('cod').hidden=false;
+    cod.disabled=!local;
+    q('cod').classList.toggle('ap-gc-mode-disabled',!local);
+    q('cod-hint').hidden=local;
+    q('payment-city').textContent='Ciudad de entrega: '+city;
+    q('wire-note').hidden=true;
+    q('payment-orders').hidden=true;
     q('referral').hidden=!guestInvite();
     q('wire').hidden=!transferEnabled();q('wire').querySelector('input').disabled=!transferEnabled();
     if(!local&&!transferEnabled()){
       say('La compra sin cuenta fuera de Cartago no está habilitada todavía. No realices pagos.');return;
     }
-    q('shipping').textContent=local?'Contra entrega disponible en Cartago. Si eliges transferencia, espera las instrucciones.':
-      'Fuera de Cartago, paga los productos por transferencia. El flete se paga aparte a la transportadora al recibir.';
+    q('shipping').textContent=local?'Elige cómo quieres pagar tu pedido en Cartago.':
+      'Para este destino, los productos se pagan por transferencia. El flete se paga aparte a la transportadora al recibir.';
     say(''); showPart('summary','payment');
     q('payment').querySelector('input:not([disabled])')?.focus();
   }
@@ -224,6 +253,17 @@
     const code=String(error?.code||''),value=String(error?.message||'').toLowerCase();
     if(value==='captcha')return 'Completa la verificación para continuar. No debes pagar todavía.';
     if(value==='session')return 'No se pudo verificar la sesión de compra. No realices pagos; vuelve a intentar.';
+    if(value.includes('pendiente de transferir')||value.includes('varios pedidos en revisión'))return 'Ya tienes una transferencia pendiente. Abre Mis pedidos para continuar o cancelar la reserva. No hagas un pago nuevo.';
+    if(value.includes('la solicitud cambió'))return 'Los datos de este intento cambiaron. Revisa Mis pedidos para evitar duplicarlo.';
+    if(value.includes('nombre')||value.includes('persona que recibe'))return 'Revisa el nombre de quien recibe con «Editar entrega». Escribe solo letras y los signos del nombre.';
+    if(value.includes('teléfono')||value.includes('telefono'))return 'Revisa el teléfono de entrega con «Editar entrega». No transfieras todavía.';
+    if(value.includes('dirección')||value.includes('barrio'))return 'Revisa la dirección y el barrio con «Editar entrega». No transfieras todavía.';
+    if(value.includes('referencias')||value.includes('instrucciones'))return 'Revisa la referencia y las instrucciones de entrega. No transfieras todavía.';
+    if(value.includes('medio de pago no está disponible'))return 'El medio de transferencia no está disponible. No transfieras.';
+    if(value.includes('domicilio contra entrega en curso'))return 'Ya tienes un pedido contra entrega en curso. Revisa Mis pedidos antes de empezar otro.';
+    if(value.includes('varios pedidos recientes'))return 'Ya hay varios pedidos recientes en esta pestaña. Revisa Mis pedidos antes de volver a intentar.';
+    if(value.includes('datos del pedido cambiaron'))return 'Los datos de este intento cambiaron. Revisa Mis pedidos para evitar duplicarlo.';
+    if(value.includes('medio activo'))return 'La transferencia no está disponible en este momento. No hagas un pago.';
     if(code==='23505'||value.includes('total')||value.includes('precio'))return 'El precio cambió. Revisa los productos y su total en el catálogo. No transfieras.';
     if(value.includes('existencia')||value.includes('disponible')||value.includes('inventario'))return 'Uno de los productos ya no está disponible. Revisa el catálogo antes de volver a intentar.';
     if(value.includes('cartago')||value.includes('destino')||value.includes('ciudad'))return 'Revisa la ciudad y la forma de pago. Para envíos nacionales solo se permite transferencia.';
@@ -404,7 +444,7 @@
       draft=null;q('delivery').reset();
       watchOrders=true;scheduleShipmentPoll();
       say('');displayOrder(confirmed);
-    }catch(e){if(live(token))say(issueMessage(e));}
+    }catch(e){if(live(token)){say(issueMessage(e));q('payment-orders').hidden=false;}}
     finally{if(live(token))setBusy(false);}
   }
   async function sendProof(){
@@ -559,6 +599,14 @@
     }catch{if(live(token))say('No se pudieron consultar tus pedidos sin cuenta.');}
     finally{if(live(token))setBusy(false);}
   }
+  q('local').addEventListener('click',()=>{
+    const city=q('delivery').querySelector('input[name=city]');
+    city.value=localCityText;
+    city.focus({preventScroll:true});
+  });
+  q('payment').addEventListener('change',event=>{
+    if(event.target.name==='mode')q('wire-note').hidden=event.target.value!=='transferencia';
+  });
   q('delivery').addEventListener('submit',advance);
   q('payment').addEventListener('submit',submitOrder);
   q('send-proof').addEventListener('click',()=>void sendProof());

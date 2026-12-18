@@ -103,3 +103,9 @@
 }
 #apGuestReview input[type=checkbox] { width:18px;height:18px;flex:none;accent-color:var(--gold); }
 #apGuestReview li { padding-block:.35rem; }
+
+#apGuestCheckout .ap-gc-city { display:grid;align-content:start;gap:5px;min-width:0; }
+#apGuestCheckout .ap-gc-city button { margin:0;justify-self:start;font-size:.8rem;padding-inline:.65rem; }
+#apGuestCheckout .ap-gc-mode small { display:block;font-size:.8rem;line-height:1.3;margin-top:4px; }
+#apGuestCheckout .ap-gc-mode-disabled { color:var(--muted); }
+#apGuestCheckout [data-gc-payment-city] { font-weight:700;color:var(--gold2); }

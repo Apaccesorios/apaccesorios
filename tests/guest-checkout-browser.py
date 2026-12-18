@@ -54,6 +54,7 @@ window.supabase={createClient:(url,key,options)=>{
     rpc:async(name,args)=>{
       if(name.startsWith('ap_guest_'))GC.calls.push([name,args]);
       if(name==='ap_guest_order_create'||name==='ap_guest_order_create_referred'){
+        if(GC.blockTransfer)return {error:{code:'22023',message:'Ya tienes un pedido pendiente de transferir. Ábrelo en Pedidos para continuarlo o cancelarlo.'}};
         if(GC.decline)return {error:{code:'22023',message:'El total cambió'}};
         mode=args.p_payment_mode;state=mode==='transferencia'?'awaiting_payment':'pending';counter++;
         return {data:result()};
@@ -116,13 +117,27 @@ with sync_playwright() as pw:
 
         assert page.evaluate('GC.enable===1 && GC.calls.length===0')
         expect(d.get_by_text('TEST-4242')).to_have_count(0)
-        fill(d,'Cartago' if width==320 else 'Pereira')
+        if width==320:
+            d.get_by_role('button',name='Usar Cartago, Valle del Cauca').click()
+            expect(d.get_by_label('Ciudad',exact=True)).to_have_value('Cartago, Valle del Cauca')
+        if width==390:
+            d.get_by_label('Nombre de quien recibe').fill('Prueba 123')
+            d.get_by_label('Teléfono de contacto').fill('+57 310 111 1111')
+            d.get_by_label('Ciudad',exact=True).fill('Pereira')
+            d.get_by_label('Barrio').fill('Centro')
+            d.get_by_label('Dirección').fill('Carrera 1 23')
+            d.get_by_label('Autorizo el uso',exact=False).check()
+            d.get_by_role('button',name='Continuar al pago').click()
+            expect(d.get_by_text('Escribe el nombre de quien recibe, sin números ni símbolos especiales.')).to_be_visible()
+            assert page.evaluate('GC.calls.length===0')
+        fill(d,'Cartago Valle Colombia' if width==320 else 'Pereira')
         expect(d.get_by_text('TEST-4242')).to_have_count(0)
         if width==320:
             d.get_by_label('Pago contra entrega',exact=True).check()
             d.get_by_role('button',name='Confirmar pedido').click()
             expect(d.get_by_role('heading',name='Pedido registrado')).to_be_visible()
             assert page.evaluate('GC.clear===1')
+            assert page.evaluate("GC.calls.find(x=>x[0]==='ap_guest_order_create')[1].p_delivery.city")== 'Cartago, Valle del Cauca'
             d.get_by_role('button',name='Cerrar compra sin cuenta').click()
             page.evaluate("GC.setState('shipped'); document.dispatchEvent(new Event('visibilitychange'))")
             banner=page.locator('#apGuestShipmentNotice')
@@ -182,9 +197,16 @@ with sync_playwright() as pw:
             expect(history.get_by_text('Este pedido fue cancelado.')).to_be_visible()
             expect(progress).to_have_count(0)
         else:
-            expect(d.get_by_label('Pago contra entrega',exact=True)).to_be_hidden()
+            expect(d.locator('[data-gc-cod] input')).to_be_disabled()
+            expect(d.locator('[data-gc-cod-hint]')).to_be_visible()
+            expect(d.locator('[data-gc-payment-city]')).to_contain_text('Pereira')
             d.get_by_label('Transferencia o consignación').check()
-            page.evaluate('GC.decline=true')
+            page.evaluate('GC.blockTransfer=true')
+            d.get_by_role('button',name='Confirmar pedido').click()
+            expect(d.get_by_text('Ya tienes una transferencia pendiente.',exact=False)).to_be_visible()
+            expect(d.locator('[data-gc-payment-orders]')).to_be_visible()
+            expect(d.get_by_text('TEST-4242')).to_have_count(0)
+            page.evaluate('GC.blockTransfer=false;GC.decline=true')
             d.get_by_role('button',name='Confirmar pedido').click()
             expect(d.get_by_text('El precio cambió.',exact=False)).to_be_visible()
             expect(d.get_by_text('TEST-4242')).to_have_count(0)
@@ -196,7 +218,7 @@ with sync_playwright() as pw:
             expect(d.get_by_text('Comprobante en revisión',exact=False)).to_be_visible()
             expect(d.get_by_text('TEST-4242')).to_have_count(0)
             events=page.evaluate("GC.calls.filter(c=>c[0]==='ap_guest_order_create')")
-            assert len(events)==2 and events[0][1]['p_request_id']==events[1][1]['p_request_id']
+            assert len(events)==3 and len({e[1]['p_request_id'] for e in events})==1
         events=page.evaluate('GC.calls')
         names=[x[0] for x in events]
         assert names.count('captcha')==names.count('edge')==names.count('auth')==1
