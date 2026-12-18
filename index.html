@@ -86,17 +86,19 @@
   <script defer src="ap-transfer.js?v=2-foto"></script>
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=46-directorio-inventario" onerror="apBoot.error()"></script>
+  <script defer src="app.js?v=47-volver" onerror="apBoot.error()"></script>
   <script defer src="ap-product-share.js?v=2-compra-ficha"></script>
-  <script defer src="ap-public-catalog.js?v=15-reintentar"></script>
+  <script defer src="ap-public-catalog.js?v=16-volver"></script>
   <script defer src="ap-guest-review.js?v=2-fotos"></script>
   <script defer src="ap-guest-support.js?v=2-tema"></script>
   <link rel="stylesheet" href="ap-guest-support.css?v=1">
-  <script defer src="ap-guest-checkout.js?v=18-avisos"></script>
+  <script defer src="ap-guest-checkout.js?v=19-volver"></script>
   <script defer src="ap-share.js?v=1"></script>
   <script defer src="ap-posventa.js?v=1"></script>
   <script defer src="ap-customer-inbox.js?v=1"></script>
   <script defer src="ap-customer-directory.js?v=1"></script>
+  <script defer src="ap-back.js?v=1"></script>
+  <link rel="stylesheet" href="ap-back.css?v=1">
   <link rel="stylesheet" href="ap-customer-directory.css?v=1">
   <script defer src="ap-guest-inbox.js?v=1"></script>
   <link rel="stylesheet" href="ap-posventa.css?v=1">
@@ -220,6 +222,9 @@
     </div>
 
     <div class="ap-header-actions">
+      <button type="button" class="secondary-btn ap-app-back ap-back-control" id="apAppBack" aria-label="Volver" title="Volver" hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 5-7 7 7 7M4 12h16"/></svg><span>Volver</span>
+    </button>
       <button type="button" class="icon-btn ap-notice-bell" id="apNoticeBell" aria-label="Notificaciones" aria-haspopup="dialog" hidden>
         <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
         <span id="apNoticeCount" aria-hidden="true" hidden></span>
@@ -237,6 +242,8 @@
   </header>
 
   <main>
+
+
 
     <!-- ========================================= -->
     <!-- INICIO DE SESIÓN -->
@@ -2476,7 +2483,7 @@
     <button type="button" class="secondary-btn" data-aps-next hidden>Siguiente</button>
   </div>
 </dialog>
-<script defer src="ap-suggestions.js?v=4-acuse"></script>
+<script defer src="ap-suggestions.js?v=5-foco"></script>
 <dialog id="apReferralsDialog" class="ap-referrals-dialog" aria-labelledby="apReferralsTitle">
   <header class="ap-referrals-head">
     <h2 id="apReferralsTitle">Referidos</h2>

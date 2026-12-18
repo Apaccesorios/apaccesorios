@@ -27,13 +27,17 @@
     kind.addEventListener('change',syncKind);
     form.addEventListener('reset',()=>queueMicrotask(syncKind));
   }
-  function clientOpen(){
+  let keyboardReturn=false;
+  function clientOpen(event){
     syncKind();
     if(customer.hidden||clientBox.open)return;
+    keyboardReturn=event?.detail===0;
     clientStatus.textContent='';
     clientBox.showModal();
   }
   customerOpener?.addEventListener('click',clientOpen);
+  clientBox.addEventListener('pointerdown',()=>{keyboardReturn=false;});
+  clientBox.addEventListener('keydown',e=>{if(['Tab','Escape','Enter',' '].includes(e.key))keyboardReturn=true;});
   const help=clientBox.querySelector('[data-aps-help]');
   help?.addEventListener('click',()=>{
     if(sending||!visible(customer,clientBox))return;
@@ -50,7 +54,12 @@
 
   clientBox.querySelector('[data-aps-close]').addEventListener('click',()=>{if(!sending)clientBox.close();});
   clientBox.addEventListener('cancel',event=>{if(sending)event.preventDefault();});
-  clientBox.addEventListener('close',()=>{++customerEpoch; if(!customer.hidden)customerOpener?.focus();});
+  clientBox.addEventListener('close',()=>{
+    ++customerEpoch;
+    if(customer.hidden||!customerOpener?.isConnected)return;
+    if(keyboardReturn)customerOpener.focus({preventScroll:true});
+    else if(document.activeElement===customerOpener)customerOpener.blur();
+  });
   form.addEventListener('input',()=>{if(!sending)request=null;});
   form.addEventListener('submit',async event=>{
     event.preventDefault();

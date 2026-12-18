@@ -187,7 +187,7 @@
     }catch{}
   }
   function row(p,index,previewOnly=false){
-    const card=node('article','','ap-public-product');
+    const card=node('article','','ap-public-product');card.dataset.apBackProduct=p.id;
     const photo=btn(p.image_url?'':'Sin foto',()=>void photos(p),'ap-public-photo');
     photo.setAttribute('aria-label','Ver fotos de '+p.name);photo.disabled=!p.image_url;
     if(p.image_url){const img=node('img');picture(img,p.image_url,index);photo.append(img);}
@@ -293,7 +293,7 @@
   }
   el('apPublicCatalogTab')?.addEventListener('click',goToCatalogTop);
   opener.addEventListener('click',()=>{
-    authPanel.hidden=true;catalog.hidden=false;syncHome();goToCatalogTop();
+    window.apBack?.before();authPanel.hidden=true;catalog.hidden=false;syncHome();goToCatalogTop();
   });
   for(const dialog of [cart,gallery])dialog.querySelector('[data-ap-public-close]').addEventListener('click',()=>dialog.close());
   refreshBtn.addEventListener('click',()=>window.location.reload());
@@ -339,7 +339,7 @@
     el('showRegisterBtn')?.click();window.scrollTo(0,0);
   });
   el('apPublicLogin').addEventListener('click',()=>{
-    catalog.hidden=true;authPanel.hidden=false;syncHome();window.scrollTo(0,0);
+    window.apBack?.before();catalog.hidden=true;authPanel.hidden=false;syncHome();window.scrollTo(0,0);
     el('email')?.focus({preventScroll:true});
   });
   window.apPublicCatalog={getCart,clearCart,showCart,showing,addSharedProduct,showPhotos:photos,enableCheckout(){enabled=true;renderCart();}};

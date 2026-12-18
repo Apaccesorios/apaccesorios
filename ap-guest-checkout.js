@@ -997,7 +997,14 @@
   if(home)guestScope.observe(home,{attributes:true,attributeFilter:['hidden']});
   document.addEventListener('ap:guest-checkout',event=>start(event.detail?.items||window.apPublicCatalog?.getCart(),event.detail?.opener));
   document.addEventListener('ap:guest-orders',()=>void openOrders());
-  window.apGuestCheckout={openOrders,inboxRpc,openNoticeOrder};
+  function goBack(){
+    if(!guestOnly()||!dialog.open||busy)return;
+    if(stage==='payment'){q('edit').click();return;}
+    if(stage==='delivery'||stage==='summary'){q('back').click();return;}
+    if(['done','transfer'].includes(stage)){void openOrders();return;}
+    dialog.close();
+  }
+  window.apGuestCheckout={openOrders,inboxRpc,openNoticeOrder,goBack};
   if(enabled())window.apPublicCatalog?.enableCheckout();
   scheduleShipmentPoll(1200);
 })();

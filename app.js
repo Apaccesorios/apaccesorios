@@ -652,6 +652,7 @@ function ocultarTodasLasPantallas() {
 }
 
 function showLogin(message = '', catalogueFirst = false) {
+  window.apBack?.before();
   if(cartOwner||catalogOwner)clearCustomerCartSession();
   ocultarTodasLasPantallas();
   const catalogue = document.getElementById('apPublicCatalog');
@@ -667,6 +668,7 @@ function showLogin(message = '', catalogueFirst = false) {
 }
 
 function showRegister() {
+  window.apBack?.before();
   ocultarTodasLasPantallas();
   if(registerSection)registerSection.hidden=false;
   if(registerMessage)registerMessage.textContent='';
@@ -681,12 +683,14 @@ function showRegister() {
 document.getElementById('apCreditContinue')?.addEventListener('click',()=>{
   const intro=document.getElementById('apCreditIntro');
   if(!intro||!registerForm||registerSection?.hidden)return;
+  window.apBack?.before();
   intro.hidden=true;
   registerForm.hidden=false;
   document.getElementById('registerName')?.focus();
 });
 
 function showResetPassword() {
+  window.apBack?.before();
   ocultarTodasLasPantallas();
   if (resetPasswordSection) resetPasswordSection.hidden = false;
   if (resetPasswordMessage) resetPasswordMessage.textContent = '';
@@ -697,6 +701,7 @@ function showResetPassword() {
 // ==================================================
 
 function mostrarVistaAdmin(nombre) {
+  window.apBack?.before();
   if (!adminViews[nombre]) return;
 
   Object.entries(adminViews).forEach(([key, section]) => {
@@ -718,7 +723,7 @@ function mostrarVistaAdmin(nombre) {
     void cargarProductos();
   }
   if (nombre === 'orders') cargarPedidos();
-  if (nombre === 'customers') cargarClientes();
+  const customersLoad=nombre==='customers'?cargarClientes():undefined;
   if (nombre === 'credits') cargarSolicitudesCreditoAdmin();
   if (nombre === 'stats') window.apAdminStats?.open();
   else window.apAdminStats?.reset();
@@ -732,6 +737,7 @@ function mostrarVistaAdmin(nombre) {
     if (adminInventoryState !== 'ready') void cargarProductos();
     document.getElementById('productName')?.focus({preventScroll:true});
   }
+  return customersLoad;
 }
 
 function showAdmin() {
@@ -1205,6 +1211,7 @@ function apIdentityPanel({manual=false}={}) {
 }
 
 function abrirFichaCliente(customerId) {
+  window.apBack?.before();
   const cliente = adminCustomers.find(item => item.id === customerId);
 
   if (!cliente) {
@@ -1218,6 +1225,7 @@ function abrirFichaCliente(customerId) {
 
   lista.hidden = true;
   detalle.hidden = false;
+  detalle.dataset.apBackCustomer=customerId;
 
   detalle.innerHTML = `
     <div class="customer-detail-header">
@@ -1373,6 +1381,7 @@ function abrirFichaCliente(customerId) {
   detalle.querySelectorAll('[data-customer-tab]')
     .forEach(boton => {
       boton.addEventListener('click', () => {
+        window.apBack?.before();
         const apartado = boton.dataset.customerTab;
 
         detalle.querySelectorAll('[data-customer-tab]')
@@ -1664,6 +1673,7 @@ function showCustomer(profile,userId) {
 
 
 function mostrarVistaCliente(nombre, opciones = {}) {
+  window.apBack?.before();
   const entrandoAPeople = nombre === 'apeople' && customerAPeopleView?.hidden;
   customerSection?.classList.toggle('apeople-feed-focus',nombre === 'apeople');
 
@@ -2410,6 +2420,7 @@ function crearFotoSimpleProducto(product,admin=false) {
 function crearTarjeta(product) {
   const card = document.createElement('article');
   card.className = 'product-card';
+  card.dataset.apBackProduct=product.id;
 
   const gallery=window.apProductGallery ? window.apProductGallery.carousel(product,{admin:true}) : crearFotoSimpleProducto(product,true);
   if(gallery)card.append(gallery);
@@ -2758,6 +2769,7 @@ document
 // ==================================================
 
 function editarProducto(product) {
+  window.apBack?.before();
   const productIdInput = document.getElementById('productId');
   const formTitle = document.getElementById('formTitle');
 
@@ -6860,6 +6872,7 @@ function crearTarjetaCliente(product, priority = false) {
   const card = document.createElement('article');
 
   card.className = 'customer-product';
+  card.dataset.apBackProduct=product.id;
 
   // FOTOGRAFÍA DEL PRODUCTO
 
@@ -7175,6 +7188,7 @@ function ubicarFeedAPeople(enAdmin) {
 }
 
 function mostrarVistaAPeople(nombre) {
+  window.apBack?.before();
 
   ubicarFeedAPeople(false);
 
@@ -7252,6 +7266,7 @@ document.querySelectorAll(
 // ==================================================
 
 function mostrarVistaAPeopleAdmin(nombre) {
+  window.apBack?.before();
 
   const vistas = {
     feed: document.getElementById('adminAPeopleFeedView'),
@@ -7393,7 +7408,7 @@ async function cargarComunidadAPeople(reiniciar = true) {
     verTodas.textContent = 'Ver toda la comunidad';
 
     verTodas.addEventListener('click', () => {
-
+      window.apBack?.before();
       apeopleProductoFiltro = null;
 
       cargarComunidadAPeople(true);

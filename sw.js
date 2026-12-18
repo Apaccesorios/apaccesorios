@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-directorio-inventario-v40';
+const CACHE = 'ap-accesorios-volver-v41';
 
 const FILES = [
   './',
@@ -7,18 +7,18 @@ const FILES = [
   './styles.css?v=31-filtros-admin',
   './ap-purchase-proof.js?v=1',
   './ap-transfer.js?v=2-foto',
-  './app.js?v=46-directorio-inventario',
+  './app.js?v=47-volver',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',
   './ap-review-photos.js?v=1',
   './ap-guest-support.js?v=2-tema',
   './ap-guest-support.css?v=1',
-  './ap-guest-checkout.js?v=18-avisos',
+  './ap-guest-checkout.js?v=19-volver',
   './ap-guest-checkout.css?v=9-ayuda',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=15-filtros',
-  './ap-public-catalog.js?v=15-reintentar',
+  './ap-public-catalog.js?v=16-volver',
   './ap-product-share.js?v=2-compra-ficha',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=5-cuotas-vigentes',
@@ -32,7 +32,7 @@ const FILES = [
   './ap-profile.js?v=2-reintentar',
   './ap-profile.css?v=1',
   './ap-notices.js?v=5-posventa',
-  './ap-suggestions.js?v=4-acuse',
+  './ap-suggestions.js?v=5-foco',
   './ap-suggestions.css?v=2-tema',
   './ap-notices.css?v=3-invitado',
   './ap-referrals.js?v=7-usados',
@@ -46,6 +46,8 @@ const FILES = [
   './ap-posventa.js?v=1',
   './ap-customer-inbox.js?v=1',
   './ap-customer-directory.js?v=1',
+  './ap-back.js?v=1',
+  './ap-back.css?v=1',
   './ap-customer-directory.css?v=1',
   './ap-guest-inbox.js?v=1',
   './ap-posventa.css?v=1',

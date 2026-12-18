@@ -1,0 +1,20 @@
+#apAppBack{align-items:center;justify-content:center;gap:.4rem;min-width:44px;min-height:44px;padding:.45rem .65rem;white-space:nowrap;color:var(--gold2)}
+:root:has(#apAppBack:not([hidden])) .topbar{position:sticky;top:0;z-index:30;gap:.5rem}
+@media (display-mode:standalone){@supports (-webkit-touch-callout:none){:root:has(#apAppBack:not([hidden])) .app>.topbar{position:fixed;top:0;}}}
+@media(max-width:470px){
+  #apAppBack{padding:0}
+  #apAppBack span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .topbar:has(#apAppBack:not([hidden])) .brand{gap:.4rem;min-width:0}
+  .topbar:has(#apAppBack:not([hidden])) .brand>div:last-child{min-width:0}
+  .topbar:has(#apAppBack:not([hidden])) .brand strong{font-size:clamp(10px,3.15vw,14px);letter-spacing:.065em}
+  .topbar:has(#apAppBack:not([hidden])) .logo{flex:0 0 auto;width:36px;font-size:25px}
+}
+
+.ap-back-control svg{flex:none;vertical-align:middle}
+.ap-back-control:not([hidden]){display:inline-flex;align-items:center;gap:.4rem;min-height:44px}
+.ap-local-back-row{padding:.4rem 0 .5rem;flex:0 0 auto}
+.ap-local-back-row .ap-back-control{font-size:.88rem;padding:.35rem .65rem}
+:is(.ap-notice-sheet,.ap-gc-body) .ap-local-back-row{padding-inline:.75rem}
+.ap-gah-head+.ap-local-back-row,#apGuestCheckout>header+.ap-local-back-row,.ap-notice-sheet>header+.ap-local-back-row{padding-inline:1rem}
+#apPostTitle:focus{outline:none;box-shadow:none}
+[data-ap-back-product],[data-ap-customer-order]{scroll-margin-block-start:5rem}
