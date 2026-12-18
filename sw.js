@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-un-volver-credito-v6';
+const CACHE = 'ap-accesorios-espacio-registro-v7';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=23-foco-dorado',
+  './styles.css?v=24-espacio-registro',
   './ap-transfer.js?v=1',
   './app.js?v=33-catalogo-orden',
   './ap-captcha-config.js?v=3',

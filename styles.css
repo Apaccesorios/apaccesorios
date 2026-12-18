@@ -3080,3 +3080,6 @@ body.light {
   background: var(--gold);
   color: var(--bg);
 }
+
+/* Separate the catalog action from the card beneath it on guest registration. */
+#registerSection > .ap-back-catalog { margin-block-end: .9rem; }

@@ -73,6 +73,9 @@ with sync_playwright() as pw:
         expect(p.locator('#registerSection')).to_be_visible()
         back=p.locator('#registerSection').get_by_role('button',name='Volver al catálogo',exact=True)
         expect(back).to_have_count(1)
+        button_box=back.bounding_box()
+        form_box=p.locator("#registerForm").bounding_box()
+        assert 13 <= form_box["y"]-(button_box["y"]+button_box["height"]) <= 17
         back.click()
         title=p.get_by_role('heading',name='Nuestro catálogo')
         assert title.evaluate("e=>document.activeElement===e && getComputedStyle(e).outlineStyle==='none'")
