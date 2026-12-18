@@ -73,6 +73,7 @@
       <p class="muted">Para ver si está en preparación, en camino o entregado, abre Mis pedidos en esta misma pestaña. No cierres la pestaña si necesitas seguir el pedido.</p>
       <div class="ap-gc-actions">
         <button class="primary-btn" type="button" data-gc-receive hidden>Confirmar recepción</button>
+        <button class="primary-btn" type="button" data-gc-review hidden>Opinar en APeople</button>
         <button class="secondary-btn" type="button" data-gc-orders>Ver mis pedidos</button>
       </div>
     </section>
@@ -113,7 +114,7 @@
   };
   function setBusy(value){
     busy=value;
-    for(const selector of ['close','back','edit','submit','send-proof','proof','credit','cancel','receive'])q(selector).disabled=value;
+    for(const selector of ['close','back','edit','submit','send-proof','proof','credit','cancel','receive','review'])q(selector).disabled=value;
     for(const b of dialog.querySelectorAll('[data-gc-orders], [data-gc-order-action]'))b.disabled=value;
     q('delivery').querySelector('button[type=submit]').disabled=value;
   }
@@ -373,6 +374,7 @@
     q('progress').replaceChildren(orderProgress(value));
     const shipped=value.order_status==='shipped';
     q('receive').hidden=!shipped;
+    q('review').hidden=value.order_status!=='delivered'||!window.apGuestReview?.open;
     q('dispatch-note').hidden=!shipped;
     showPart('done');
   }
@@ -499,6 +501,10 @@
     }catch{if(live(token))say('No se pudo cargar este pedido.');}
     finally{if(live(token))setBusy(false);}
   }
+  function openReview(current,opener){
+    if(busy||!guestOnly()||current?.order_status!=='delivered'||!window.apGuestReview?.open)return;
+    window.apGuestReview.open({api:getApi(),saleId:current.sale_id,opener});
+  }
   function historyCard(r,token){
     const card=el('article');
     card.className='customer-order-card ap-gc-order-card';
@@ -522,6 +528,9 @@
       note.className='ap-gc-dispatch-note';
       card.append(note);
       button('Confirmar recepción',()=>void updateOrder('ap_guest_confirm_receipt',r),'primary-btn');
+    }
+    if(r.order_status==='delivered'&&window.apGuestReview?.open){
+      button('Opinar en APeople',event=>openReview(r,event.currentTarget),'primary-btn');
     }
     button('Ver pedido #'+r.sale_id.slice(0,8),()=>void readOrder(r,token),'secondary-btn');
     card.append(actions);
@@ -555,6 +564,7 @@
   q('send-proof').addEventListener('click',()=>void sendProof());
   q('cancel').addEventListener('click',()=>void updateOrder('ap_guest_cancel_transfer'));
   q('receive').addEventListener('click',()=>void updateOrder('ap_guest_confirm_receipt'));
+  q('review').addEventListener('click',event=>openReview(order,event.currentTarget));
   q('proof').addEventListener('change',()=>{proof=null;});
   q('close').addEventListener('click',()=>{if(!busy)dialog.close();});
   q('back').addEventListener('click',()=>{if(!busy){dialog.close();window.apPublicCatalog?.showCart();}});

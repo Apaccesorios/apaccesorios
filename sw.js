@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-pedidos-invitado-v16';
+const CACHE = 'ap-accesorios-opiniones-invitado-v17';
 
 const FILES = [
   './',
@@ -9,8 +9,9 @@ const FILES = [
   './app.js?v=36-carrito',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
-  './ap-guest-checkout.js?v=5-seguimiento',
-  './ap-guest-checkout.css?v=3-seguimiento',
+  './ap-guest-review.js?v=1',
+  './ap-guest-checkout.js?v=6-opinar',
+  './ap-guest-checkout.css?v=4-opinar',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=14-confirmar',
   './ap-public-catalog.js?v=11-carrito',

@@ -62,6 +62,9 @@ window.supabase={createClient:(url,key,options)=>{
       if(name==='ap_guest_orders')return {data:[result()]};
       if(name==='ap_guest_get_order')return {data:result()};
       if(name==='ap_guest_confirm_receipt'){if(GC.rejectReceipt)return {data:false};state='delivered';return {data:true};}
+      if(name==='ap_guest_review_items')return {data:state==='delivered'?[{sale_item_id:id(700),product_name:'Producto de prueba',published:!!GC.published}]:[]};
+      if(name==='ap_guest_publish_review'){if(state!=='delivered'||args.p_public_consent!==true)return {error:{code:'42501'}};GC.published=true;return {data:id(701)};}
+
       return {data:[]};
     }
   };
@@ -120,7 +123,12 @@ with sync_playwright() as pw:
             d.get_by_role('button',name='Confirmar pedido').click()
             expect(d.get_by_role('heading',name='Pedido registrado')).to_be_visible()
             assert page.evaluate('GC.clear===1')
-            d.get_by_role('button',name='Ver mis pedidos').click()
+            d.get_by_role('button',name='Cerrar compra sin cuenta').click()
+            page.evaluate("GC.setState('shipped'); document.dispatchEvent(new Event('visibilitychange'))")
+            banner=page.locator('#apGuestShipmentNotice')
+            expect(banner.get_by_role('status')).to_contain_text('Tu pedido va en camino')
+            page.evaluate("GC.setState('pending')")
+            banner.get_by_role('button',name='Ver mis pedidos').click()
             history=d.locator('[data-gc-history]')
             progress=history.get_by_role('list',name='Progreso del pedido')
             expect(progress.locator('[aria-current=step]')).to_contain_text('Pendiente')
@@ -151,6 +159,23 @@ with sync_playwright() as pw:
             expect(d.locator('[data-gc-receipt]')).to_contain_text('Entregado')
             expect(d.locator('[data-gc-progress] [aria-current=step]')).to_contain_text('Entregado')
             expect(d.get_by_role('button',name='Confirmar recepción')).to_be_hidden()
+            assert page.evaluate("GC.calls.every(c=>c[0]!=='ap_guest_publish_review')")
+            d.get_by_role('button',name='Opinar en APeople').click()
+            review=page.get_by_role('dialog',name='Tu opinión en APeople')
+            review.get_by_role('button',name='Opinar',exact=True).click()
+            for caption,option in [('Calificación','5'),('Rapidez de entrega','Normal'),('Estado del producto','Bueno'),('¿Cumplió tus expectativas?','true')]:
+                review.get_by_label(caption,exact=True).select_option(option)
+            review.get_by_label('Opinión (opcional)').fill('Sí, me llegó muy bien.')
+            review.get_by_role('button',name='Ver antes de publicar').click()
+            expect(review.get_by_text('Compra de invitado',exact=True)).to_be_visible()
+            publish=review.get_by_role('button',name='Publicar opinión')
+            expect(publish).to_be_disabled()
+            assert page.evaluate("GC.calls.every(c=>c[0]!=='ap_guest_publish_review')")
+            review.get_by_role('checkbox').check()
+            publish.click()
+            expect(review.get_by_role('status')).to_have_text('Tu opinión se publicó en APeople.')
+            assert page.evaluate("GC.calls.filter(c=>c[0]==='ap_guest_publish_review').length")==1
+            review.get_by_role('button',name='Cerrar',exact=True).click()
             d.get_by_role('button',name='Ver mis pedidos').click()
             page.evaluate("GC.setState('cancelled')")
             history.get_by_role('button',name='Actualizar').click()

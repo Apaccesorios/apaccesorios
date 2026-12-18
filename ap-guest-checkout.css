@@ -88,3 +88,18 @@
 }
 .ap-gc-dispatch-banner p { margin:0;flex:1 1 14rem; }
 .ap-gc-dispatch-banner button { min-height:44px; }
+
+#apGuestReview { padding:14px; }
+#apGuestReview > header { gap:.55rem; flex-wrap:nowrap; align-items:start; }
+#apGuestReview > header h2 { min-width:0; overflow-wrap:anywhere; }
+#apGuestReview > section, #apGuestReview form { display:grid;gap:.7rem; }
+#apGuestReview > section > *, #apGuestReview form > * { margin:0;min-width:0;overflow-wrap:anywhere; }
+#apGuestReview label { display:grid;gap:.35rem; }
+#apGuestReview select, #apGuestReview textarea {
+  width:100%;min-height:44px;padding:.45rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:16px;
+}
+#apGuestReview label:has(input[type=checkbox]) {
+  display:flex;align-items:center;min-height:44px;gap:.5rem;
+}
+#apGuestReview input[type=checkbox] { width:18px;height:18px;flex:none;accent-color:var(--gold); }
+#apGuestReview li { padding-block:.35rem; }
