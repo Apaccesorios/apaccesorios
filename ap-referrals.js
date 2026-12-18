@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const get = id => document.getElementById(id);
+  const shareNew = get('apReferralsShareNew');
   const dialog = get('apReferralsDialog');
   const rows = get('apReferralsRows');
   const status = get('apReferralsStatus');
@@ -34,6 +35,7 @@
     below_minimum: 'No generó bono · Primera compra menor a $100.000'
   };
   const pageSize = 25;
+  let newInvite = null;
   let admin = false;
   let offset = 0;
   let epoch = 0;
@@ -128,6 +130,7 @@
           actions.append(action('Compartir enlace', () => share(item.id)),
             action('Eliminar invitación', async () => {
               await rpc('ap_referrals_delete_unused', { p_invite: item.id });
+              if(newInvite===item.id){newInvite=null;if(shareNew)shareNew.hidden=true;}
               if (epoch === token && dialog.open) await load();
             }));
           card.append(actions);
@@ -156,6 +159,7 @@
   get('apReferralsAdmin').addEventListener('click', () => open(true));
   get('apReferralsClose').addEventListener('click', () => dialog.close());
   get('apReferralsRefresh').addEventListener('click', load);
+  shareNew?.addEventListener('click',()=>{if(!admin&&dialog.open&&newInvite)void run(shareNew,()=>share(newInvite));});
   prev.addEventListener('click', () => { offset = Math.max(0, offset - pageSize); load(); });
   next.addEventListener('click', () => { offset += pageSize; load(); });
   for (const id of ['customerLogoutBtn','logoutBtn']) {
@@ -163,6 +167,7 @@
   }
   dialog.addEventListener('close', () => {
     epoch++;
+    newInvite=null;if(shareNew)shareNew.hidden=true;
     rows.replaceChildren();
     form.reset();
     count.textContent = '';
@@ -176,11 +181,16 @@
     if (admin || !label.value.trim()) return;
     run(get('apReferralsSubmit'), async () => {
       const token = epoch;
-      await rpc('ap_referrals_create', { p_label: label.value.trim() });
+      const created=await rpc('ap_referrals_create', { p_label: label.value.trim() });
       if (token !== epoch || !dialog.open) return;
       form.reset();
       offset = 0;
+      if(urlMatch.test(created??'')){
+        newInvite=created;
+        if(shareNew)shareNew.hidden=false;
+      }
       await load();
+      if(dialog.open && !admin && newInvite===created)status.textContent='Invitación creada. Comparte el enlace con la persona que invitaste.';
     });
   });
 })();

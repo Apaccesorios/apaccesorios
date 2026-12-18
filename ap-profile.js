@@ -7,6 +7,7 @@
   const contact = get('apProfileContact'), email = get('apProfileEmail');
   const contactForm=get('apProfileContactForm'), emailForm=get('apProfileEmailForm');
   const close = get('apProfileClose'), contactSave = get('apProfileSave'), emailSave = get('apProfileEmailSend');
+  const retry=get('apProfileRetry');
   const contactStatus = get('apProfileContactStatus'), emailStatus = get('apProfileEmailStatus');
   const fields = {phone: get('apProfilePhone'), address: get('apProfileAddress'), city: get('apProfileCity'), barrio: get('apProfileBarrio')};
   const currentEmail = get('apProfileCurrentEmail'), newEmail = get('apProfileNewEmail');
@@ -17,7 +18,7 @@
   function reset() {
     ++generation; uid=null; busy=false;
     contactForm.reset(); emailForm.reset(); say(currentEmail,''); say(contactStatus,''); say(emailStatus,'');
-    contact.disabled=true; email.disabled=true; close.disabled=false;
+    contact.disabled=true; email.disabled=true; close.disabled=false; if(retry)retry.hidden=true;
   }
   function locked(value) {
     busy=value; close.disabled=value; contactSave.disabled=value; emailSave.disabled=value || !currentEmail.textContent;
@@ -32,9 +33,9 @@
       ? 'Hay un cambio pendiente. Revisa los enlaces de confirmación de tus correos.'
       : user?.email ? '' : 'Esta cuenta no tiene un correo de ingreso disponible para cambiar.');
   }
-  launch.addEventListener('click', async () => {
-    if (dialog.open || section.hidden) return;
-    reset(); const g=generation; dialog.showModal();
+  async function loadProfile() {
+    if (section.hidden || !dialog.open || busy) return;
+    reset(); const g=generation;
     say(contactStatus,'Cargando tus datos…');
     try {
       const auth=await api.auth.getUser();
@@ -50,9 +51,18 @@
       for (const [key,input] of Object.entries(fields)) input.value=reply.data[key] || '';
       contact.disabled=false; contactSave.disabled=false; say(contactStatus,'');
     } catch {
-      if (valid(g)) say(contactStatus,'No se pudieron cargar tus datos. Cierra la ventana y vuelve a abrirla.');
+      if (valid(g)) {
+        say(contactStatus,'No se pudieron cargar tus datos. Revisa la conexión y vuelve a intentar.');
+        if(retry)retry.hidden=false;
+      }
     }
+  }
+  launch.addEventListener('click',()=>{
+    if(dialog.open||section.hidden)return;
+    dialog.showModal();
+    void loadProfile();
   });
+  retry?.addEventListener('click',()=>void loadProfile());
   close.addEventListener('click', () => { if (!busy) dialog.close(); });
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
   dialog.addEventListener('close', () => { if (!dialog.open) reset(); });

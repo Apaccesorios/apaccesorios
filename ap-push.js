@@ -181,7 +181,7 @@
       panel.hidden=false;
       if(ios&&!installed()){
         buttons('inactive',{blocked:true});
-        say('En iPhone, abre la app desde el ícono AP de tu pantalla de inicio para recibir avisos.');
+        say('En Safari, toca Compartir → Añadir a pantalla de inicio. Abre AP ACCESORIOS desde su ícono y activa los avisos allí.');
         return;
       }
       if(!capable()){
@@ -191,7 +191,7 @@
       }
       if(Notification.permission==='denied'){
         buttons('inactive',{blocked:true});closeWelcome();
-        say('El dispositivo bloqueó los avisos. Puedes cambiarlos desde sus ajustes.');
+        say('Los avisos están bloqueados. Revisa Ajustes → Notificaciones del dispositivo o el permiso de este sitio en tu navegador.');
         return;
       }
       try{
@@ -332,7 +332,7 @@
         if(!valid(token,signal))return;
         if(Notification.permission==='denied'){
           buttons('inactive',{blocked:true});
-          say('El dispositivo bloqueó los avisos. Puedes cambiarlos desde sus ajustes.');closeWelcome();
+          say('Los avisos están bloqueados. Revisa Ajustes → Notificaciones del dispositivo o el permiso de este sitio en tu navegador.');closeWelcome();
         }else{
           say(Notification.permission==='granted'
             ? 'El permiso sigue activo. Reintentaremos guardar el registro.'

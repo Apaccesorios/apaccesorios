@@ -34,6 +34,20 @@
     clientBox.showModal();
   }
   customerOpener?.addEventListener('click',clientOpen);
+  const help=clientBox.querySelector('[data-aps-help]');
+  help?.addEventListener('click',()=>{
+    if(sending||!visible(customer,clientBox))return;
+    const support=document.getElementById('apSupportFab');
+    if(!support||support.hidden){
+      clientStatus.textContent='Cierra el buzón y busca el botón de Ayuda AP en la pantalla principal.';
+      return;
+    }
+    clientBox.addEventListener('close',()=>{
+      if(!customer.hidden && !support.hidden){support.focus();support.click();}
+    },{once:true});
+    clientBox.close();
+  });
+
   clientBox.querySelector('[data-aps-close]').addEventListener('click',()=>{if(!sending)clientBox.close();});
   clientBox.addEventListener('cancel',event=>{if(sending)event.preventDefault();});
   clientBox.addEventListener('close',()=>{++customerEpoch; if(!customer.hidden)customerOpener?.focus();});

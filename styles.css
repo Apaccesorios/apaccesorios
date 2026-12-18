@@ -3034,3 +3034,11 @@ dialog.ap-viewer-full-overlay::backdrop { background: transparent; }
   border-radius: 18px;
   padding: 18px;
 }
+
+/* Señales de seguimiento visibles en ambos temas. */
+#customerOrdersView .customer-order-step { opacity:1; }
+#customerOrdersView .customer-order-step:not(.completed) { color:var(--muted); }
+#customerOrdersView .customer-order-step small { overflow-wrap:anywhere; }
+#customerOrdersView .ap-order-payment-status { color:var(--text); border-inline-start:3px solid var(--gold); padding-inline-start:.65rem; }
+#customerOrdersView .customer-view { scroll-margin-top:6rem; }
+#registerDataUse { margin:0 0 .9rem; line-height:1.45; }

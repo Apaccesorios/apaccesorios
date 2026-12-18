@@ -531,6 +531,9 @@ function showRegister() {
   ocultarTodasLasPantallas();
   if (registerSection) registerSection.hidden = false;
   if (registerMessage) registerMessage.textContent = '';
+  requestAnimationFrame(() => {
+    if (!registerSection?.hidden) document.getElementById('registerName')?.focus({preventScroll:true});
+  });
 }
 
 function showResetPassword() {
@@ -1532,10 +1535,10 @@ function mostrarVistaCliente(nombre, opciones = {}) {
   }
 
   document.querySelectorAll('[data-customer-view]').forEach(button => {
-    button.classList.toggle(
-      'active',
-      button.dataset.customerView === nombre
-    );
+    const active=button.dataset.customerView === nombre;
+    button.classList.toggle('active',active);
+    if(active) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
   });
 
   const carritoFlotante = document.getElementById(
@@ -3464,9 +3467,7 @@ async function cargarPedidosCliente() {
 
     if (customerOrdersMessage) {
       customerOrdersMessage.textContent =
-        customerOrders.length
-          ? 'Tus pedidos están actualizados.'
-          : 'Todavía no has realizado pedidos.';
+        customerOrders.length ? '' : 'Aún no tienes pedidos.';
     }
 
   } catch (error) {
@@ -3478,12 +3479,12 @@ async function cargarPedidosCliente() {
     customerOrders = [];
 
     if (customerOrdersCount) {
-      customerOrdersCount.textContent = '0 pedidos';
+      customerOrdersCount.textContent = '';
     }
 
     if (customerOrdersMessage) {
       customerOrdersMessage.textContent =
-        error.message || 'No se pudieron consultar tus pedidos.';
+        'No pudimos consultar tus pedidos en este momento.';
     }
 
     customerOrdersList?.replaceChildren();
@@ -3513,7 +3514,7 @@ function mostrarPedidosCliente() {
 
   if (customerOrdersCount) {
     customerOrdersCount.textContent =
-      `${customerOrders.length} pedido(s)`;
+      `${customerOrders.length} ${customerOrders.length===1?'pedido':'pedidos'}`;
   }
 
   if (!customerOrders.length) {
@@ -3521,9 +3522,17 @@ function mostrarPedidosCliente() {
     empty.className = 'customer-empty';
 
     empty.textContent =
-      'Todavía no tienes pedidos. Cuando realices una compra, podrás consultar aquí su estado.';
-
-    customerOrdersList.appendChild(empty);
+      'Cuando compres, aquí podrás seguir tu pedido y consultar el estado del pago.';
+    const browse=document.createElement('button');
+    browse.type='button';
+    browse.className='primary-btn';
+    browse.textContent='Explorar el catálogo';
+    browse.addEventListener('click',()=>{
+      mostrarVistaCliente('catalog');
+      document.querySelector('[data-customer-view="catalog"]')?.focus({preventScroll:true});
+      customerCatalogView?.scrollIntoView({block:'start'});
+    });
+    customerOrdersList.append(empty,browse);
     return;
   }
 
@@ -4325,6 +4334,7 @@ function crearTarjetaPedidoCliente(order) {
 
       if (currentIndex === index) {
         step.classList.add('current');
+        step.setAttribute('aria-current','step');
       }
 
       const circle = document.createElement('span');
@@ -4424,6 +4434,25 @@ if (order.referralDiscount > 0) {
   const discount=document.createElement('p');
   discount.textContent='Bono de referidos: −'+money(order.referralDiscount);
   total.before(discount);
+}
+
+if(order.payment_type==='contado' && order.payment_mode==='transferencia'){
+  const proofs=Array.isArray(order.sale_payment_proofs)?order.sale_payment_proofs:[order.sale_payment_proofs].filter(Boolean);
+  const proof=proofs.slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
+  if(proof){
+    const paymentStatus=document.createElement('p');
+    const state={pending:'Recibimos tu comprobante. Está en revisión.',approved:'Tu pago fue verificado.',rejected:'Tu comprobante no fue aprobado.'}[proof.status];
+    if(state){
+      paymentStatus.className='ap-order-payment-status';
+      paymentStatus.textContent='Pago: '+state;
+      total.after(paymentStatus);
+      if(proof.status==='rejected' && proof.admin_observations){
+        const note=document.createElement('p');
+        note.textContent='Motivo: '+proof.admin_observations;
+        paymentStatus.after(note);
+      }
+    }
+  }
 }
 
 // ==================================================
@@ -6848,6 +6877,8 @@ async function cargarComunidadAPeople(reiniciar = true) {
   const consulta = ++apeopleConsultaActual;
 
   const productoFiltro = apeopleProductoFiltro;
+  const sesionInicioFeed = apeopleSesionActual;
+  const feedTurn = reiniciar ? (feed.apFeedTurn = (feed.apFeedTurn || 0) + 1) : feed.apFeedTurn;
 
   apeopleCargando = true;
 
@@ -6912,20 +6943,26 @@ async function cargarComunidadAPeople(reiniciar = true) {
 
     const publicaciones = data || [];
 
-    const previas = await cargarMuestraComentariosAPeople(publicaciones);
-    if (consulta !== apeopleConsultaActual) return;
-
-    apeoplePublicaciones = [
-      ...apeoplePublicaciones,
-      ...publicaciones.map(publicacion => ({
-        ...publicacion,
-        comentariosPrevios: previas.get(publicacion.id) || []
-      }))
-    ];
-
+    const vistas = new Set(apeoplePublicaciones.map(p => p.id));
+    const nuevas = publicaciones.filter(p => {
+      if (vistas.has(p.id)) return false;
+      vistas.add(p.id);
+      return true;
+    });
+    apeoplePublicaciones.push(...nuevas);
     apeopleOffset += publicaciones.length;
-
-    renderizarComunidadAPeople();
+    renderizarComunidadAPeople(nuevas);
+    // Las reseñas aparecen al llegar; los comentarios de muestra no detienen el feed.
+    void cargarMuestraComentariosAPeople(nuevas).then(previas => {
+      if (feedTurn !== feed.apFeedTurn || productoFiltro !== apeopleProductoFiltro ||
+          sesionInicioFeed !== apeopleSesionActual) return;
+      for (const publicacion of nuevas) {
+        const tarjeta = feed.querySelector('.apeople-feed-review[data-review-id="'+CSS.escape(String(publicacion.id))+'"]');
+        if (!tarjeta) continue;
+        publicacion.comentariosPrevios = previas.get(publicacion.id) || [];
+        mostrarComentarioPrevioAPeople(tarjeta, publicacion.comentariosPrevios);
+      }
+    });
 
     if (!apeoplePublicaciones.length) {
 
@@ -7033,24 +7070,28 @@ function crearFotoCatalogoAPeople(producto, compacta = false) {
   return marco;
 }
 
-function renderizarComunidadAPeople() {
+function renderizarComunidadAPeople(publicaciones) {
   const feed = document.getElementById('apeopleFeed');
   if (!feed) return;
 
+  const grupos = new Map([...feed.querySelectorAll('.apeople-feed-product')]
+    .map(grupo => [grupo.dataset.apGroup, grupo.querySelector('.apeople-feed-reviews')]));
   const productos = new Map();
-  const vistas = new Set();
-  for (const publicacion of apeoplePublicaciones) {
-    if (vistas.has(publicacion.id)) continue;
-    vistas.add(publicacion.id);
-    const llave = publicacion.product_id || ('reseña-' + publicacion.id);
-    if (!productos.has(llave)) productos.set(llave, []);
-    productos.get(llave).push(publicacion);
+  for (const publicacion of publicaciones) {
+    const llave = String(publicacion.product_id || ('reseña-' + publicacion.id));
+    if (grupos.get(llave)) {
+      grupos.get(llave).append(crearTarjetaAPeople(publicacion));
+    } else {
+      if (!productos.has(llave)) productos.set(llave, []);
+      productos.get(llave).push(publicacion);
+    }
   }
   const contenido = document.createDocumentFragment();
-  for (const publicadas of productos.values()) {
+  for (const [llave, publicadas] of productos) {
     const producto = publicadas[0];
     const grupo = document.createElement('article');
     grupo.className = 'apeople-feed-product';
+    grupo.dataset.apGroup = llave;
     const encabezado = document.createElement('header');
     encabezado.className = 'apeople-feed-product-header';
     const marca = document.createElement('span');
@@ -7066,7 +7107,7 @@ function renderizarComunidadAPeople() {
     grupo.append(encabezado,crearFotoCatalogoAPeople(producto),opiniones);
     contenido.append(grupo);
   }
-  feed.replaceChildren(contenido);
+  feed.append(contenido);
 }
 
 // ==================================================
@@ -7242,8 +7283,12 @@ function crearTarjetaAPeople(publicacion) {
 
   });
 
-  const previas = publicacion.comentariosPrevios || [];
-  if (previas.length) {
+  mostrarComentarioPrevioAPeople(tarjeta, publicacion.comentariosPrevios || []);
+  return tarjeta;
+}
+
+function mostrarComentarioPrevioAPeople(tarjeta, previas) {
+  if (previas.length && !tarjeta.querySelector('.apeople-interacciones-previas')) {
     const lista = document.createElement('div');
     lista.className = 'apeople-interacciones-previas';
     lista.setAttribute('aria-label','Comentarios recientes');
@@ -7258,8 +7303,6 @@ function crearTarjetaAPeople(publicacion) {
     }
     tarjeta.append(lista);
   }
-
-  return tarjeta;
 }
 
 // ==================================================
