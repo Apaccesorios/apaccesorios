@@ -1,18 +1,18 @@
 
-const CACHE = 'ap-accesorios-v53-fotos-publicas';
+const CACHE = 'ap-accesorios-v54-catalogo-inicio';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=22-reserva',
   './ap-transfer.js?v=1',
-  './app.js?v=31-reserva',
-  './ap-captcha-config.js?v=2',
-  './ap-guest-challenge.js?v=1',
-  './ap-guest-checkout.js?v=1',
+  './app.js?v=32-catalogo-inicio',
+  './ap-captcha-config.js?v=3',
+  './ap-guest-challenge.js?v=2',
+  './ap-guest-checkout.js?v=2',
   './ap-guest-checkout.css?v=1',
-  './ap-public-catalog.css?v=2',
-  './ap-public-catalog.js?v=3',
+  './ap-public-catalog.css?v=3',
+  './ap-public-catalog.js?v=4',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=7-guia',

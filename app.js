@@ -626,11 +626,19 @@ function ocultarTodasLasPantallas() {
   if (resetPasswordSection) resetPasswordSection.hidden = true;
 }
 
-function showLogin(message = '') {
+function showLogin(message = '', catalogueFirst = false) {
   if(cartOwner||catalogOwner)clearCustomerCartSession();
   ocultarTodasLasPantallas();
+  const catalogue = document.getElementById('apPublicCatalog');
+  const authPanel = document.getElementById('apPublicAuthPanel');
+  const useCatalogue = catalogueFirst && !!catalogue && !!authPanel;
+  if (catalogue) catalogue.hidden = !useCatalogue;
+  if (authPanel) authPanel.hidden = useCatalogue;
+  const notice = document.getElementById('apPublicHomeNotice');
+  if (notice) { notice.textContent = useCatalogue ? message : ''; notice.hidden = !notice.textContent; }
   if (loginSection) loginSection.hidden = false;
-  if (loginMessage) loginMessage.textContent = message;
+  if (loginMessage) loginMessage.textContent = useCatalogue ? '' : message;
+  if (useCatalogue) window.scrollTo(0, 0);
 }
 
 function showRegister() {
@@ -2084,7 +2092,7 @@ apeopleSesionActual++;
   });
 
   clearCustomerCartSession();
-  showLogin('Sesión cerrada correctamente.');
+  showLogin('Sesión cerrada correctamente.', true);
 }
 
 document.getElementById('logoutBtn')
@@ -6736,7 +6744,7 @@ supabaseClient.auth.onAuthStateChange((event) => {
   if (event === 'PASSWORD_RECOVERY') {
     showResetPassword();
   }
-  if(event==='SIGNED_OUT'&&(cartOwner||catalogOwner))showLogin('Sesión cerrada.');
+  if(event==='SIGNED_OUT'&&(cartOwner||catalogOwner))showLogin('Sesión cerrada.', true);
 });
 
 // ==================================================
@@ -6748,7 +6756,7 @@ async function iniciarAplicacion() {
     await supabaseClient.auth.getSession();
 
   if (error || !data.session) {
-    showLogin();
+    showLogin('', true);
     return;
   }
 

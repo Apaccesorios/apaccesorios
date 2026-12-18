@@ -26,7 +26,7 @@ with sync_playwright() as p:
         page.route('**/vendor/supabase-*.js*',lambda r:r.fulfill(content_type='text/javascript',body=fake))
         page.route('https://*.supabase.co/**',lambda r:r.fulfill(path=root/'ap-icon-180.png',content_type='image/png') if r.request.url.endswith('/foto-secundaria.png') else r.abort())
         page.goto(f'http://127.0.0.1:{server.server_port}',wait_until='domcontentloaded')
-        page.locator('#apPublicCatalogOpen').click()
+        expect(page.locator('#apPublicCatalog')).to_be_visible()
         photo=page.get_by_role('button',name='Ver fotos de Gafas Prueba')
         photo.click()
         gal=page.locator('#apPublicGallery')

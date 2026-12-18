@@ -82,7 +82,8 @@
   const config=()=>window.apGuestCheckoutConfig;
   const enabled=()=>config()?.enabled===true&&typeof config().getGuestReceipt==='function'&&
     typeof SUPABASE_URL==='string'&&typeof SUPABASE_KEY==='string';
-  const guestOnly=()=>!login.hidden;
+  const home=document.querySelector('#apPublicCatalog');
+  const guestOnly=()=>!login.hidden && (!home || !home.hidden);
   const live=token=>token===epoch&&dialog.open&&guestOnly();
   const transferEnabled=()=>config()?.allowTransfer===true;
   let epoch=0,busy=false,opening=null,client=null,items=[],draft=null,method='',order=null,requestId=null,proof=null,stage='',expiryTimer=null;
@@ -395,7 +396,6 @@
     if(busy)return;
     dialog.close();
     document.querySelector('#apPublicCart')?.close?.();
-    document.querySelector('#apPublicCatalog')?.close?.();
     document.querySelector('#showRegisterBtn')?.click();
   });
   dialog.querySelectorAll('[data-gc-orders]').forEach(b=>b.addEventListener('click',()=>void openOrders()));
@@ -408,8 +408,9 @@
     if(opening?.isConnected&&guestOnly())opening.focus({preventScroll:true});
     opening=null;
   });
-  new MutationObserver(()=>{if(!guestOnly()&&dialog.open){++epoch;dialog.close();}})
-    .observe(login,{attributes:true,attributeFilter:['hidden']});
+  const guestScope=new MutationObserver(()=>{if(!guestOnly()&&dialog.open){++epoch;dialog.close();}});
+  guestScope.observe(login,{attributes:true,attributeFilter:['hidden']});
+  if(home)guestScope.observe(home,{attributes:true,attributeFilter:['hidden']});
   document.addEventListener('ap:guest-checkout',event=>start(event.detail?.items||window.apPublicCatalog?.getCart(),event.detail?.opener));
   document.addEventListener('ap:guest-orders',()=>void openOrders());
   window.apGuestCheckout={openOrders};
