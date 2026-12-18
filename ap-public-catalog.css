@@ -7,7 +7,7 @@
 .ap-public-controls{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.75rem 0}
 .ap-public-controls label{display:grid;gap:.2rem;min-width:0}
 .ap-public-controls input,.ap-public-controls select{box-sizing:border-box;width:100%;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:.55rem;font-size:16px}
-.ap-public-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:.65rem}
+.ap-public-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:.65rem}
 .ap-public-product{min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);padding:.6rem;border-radius:12px;display:grid;gap:.45rem;align-content:start;grid-template-rows:auto auto 1fr auto auto}
 .ap-public-product h3{font-size:1rem}
 .ap-public-photo{height:auto;aspect-ratio:1;width:100%;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:9px;color:var(--muted);display:grid;place-items:center;padding:0}
@@ -15,7 +15,7 @@
 .ap-public-product p{margin:0;color:var(--muted);font-size:.85rem}
 .ap-public-product strong{color:var(--gold)}
 .ap-public-cart-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.65rem 0;flex-wrap:wrap;border-block-end:1px solid var(--line);overflow-wrap:anywhere}
-.ap-public-photo-frame{position:relative;display:grid;place-items:center;min-height:min(45dvh,44vw);background:var(--bg);border-radius:9px;overflow:hidden}
+.ap-public-photo-frame{position:relative;display:grid;place-items:center;min-height:min(45dvh,44vw);background:var(--bg);border-radius:9px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .ap-public-photo-frame img{display:block;width:100%;min-height:min(45dvh,44vw);max-height:65dvh;object-fit:contain}
 .ap-public-photo-loading{position:absolute;inset:auto .65rem .65rem;margin:0;padding:.45rem;border-radius:8px;background:var(--panel);color:var(--text);text-align:center}
 .ap-public-footer{margin-block-start:.75rem}

@@ -21,7 +21,7 @@ rpc:async(name)=>({data:name.endsWith('_gallery')?[cover,alt]:name.endsWith('_ca
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox'])
     for width in (320,390,1024):
-        c=b.new_context(viewport={'width':width,'height':844},is_mobile=width<500,has_touch=width<500,service_workers='block')
+        c=b.new_context(viewport={'width':width,'height':844},is_mobile=width<500,has_touch=True,service_workers='block')
         page=c.new_page(); page.set_default_timeout(5000)
         page.route('**/vendor/supabase-*.js*',lambda r:r.fulfill(content_type='text/javascript',body=fake))
         page.route('https://*.supabase.co/**',lambda r:r.fulfill(path=root/'ap-icon-180.png',content_type='image/png') if r.request.url.endswith('/foto-secundaria.png') else r.abort())
@@ -46,5 +46,45 @@ with sync_playwright() as p:
         photo.click()
         gal.get_by_role('button',name='Cerrar fotos').click()
         expect(gal).to_be_hidden()
-        print('OK preview fallback, original, close outside and button',width)
+        # After category selection use the original, and do not stretch the only card.
+        page.unroute('https://*.supabase.co/**')
+        page.route('https://*.supabase.co/**',lambda r:r.fulfill(path=root/'ap-icon-512.png',content_type='image/png'))
+        page.locator('#apPublicCategory').select_option('Gafas')
+        card=page.locator('#apPublicResults article')
+        expect(card).to_have_count(1)
+        preview=card.locator('img')
+        page.wait_for_function("document.querySelector('#apPublicResults img')?.naturalWidth===512")
+        assert preview.evaluate("i=>i.src.endsWith('.jpg') && !i.src.includes('catalog-previews')")
+        assert card.bounding_box()['width'] < page.locator('#apPublicResults').bounding_box()['width'] * .76
+        photo.click()
+        original=gal.get_by_role('img',name='Gafas Prueba')
+        expect(original).to_be_visible()
+        page.wait_for_function("document.querySelector('.ap-public-photo-frame img:not([aria-hidden])')?.naturalWidth===512")
+        area=gal.locator('.ap-public-photo-frame')
+        expect(area).to_have_css('touch-action','none')
+        cdp=c.new_cdp_session(page)
+        cdp.send('Emulation.setTouchEmulationEnabled',{'enabled':True,'maxTouchPoints':2})
+        box=area.bounding_box(); x=box['x']+box['width']/2; y=box['y']+box['height']/2
+        def touch(kind,points):
+            cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[{'x':a,'y':b,'id':i} for i,(a,b) in enumerate(points)]})
+        def pinch(start,end):
+            touch('touchStart',[(x-start,y),(x+start,y)])
+            for i in range(1,5):
+                d=start+(end-start)*i/4
+                touch('touchMove',[(x-d,y),(x+d,y)])
+            touch('touchEnd',[])
+        scale=lambda:original.evaluate("img=>new DOMMatrix(getComputedStyle(img).transform).a")
+        viewport=page.evaluate("visualViewport.scale")
+        pinch(20,54)
+        assert 2.1 < scale() <= 3
+        assert page.evaluate("visualViewport.scale")==viewport
+        touch('touchStart',[(x,y)])
+        touch('touchMove',[(x+45,y+10)])
+        touch('touchEnd',[])
+        assert original.evaluate("img=>new DOMMatrix(getComputedStyle(img).transform).e")>10
+        pinch(54,14)
+        assert scale()==1
+        gal.get_by_role('button',name='Cerrar fotos').click()
+        expect(gal).to_be_hidden()
+        print('OK preview, filtered original, stable card, pinch, pan and closing',width)
         c.close()

@@ -87,10 +87,21 @@
       settled=true;persist();if(cart.open)renderCart();
     }catch{if(cart.open){renderCart();status.textContent='No pudimos verificar tu carrito guardado. Vuelve a abrirlo para reintentar.';}}
   }
-  function picture(img,source,index){
+  function picture(img,source,index,preferOriginal){
     img.alt='';img.loading=index<2?'eager':'lazy';img.decoding='async';img.width=240;img.height=240;
-    if(window.apProductGallery?.loadPreview)window.apProductGallery.loadPreview(img,source,()=>img.remove());
-    else{img.src=source;img.addEventListener('error',()=>img.remove(),{once:true});}
+    img.draggable=false;
+    const fallback=()=>img.replaceWith(node('span','Foto no disponible','ap-public-photo-unavailable'));
+    const preview=()=>window.apProductGallery?.loadPreview
+      ?window.apProductGallery.loadPreview(img,source,fallback):fallback();
+    if(preferOriginal){
+      // A targeted search uses original photos without upscaling a card-sized thumbnail.
+      img.addEventListener('error',()=>{
+        if(window.apProductGallery?.preview(source))preview();
+        else fallback();
+      },{once:true});
+      img.src=source;
+    }else if(window.apProductGallery?.loadPreview)preview();
+    else{img.addEventListener('error',fallback,{once:true});img.src=source;}
   }
   async function photos(p){
     if(gallery.open)return;
@@ -98,11 +109,12 @@
     el('apPublicGalleryTitle').textContent=p.name;gallery.showModal();
     const stage=el('apPublicGalleryImage'), caption=el('apPublicGalleryCount'), previous=el('apPublicPrevPhoto'), next=el('apPublicNextPhoto');
     let list=p.image_url?[p.image_url]:[], i=0;
+    const advance=delta=>{if(list.length>1){i=(i+delta+list.length)%list.length;paint();}};
     const paint=()=>{
       stage.replaceChildren();
       if(list.length){
         const source=list[i], frame=node('div','','ap-public-photo-frame');
-        const original=node('img');original.alt=p.name;original.decoding='async';
+        const original=node('img');original.alt=p.name;original.decoding='async';original.draggable=false;original.fetchPriority='high';
         const previewUrl=window.apProductGallery?.preview(source);
         let preview=null;
         if(previewUrl){
@@ -113,20 +125,27 @@
         const loading=node('p','Cargando foto…','ap-public-photo-loading');
         loading.setAttribute('role','status');
         if(preview)preview.addEventListener('load',()=>{loading.hidden=true;},{once:true});
+        const zoom=image=>{
+          if(typeof configurarGestosFotoProducto==='function')configurarGestosFotoProducto(frame,image,advance);
+        };
         original.hidden=true;
         original.addEventListener('load',()=>{
-          original.hidden=false;preview?.remove();loading.remove();
+          original.hidden=false;preview?.remove();loading.remove();zoom(original);
         },{once:true});
         original.addEventListener('error',()=>{
-          if(preview?.isConnected&&preview.naturalWidth){loading.remove();return;}
-          loading.hidden=false;loading.textContent='No se pudo cargar esta foto.';
+          if(preview?.isConnected){
+            const usePreview=()=>{if(preview.naturalWidth){loading.remove();zoom(preview);}};
+            if(preview.naturalWidth)usePreview();
+            else preview.addEventListener('load',usePreview,{once:true});
+          }
+          loading.hidden=false;loading.textContent='No se pudo cargar la foto original.';
         },{once:true});
         frame.append(original,loading);stage.append(frame);original.src=source;
       }else stage.append(node('p','No hay fotos para mostrar.'));
       previous.hidden=next.hidden=list.length<2;
       caption.textContent=list.length?(i+1)+' de '+list.length:'';
     };
-    previous.onclick=()=>{i=(i-1+list.length)%list.length;paint();};next.onclick=()=>{i=(i+1)%list.length;paint();};
+    previous.onclick=()=>advance(-1);next.onclick=()=>advance(1);
     paint();
     try{
       const {data,error}=await supabaseClient.rpc('ap_public_catalogue_gallery',{p_id:p.id});
@@ -142,11 +161,11 @@
       }
     }catch{}
   }
-  function row(p,index){
+  function row(p,index,preferOriginal){
     const card=node('article','','ap-public-product');
     const photo=btn(p.image_url?'':'Sin foto',()=>void photos(p),'ap-public-photo');
     photo.setAttribute('aria-label','Ver fotos de '+p.name);photo.disabled=!p.image_url;
-    if(p.image_url){const img=node('img');picture(img,p.image_url,index);photo.append(img);}
+    if(p.image_url){const img=node('img');picture(img,p.image_url,index,preferOriginal);photo.append(img);}
     const add=btn(p.available===false?'Agotado':'Agregar',()=>edit(p.id,1),'primary-btn');
     add.disabled=p.available===false;
     card.append(photo,node('h3',p.name),node('p',p.description),node('strong',showPrice(p.sale_price)),add);
@@ -161,7 +180,7 @@
       const {data,error}=await supabaseClient.rpc('ap_public_catalogue_v2',{p_query:query.value.trim(),p_category:category.value,p_offset:offset,p_sort:sort?.value||'name_asc',p_available_only:!!availableOnly?.checked});
       if(token!==request||!showing())return;
       if(error||!Array.isArray(data))throw Error('catalog');
-      for(const [index,raw] of data.entries()){const p=normalize(raw);if(p){products.set(p.id,p);result.append(row(p,offset+index));}}
+      for(const [index,raw] of data.entries()){const p=normalize(raw);if(p){products.set(p.id,p);result.append(row(p,offset+index,!!category.value||!!query.value.trim()));}}
       offset+=data.length;more.hidden=data.length<size;
       message.textContent=result.childElementCount?'Mostrando '+result.childElementCount+' productos.':'No encontramos productos.';
     }catch{
