@@ -1868,7 +1868,7 @@ async function cerrarSesion() {
   const { error } = await cerrarSesionConAvisos();
 
   if (error) {
-    notify('No se pudo cerrar la sesión.');
+    notify('No se pudo cerrar la sesión. Revisa tu conexión e intenta de nuevo.');
     return;
   }
 
@@ -11483,6 +11483,13 @@ if ('serviceWorker' in navigator) {
 
 
 async function cerrarSesionConAvisos() {
-  try { await window.apPushBeforeSignOut?.(); } catch {}
-  return supabaseClient.auth.signOut();
+  try {
+    const detached = await window.apPushBeforeSignOut?.();
+    if (detached === false) return { error: new Error('No se pudo desvincular este dispositivo de forma segura. Revisa tu conexión e intenta salir nuevamente.') };
+    return await supabaseClient.auth.signOut();
+  } catch (error) {
+    return { error };
+  } finally {
+    window.apPushAfterSignOut?.();
+  }
 }

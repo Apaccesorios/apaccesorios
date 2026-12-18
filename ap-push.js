@@ -1,305 +1,382 @@
-/* Optional device-level notifications. Existing commerce screens work without it. */
+/* Per-device web push. Account data is never transferred between subscriptions. */
 (() => {
   'use strict';
-  const deviceMarker = 'ap-push-device-owner';
-  const legacyAdminConsent = uid => 'ap-push-admin-remember:'+uid;
-  const deviceConsent = uid => 'ap-push-remember-v2:'+uid;
-  let scope = new AbortController();
-  let signingOut = false;
-  function readMarker() {
-    try { return JSON.parse(localStorage.getItem(deviceMarker)||'null'); } catch { return null; }
+  const api=typeof supabaseClient==='undefined'?null:supabaseClient;
+  if(!api)return;
+  const markerKey='ap-push-device-owner';
+  const consent=uid=>'ap-push-remember-v2:'+uid;
+  const stopKey=uid=>'ap-push-off-v1:'+uid;
+  const welcomeKey=uid=>'ap-push-welcome-v1:'+uid+':app';
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const capable=()=>isSecureContext&&'serviceWorker' in navigator&&'Notification' in window&&'PushManager' in window;
+  const local=new Map();
+  function read(k){try{return localStorage.getItem(k)??local.get(k)??null;}catch{return local.get(k)??null;}}
+  function write(k,v){
+    if(v===null)local.delete(k);else local.set(k,v);
+    try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch{}
   }
-  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const capable = () => isSecureContext && 'serviceWorker' in navigator &&
-    'Notification' in window && 'PushManager' in window;
-  const keyBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4-s.length%4)%4)), c=>c.charCodeAt(0));
-  const api = typeof supabaseClient === 'undefined' ? null : supabaseClient;
-  if (!api) return;
+  function marker(){try{return JSON.parse(read(markerKey)||'null');}catch{return null;}}
+  function remember(uid,sub){write(markerKey,JSON.stringify({uid,endpoint:sub.endpoint}));write(consent(uid),'1');}
+  function clearMarker(uid){if(!uid||marker()?.uid===uid)write(markerKey,null);}
+  function keyBytes(s){
+    return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+  }
   const welcome=document.querySelector('#apPushWelcome');
   const welcomeOn=welcome?.querySelector('[data-ap-welcome-enable]');
   const welcomeSkip=welcome?.querySelector('[data-ap-welcome-skip]');
   const welcomeText=welcome?.querySelector('#apPushWelcomeText');
   const welcomeStatus=welcome?.querySelector('[data-ap-welcome-status]');
-  let openActions=null;
-  const seenOnce=new Set();
-  const seen=(key)=>{try{return seenOnce.has(key)||localStorage.getItem(key)==='1';}catch{return seenOnce.has(key);}};
-  function record(key) {seenOnce.add(key);try{localStorage.setItem(key,'1');}catch{}}
-  function closeWelcome(remember) {
-    if (remember && openActions) record(openActions.key);
+  let scope=new AbortController(), signingOut=false, openActions=null;
+  let rememberedSession=null;
+  const views=[];
+  function closeWelcome(){
     openActions=null;
-    if (welcome?.open) welcome.close();
+    if(welcome?.open)welcome.close();
   }
-  welcomeSkip?.addEventListener('click',()=>closeWelcome(true));
-  welcome?.addEventListener('cancel',event=>{event.preventDefault();closeWelcome(true);});
-  welcomeOn?.addEventListener('click',()=>{if (openActions?.enable) void openActions.enable();});
-
-  async function session() { return (await api.auth.getSession()).data?.session; }
-  function forget(uid) {
-    for (const key of [deviceConsent(uid), legacyAdminConsent(uid)]) {
-      seenOnce.delete(key);
-      try { localStorage.removeItem(key); } catch {}
+  welcomeSkip?.addEventListener('click',closeWelcome);
+  welcome?.addEventListener('cancel',e=>{e.preventDefault();closeWelcome();});
+  welcomeOn?.addEventListener('click',()=>{if(openActions)void openActions.enable();});
+  async function session(){
+    const {data,error}=await api.auth.getSession();
+    if(error)throw error;
+    rememberedSession=data?.session||null;
+    return rememberedSession;
+  }
+  function timeout(promise,ms){
+    let timer;
+    return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),ms);})])
+      .finally(()=>clearTimeout(timer));
+  }
+  async function registration(){
+    const found=await navigator.serviceWorker.getRegistration('./');
+    if(found?.active)return found;
+    const ready=await timeout(navigator.serviceWorker.ready,3800);
+    if(!ready?.active)throw Error('worker unavailable');
+    return ready;
+  }
+  async function ownerRow(uid,endpoint,signal){
+    const res=await api.from('ap_push_devices').select('id').eq('user_id',uid).eq('endpoint',endpoint).abortSignal(signal).maybeSingle();
+    if(res.error)throw res.error;
+    return !!res.data;
+  }
+  async function saveDevice(uid,sub,signal){
+    signal.throwIfAborted();
+    if((await session())?.user?.id!==uid||signingOut)throw Error('session changed');
+    signal.throwIfAborted();
+    const keys=sub.toJSON().keys||{};
+    if(!keys.p256dh||!keys.auth)throw Error('missing keys');
+    const fields={p256dh:keys.p256dh,auth_key:keys.auth};
+    const refresh=()=>api.from('ap_push_devices').update(fields)
+      .eq('user_id',uid).eq('endpoint',sub.endpoint).abortSignal(signal);
+    if(await ownerRow(uid,sub.endpoint,signal)){
+      const changed=await refresh();
+      if(changed.error)throw changed.error;
+    }else{
+      // user_id is supplied by the database. Never overwrite an endpoint owned by another user.
+      const inserted=await api.from('ap_push_devices').insert({...fields,endpoint:sub.endpoint}).abortSignal(signal);
+      if(inserted.error){
+        if(inserted.error.code!=='23505'||!await ownerRow(uid,sub.endpoint,signal))throw inserted.error;
+        const changed=await refresh();
+        if(changed.error)throw changed.error;
+      }
+    }
+    signal.throwIfAborted();
+  }
+  async function detach(uid,endpoint,signal){
+    if(!uid||!endpoint)return false;
+    const r=await api.from('ap_push_devices').delete().eq('endpoint',endpoint).eq('user_id',uid).abortSignal(signal).select('id');
+    if(r.error||signal.aborted)throw Error('detach failed');
+    return (r.data||[]).length>0;
+  }
+  async function invalidate(sub){
+    if(!sub)return;
+    const removed=await timeout(sub.unsubscribe(),3400);
+    if(removed===false){
+      const r=await navigator.serviceWorker.getRegistration('./');
+      if((await r?.pushManager?.getSubscription())?.endpoint===sub.endpoint)throw Error('not detached');
     }
   }
-  async function saveDevice(sub, uid, signal, updateExisting=false) {
-    signal.throwIfAborted();
-    if ((await session())?.user?.id !== uid) throw Error('session changed');
-    signal.throwIfAborted();
-    const s=sub.toJSON(), fields={p256dh:s.keys.p256dh,auth_key:s.keys.auth};
-    const existing=await api.from('ap_push_devices').select('id').eq('endpoint',sub.endpoint).eq('user_id',uid).abortSignal(signal).maybeSingle();
-    if (existing.error) throw existing.error;
-    if (existing.data && !updateExisting) return;
-    signal.throwIfAborted();
-    const saved=existing.data
-      ? await api.from('ap_push_devices').update(fields).eq('endpoint',sub.endpoint).eq('user_id',uid).abortSignal(signal)
-      : await api.from('ap_push_devices').insert({...fields,endpoint:sub.endpoint}).abortSignal(signal);
-    if (saved.error) throw saved.error;
-    signal.throwIfAborted();
-  }
-
-  async function activeRegistration() {
-    const r = await navigator.serviceWorker.getRegistration('./');
-    if (!r?.active) throw Error('Cierra y vuelve a abrir la app para actualizarla.');
-    return r;
-  }
-  async function unsubscribe() {
-    if (!capable()) return;
-    const reg = await navigator.serviceWorker.getRegistration('./');
-    const sub = await reg?.pushManager?.getSubscription();
-    const marker = readMarker();
-    const endpoint = sub?.endpoint || marker?.endpoint;
-    // Turn off at the provider immediately; Supabase cleanup is secondary.
-    if (sub) await sub.unsubscribe();
-    if (endpoint) {
-      const {error} = await api.from('ap_push_devices').delete().eq('endpoint',endpoint);
-      if (error) throw error;
-    }
-    localStorage.removeItem(deviceMarker);
-  }
-  window.apPushBeforeSignOut = async () => {
+  window.apPushBeforeSignOut=async()=>{
     signingOut=true;
     scope.abort();
-    closeWelcome(false);
-    let sub;
-    const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),1400);
-    try {
-      const marker=readMarker();
-      const uid=(await session())?.user?.id;
-      if (!capable()) return;
-      const reg=await navigator.serviceWorker.getRegistration('./');
-      sub=await reg?.pushManager?.getSubscription();
-      if (!marker || !uid || marker.uid!==uid || sub?.endpoint!==marker.endpoint) {
-        if (sub) await sub.unsubscribe();
-        localStorage.removeItem(deviceMarker);
-        return;
+    closeWelcome();
+    if(!capable())return true;
+    let sub, found=false;
+    const guard=new AbortController();
+    const handle=setTimeout(()=>guard.abort(),3800);
+    try{
+      const owner=marker(), current=rememberedSession||await timeout(session(),1800);
+      const uid=current?.user?.id;
+      const reg=await timeout(navigator.serviceWorker.getRegistration('./'),1600);
+      sub=await timeout(reg?.pushManager?.getSubscription(),1600);
+      found=true;
+      const ep=sub?.endpoint||(owner?.uid===uid?owner?.endpoint:null);
+      if(!ep)return true;
+      const known=uid&&owner?.uid===uid&&owner.endpoint===ep;
+      const detached=await detach(uid,ep,guard.signal);
+      if(known||detached){
+        if(sub&&uid)remember(uid,sub);
+        return true;
       }
-      // Keep the browser permission and subscription for this account, but
-      // detach its server registration and queued jobs before logging out.
-      record(deviceConsent(uid));
-      const removed=await api.from('ap_push_devices').delete().eq('endpoint',sub.endpoint)
-        .eq('user_id',uid).abortSignal(controller.signal);
-      if (removed.error || controller.signal.aborted) throw Error('detach failed');
-      // The marker remains tied to this account. Another account cannot adopt it.
-    } catch {
-      // If detachment cannot be verified, invalidate the endpoint itself.
-      if (sub) {
-        try { await sub.unsubscribe(); } catch {}
-      }
-      try { localStorage.removeItem(deviceMarker); } catch {}
-    } finally {
-      clearTimeout(timeout);
-      scope=new AbortController();
-      signingOut=false;
-    }
+      // An unknown endpoint must never remain linked when changing accounts.
+      await invalidate(sub);
+      clearMarker();
+      return true;
+    }catch{
+      if(!found)return false;
+      if(!sub)return true;
+      try{await invalidate(sub);clearMarker();return true;}catch{return false;}
+    }finally{clearTimeout(handle);}
+  };
+  window.apPushAfterSignOut=()=>{
+    signingOut=false;
+    scope=new AbortController();
+    for(const v of views)v.check(true);
   };
 
-  for (const panel of document.querySelectorAll('[data-ap-push]')) {
-    const status = panel.querySelector('[data-ap-push-status]');
-    const on = panel.querySelector('[data-ap-push-enable]');
-    const off = panel.querySelector('[data-ap-push-disable]');
-    const test = panel.querySelector('[data-ap-push-test]');
-    const section = panel.closest('#adminSection, #customerSection');
-    const admin = section?.id==='adminSection';
-    const summary = panel.querySelector('summary');
-    let config, reg, preparedUid, canTest = false, adminExpanded = false;
-    const say = (text) => {status.textContent=text;};
-    const buttons = enabled => {
-      on.hidden=enabled; off.hidden=!enabled;test.hidden=!enabled||!canTest;
-      if(admin && summary) summary.textContent=enabled
-        ? 'Notificaciones · activas en este dispositivo' : 'Notificaciones · revisa este dispositivo';
-    };
-    let preparing = null;
-    function prepare(prefetched) {
-      if (!preparing) {
-        preparing=prepareDevice(prefetched).finally(()=>{preparing=null;});
-      }
-      return preparing;
+  for(const panel of document.querySelectorAll('[data-ap-push]')){
+    const status=panel.querySelector('[data-ap-push-status]');
+    const on=panel.querySelector('[data-ap-push-enable]');
+    const off=panel.querySelector('[data-ap-push-disable]');
+    const test=panel.querySelector('[data-ap-push-test]');
+    const section=panel.closest('#adminSection, #customerSection');
+    if(!section||!status||!on||!off||!test)continue;
+    const admin=section.id==='adminSection', summary=panel.querySelector('summary');
+    let uid=null, reg=null, key=null, currentSub=null, trusted=false, canTest=false, active=false;
+    let epoch=0, checking=null, changing=false, retry=null, attempts=0, last=0;
+    const visible=()=>!section.hidden&&!signingOut;
+    const say=s=>{status.textContent=s;};
+    function buttons(state,{blocked=false}={}){
+      active=state==='active';
+      on.hidden=active||blocked;
+      off.hidden=!active;
+      test.hidden=!active||!canTest;
+      on.disabled=!key||changing;
+      off.disabled=changing;
+      on.textContent=capable()&&Notification.permission==='granted'?'Vincular notificaciones':'Activar notificaciones';
+      if(admin&&summary)summary.textContent=active
+        ? 'Notificaciones · activas en este dispositivo' : 'Notificaciones';
     }
-    async function prepareDevice(prefetched) {
-      if (signingOut) return;
-      const signal=scope.signal;
-      preparedUid=null;
-      on.disabled=true; off.disabled=false; test.hidden=true; buttons(false);
-      if (isIOS() && !installed()) {
-        say('En iPhone: abre Compartir → Agregar a inicio. Luego abre AP ACCESORIOS desde su icono.');
+    function showWelcome(){
+      if(!welcome?.showModal||welcome.open||!uid||!visible()||read(stopKey(uid))==='1'||
+          Notification.permission!=='default'||read(welcomeKey(uid))==='1'||on.disabled)return;
+      write(welcomeKey(uid),'1'); // Seeing it once is enough, even when an app tab closes.
+      openActions={section,enable};
+      welcomeText.textContent=admin
+        ? 'Recibe avisos de pedidos, pagos y solicitudes de crédito.'
+        : 'Recibe recordatorios de cuotas y novedades de tus comprobantes.';
+      welcomeStatus.textContent='';
+      welcomeOn.hidden=false;welcomeOn.disabled=false;
+      welcomeSkip.textContent='Ahora no';
+      welcome.showModal();
+    }
+    function nextTry(){
+      if(retry||attempts>=3||!visible())return;
+      retry=setTimeout(()=>{retry=null;check(true);},[1200,3800,11000][attempts++]);
+    }
+    const valid=(token,signal)=>token===epoch&&!signal.aborted&&visible();
+    async function prepare(token,signal){
+      if(!visible())return;
+      panel.hidden=false;
+      if(ios&&!installed()){
+        buttons('inactive',{blocked:true});
+        say('En iPhone, abre la app desde el ícono AP de tu pantalla de inicio para recibir avisos.');
         return;
       }
-      if (!capable()) {say('Este navegador no admite notificaciones de la app.');return;}
-      if (Notification.permission==='denied') {
-        say('Las notificaciones están bloqueadas. Puedes permitirlas desde los ajustes del dispositivo.');
+      if(!capable()){
+        buttons('inactive',{blocked:true});
+        say('Este navegador no admite notificaciones de la app.');
         return;
       }
-      try {
-        const auth = await session();
-        if (signal.aborted) return;
-        if (!auth?.user) {say('Inicia sesión para administrar los avisos.');return;}
-        reg=await activeRegistration();
-        let sub=await reg.pushManager.getSubscription();
-        const marker=readMarker();
-        if (signal.aborted || section?.hidden) return;
-        if (sub && (!marker || marker.uid!==auth.user.id || marker.endpoint!==sub.endpoint)) {
-          // An unrecognized endpoint might still belong to another account.
-          if (!await sub.unsubscribe()) throw Error('could not invalidate old subscription');
-          sub=null;
-          localStorage.removeItem(deviceMarker);
-        }
-        const out=prefetched || await api.functions.invoke('ap-push',{body:{mode:'config'}});
-        if (out.error || !out.data?.publicKey) {
-          say('No pude comprobar el registro de avisos. Cierra y vuelve a abrir la app.');
-          return;
-        }
-        canTest = out.data.canTest === true;
-        config=keyBytes(out.data.publicKey);
-        preparedUid=auth.user.id;
-        if (signal.aborted || section?.hidden) return;
-        if (!sub && Notification.permission==='granted' &&
-            (seen(deviceConsent(auth.user.id)) || (admin && seen(legacyAdminConsent(auth.user.id))))) {
-          // Best-effort if the browser removed the subscription separately.
-          try {
-            sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:config});
-            if ((await session())?.user?.id!==auth.user.id || section.hidden || signal.aborted) {
-              await sub.unsubscribe(); return;
-            }
-            localStorage.setItem(deviceMarker,JSON.stringify({uid:auth.user.id,endpoint:sub.endpoint}));
-          } catch { sub=null; }
-        }
-        if (sub) {
-          if ((await session())?.user?.id!==auth.user.id || section?.hidden || signal.aborted) return;
-          await saveDevice(sub,auth.user.id,signal);
-          record(deviceConsent(auth.user.id));
-          buttons(true);
-          say('Este dispositivo está registrado para recibir avisos.');
-          return;
-        }
-        on.disabled=false;
-        say(Notification.permission==='granted'
-          ? 'El permiso del celular sigue activo. Toca Activar para volver a vincular este dispositivo.'
-          : 'Activa los avisos en este dispositivo.');
-      } catch {
-        if (signal.aborted) return;
-        on.disabled=!reg||!config;
-        say('No pude verificar que este dispositivo reciba avisos. Intenta activarlos de nuevo.');
+      if(Notification.permission==='denied'){
+        buttons('inactive',{blocked:true});closeWelcome();
+        say('El dispositivo bloqueó los avisos. Puedes cambiarlos desde sus ajustes.');
+        return;
       }
-    }
-    let checking = false;
-    async function loadAccess() {
-      if (!section || section.hidden) { panel.hidden=true; panel.open=false; adminExpanded=false; if(openActions?.section===section) closeWelcome(false); return; }
-      if (checking || signingOut) return;
-      checking=true;
-      try {
-        const user=(await session())?.user;
-        if (!user || section.hidden) return;
-        const out=await api.functions.invoke('ap-push',{body:{mode:'config'}});
-        const current=(await session())?.user;
-        if (!section.hidden && current?.id===user.id) {
-          panel.hidden=!admin && (!!out.error||!out.data?.publicKey);
-          if (!panel.hidden) await prepare(out);
-          if (admin) {
-            if (section.hidden || (await session())?.user?.id!==user.id) return;
-            if (off.hidden && !adminExpanded) {
-              adminExpanded=true;
-              panel.open=true;
-            }
-          }
-          if (!panel.hidden && welcome?.showModal && !welcome.open) {
-            const k='ap-push-welcome-v1:'+user.id+':'+(isIOS() && !installed()?'safari':'app');
-            if (!seen(k)) {
-              const now=(await session())?.user;
-              if (section.hidden || now?.id!==user.id || welcome.open) return;
-              if (!off.hidden) {record(k);return;}
-              openActions={key:k,section,enable:enableDevice};
-              welcomeText.textContent=section.id==='adminSection'
-                ? 'Recibe avisos de pedidos, pagos por revisar y solicitudes de crédito.'
-                : 'Recibe recordatorios de cuotas y novedades sobre tus comprobantes de pago.';
-              welcomeStatus.textContent=on.disabled ? status.textContent : '';
-              welcomeOn.hidden=on.disabled;
-              welcomeOn.disabled=on.disabled;
-              welcomeSkip.textContent=on.disabled?'Continuar':'Ahora no';
-              welcome.showModal();
-            }
-          }
-        }
-      } catch { panel.hidden=true; }
-      finally {checking=false;}
-    }
-    if (section) {
-      new MutationObserver(()=>void loadAccess()).observe(section,{attributes:true,attributeFilter:['hidden']});
-      void loadAccess();
-    }
-    panel.addEventListener('toggle',()=>{if(panel.open) void prepare();});
-    async function enableDevice(){
-      if (!reg || !config || signingOut) return;
-      const signal=scope.signal, uid=preparedUid;
-      if (!uid || section?.hidden) return;
-      on.disabled=true;
-      if (openActions && welcomeOn) welcomeOn.disabled=true;
-      let sub;
-      try {
-        sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:config});
+      try{
         const auth=await session();
-        if (auth?.user?.id!==uid || section?.hidden || signal.aborted) throw Error('session ended');
-        // Persist first so even pending registration is cleaned up on sign-out.
-        localStorage.setItem(deviceMarker,JSON.stringify({uid:auth.user.id,endpoint:sub.endpoint}));
-        await saveDevice(sub,uid,signal,true);
-        record(deviceConsent(uid));
-        buttons(true); say('Este dispositivo está registrado para recibir avisos.');
-        if (openActions) closeWelcome(true);
-      } catch {
-        if (sub) await sub.unsubscribe().catch(()=>{});
-        localStorage.removeItem(deviceMarker);
-        if (Notification.permission==='denied') say('No diste permiso. Puedes cambiarlo desde los ajustes.');
-        else say('No se pudieron activar los avisos. Intenta de nuevo.');
-        on.disabled=Notification.permission==='denied';
-        if (openActions && welcomeOn) {
-          welcomeStatus.textContent=status.textContent;
-          welcomeOn.disabled=on.disabled;
-          welcomeOn.hidden=on.disabled;
+        if(!auth?.user?.id||!valid(token,signal))return;
+        if(uid!==auth.user.id){
+          uid=auth.user.id;reg=null;key=null;currentSub=null;trusted=false;canTest=false;buttons('inactive');
+        }
+        if(!active)say('Comprobando los avisos de este dispositivo…');
+        const [ready,config]=await Promise.all([
+          registration(),
+          timeout(api.functions.invoke('ap-push',{body:{mode:'config'}}),7500)
+        ]);
+        if(!valid(token,signal))return;
+        if(!config.error&&config.data?.available===false){
+          key=null;canTest=false;buttons('inactive',{blocked:true});
+          if(openActions?.section===section)closeWelcome();
+          say('Los avisos no están habilitados para esta cuenta.');
+          attempts=0;last=Date.now();
+          return;
+        }
+        if(config.error||!config.data?.publicKey)throw Error('push config unavailable');
+        reg=ready;key=keyBytes(config.data.publicKey);canTest=config.data.canTest===true;
+        let sub=await reg.pushManager.getSubscription();
+        if(!valid(token,signal))return;
+        const saved=marker();
+        if(sub&&saved?.uid&&saved.uid!==uid){
+          // The local endpoint is definitively tied to another account.
+          await invalidate(sub);
+          if(!valid(token,signal))return;
+          clearMarker(saved.uid);sub=null;
+        }
+        currentSub=sub;
+        trusted=!!(sub&&saved?.uid===uid&&(
+          saved.endpoint===sub.endpoint||
+          (Notification.permission==='granted'&&read(consent(uid))==='1'&&read(stopKey(uid))!=='1')
+        ));
+        if(sub&&!trusted){
+          // A lost local marker is not grounds to unsubscribe a valid endpoint.
+          trusted=await ownerRow(uid,sub.endpoint,signal);
+          if(!valid(token,signal))return;
+          if(trusted)remember(uid,sub);
+        }
+        if(read(stopKey(uid))==='1'){
+          buttons('inactive');say('Notificaciones desactivadas en este dispositivo.');
+          return;
+        }
+        const oldKey=sub?.options?.applicationServerKey;
+        if(sub&&trusted&&Notification.permission==='granted'&&oldKey){
+          const bytes=new Uint8Array(oldKey);
+          if(bytes.length!==key.length||bytes.some((byte,index)=>byte!==key[index])){
+            const oldEndpoint=sub.endpoint;
+            await invalidate(sub);
+            if(!valid(token,signal))return;
+            await detach(uid,oldEndpoint,signal).catch(()=>{});
+            sub=null;currentSub=null;trusted=false;
+          }
+        }
+        if(!sub&&Notification.permission==='granted'&&
+          (read(consent(uid))==='1'||(admin&&read('ap-push-admin-remember:'+uid)==='1'))){
+          try{
+            sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+          }catch{
+            // Some browsers need a fresh gesture even with permission already granted.
+            sub=null;
+          }
+          if(!valid(token,signal)){if(sub)await invalidate(sub).catch(()=>{});return;}
+          if(sub){trusted=true;currentSub=sub;remember(uid,sub);}
+        }
+        if(sub&&trusted){
+          await saveDevice(uid,sub,signal);
+          if(!valid(token,signal))return;
+          remember(uid,sub);buttons('active');closeWelcome();
+          say('Este dispositivo está registrado para recibir avisos.');
+        }else{
+          buttons('inactive');
+          if(Notification.permission==='granted')say('El permiso ya está activo. Si hace falta, toca Vincular para registrar este dispositivo.');
+          else say('Activa los avisos si quieres recibirlos en este dispositivo.');
+          showWelcome();
+        }
+        attempts=0;
+        last=Date.now();
+      }catch{
+        if(!valid(token,signal))return;
+        if(active)say('Los avisos siguen vinculados. Reintentando la comprobación de conexión…');
+        else {
+          on.disabled=true;
+          say('No se pudo comprobar la conexión de avisos. Reintentaremos sin pedirte permiso otra vez.');
+        }
+        nextTry();
+      }
+    }
+    function check(force=false){
+      if(!visible()||changing)return Promise.resolve();
+      if(checking)return checking;
+      if(!force&&Date.now()-last<30000)return Promise.resolve();
+      const token=epoch,signal=scope.signal;
+      const job=prepare(token,signal).finally(()=>{if(checking===job)checking=null;});
+      checking=job;
+      return job;
+    }
+    views.push({check});
+    function hidePanel(){
+      epoch++;checking=null;last=0;attempts=0;
+      clearTimeout(retry);retry=null;
+      if(openActions?.section===section)closeWelcome();
+      panel.hidden=true;panel.open=false;
+      uid=null;reg=null;key=null;active=false;canTest=false;trusted=false;currentSub=null;
+    }
+    if(section.hidden)hidePanel();else void check(true);
+    new MutationObserver(()=>{if(section.hidden)hidePanel();else void check(true);})
+      .observe(section,{attributes:true,attributeFilter:['hidden']});
+    panel.addEventListener('toggle',()=>{if(panel.open)void check();});
+    window.addEventListener('online',()=>{if(visible()){attempts=0;void check(true);}});
+    window.addEventListener('pageshow',()=>{if(visible())void check();});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&visible())void check();});
+    navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(visible())void check(true);});
+    navigator.serviceWorker?.addEventListener('message',event=>{if(event.data?.type==='ap-push-subscription-change'&&visible())void check(true);});
+    async function enable(){
+      if(!visible()||!reg||!key||!uid||changing||on.disabled)return;
+      const user=uid,signal=scope.signal,token=epoch;
+      changing=true;on.disabled=true;
+      if(openActions&&welcomeOn)welcomeOn.disabled=true;
+      try{
+        if(currentSub&&!trusted){await invalidate(currentSub);currentSub=null;clearMarker();}
+        const sub=currentSub||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+        if(!valid(token,signal)){
+          if(!currentSub)await invalidate(sub).catch(()=>{});
+          return;
+        }
+        trusted=true;currentSub=sub;
+        remember(user,sub);write(stopKey(user),null);
+        await saveDevice(user,sub,signal);
+        if(!valid(token,signal))return;
+        buttons('active');say('Este dispositivo está registrado para recibir avisos.');closeWelcome();
+        attempts=0;last=Date.now();
+      }catch{
+        if(!valid(token,signal))return;
+        if(Notification.permission==='denied'){
+          buttons('inactive',{blocked:true});
+          say('El dispositivo bloqueó los avisos. Puedes cambiarlos desde sus ajustes.');closeWelcome();
+        }else{
+          say(Notification.permission==='granted'
+            ? 'El permiso sigue activo. Reintentaremos guardar el registro.'
+            : 'El dispositivo no concedió permiso. Puedes seguir usando la app.');
+          if(Notification.permission==='granted')nextTry();
+        }
+      }finally{
+        changing=false;
+        if(valid(token,signal)){
+          on.disabled=!key||Notification.permission==='denied';
+          off.disabled=false;
+          if(openActions&&welcomeOn){welcomeStatus.textContent=status.textContent;welcomeOn.disabled=on.disabled;}
         }
       }
     }
-    on.addEventListener('click',()=>void enableDevice());
+    on.addEventListener('click',()=>void enable());
     off.addEventListener('click',async()=>{
-      off.disabled=true;
+      if(!visible()||!uid||changing)return;
+      const user=uid, signal=scope.signal, token=epoch;
+      const sub=currentSub, ep=sub?.endpoint||marker()?.endpoint;
+      changing=true;off.disabled=true;
+      write(stopKey(user),'1');
       try {
-        const user=(await session())?.user;
-        if (user) forget(user.id);
-        await unsubscribe(); buttons(false); await prepare(); say('Notificaciones desactivadas en este dispositivo.');
+        await invalidate(sub);
+        if(!valid(token,signal))return;
+        currentSub=null;trusted=false;clearMarker(user);
+        if(ep)await detach(user,ep,signal).catch(()=>{});
+        if(valid(token,signal)){buttons('inactive');say('Notificaciones desactivadas en este dispositivo.');}
+      }catch{if(valid(token,signal))say('No se confirmó la desactivación. Intenta nuevamente.');}
+      finally{
+        changing=false;
+        if(valid(token,signal)){off.disabled=false;on.disabled=!key;}
       }
-      catch {say('No se pudo completar la desactivación. Intenta de nuevo.');}
-      finally {off.disabled=false;}
     });
     test.addEventListener('click',async()=>{
       test.disabled=true;
-      try {
-        const sub=await reg?.pushManager.getSubscription();
-        if (!sub) throw Error('not subscribed');
-        const out=await api.functions.invoke('ap-push',{body:{mode:'test',endpoint:sub.endpoint}});
-        if (out.error || !out.data?.queued) throw Error('test unavailable');
+      try{
+        const sub=await reg?.pushManager?.getSubscription();
+        if(!sub)throw Error('not subscribed');
+        const r=await api.functions.invoke('ap-push',{body:{mode:'test',endpoint:sub.endpoint}});
+        if(r.error||!r.data?.queued)throw Error('test unavailable');
         say('Prueba en camino. Sal a la pantalla de inicio y espera el aviso.');
-      } catch {say('Prueba no disponible para esta cuenta o enviada hace menos de un minuto.');}
-      finally {test.disabled=false;}
+      }catch{say('Prueba no disponible para esta cuenta o enviada hace menos de un minuto.');}
+      finally{test.disabled=false;}
     });
   }
 })();

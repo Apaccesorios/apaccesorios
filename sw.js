@@ -1,14 +1,14 @@
 
-const CACHE = 'ap-accesorios-v39-agregar-al-inicio';
+const CACHE = 'ap-accesorios-v40-avisos-estables';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=19-fondo-visor',
-  './app.js?v=26-fondo-visor',
+  './app.js?v=27-avisos-estables',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
-  './ap-push.js?v=5',
+  './ap-push.js?v=6-reconexion',
   './ap-support.js?v=6-cierre-inactivo',
   './ap-support.css?v=6-botones-alineados',
   './shipping-ui.js?v=3',
@@ -148,6 +148,12 @@ self.addEventListener('fetch', event => {
       return await cache.match(request) || Response.error();
     }
   })());
+});
+
+// If a browser rotates its push subscription, ask the open signed-in app to repair it.
+self.addEventListener('pushsubscriptionchange',event=>{
+  event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:false})
+    .then(clients=>{for(const client of clients)client.postMessage({type:'ap-push-subscription-change'});}));
 });
 
 // Payload and click destinations are intentionally limited to this app.
