@@ -2006,6 +2006,7 @@ async function cerrarSesion() {
     return;
   }
 
+  window.apTransfer?.reset();
   limpiarFormulario();
 
   customerProducts = [];
@@ -2687,6 +2688,8 @@ async function desactivarProducto(product) {
 // ACTUALIZAR INVENTARIO
 // ==================================================
 
+document.getElementById('apLatePayments')
+  ?.addEventListener('click',()=>transferModule()?.lateQueue());
 document.getElementById('refreshProductsBtn')
   ?.addEventListener('click', cargarProductos);
 
@@ -2765,7 +2768,8 @@ async function cargarPedidos() {
 
     adminOrders = data || [];
     await Promise.all([cargarDestinatariosPedidos(adminOrders), window.apShipping?.loadDeliveryDetails(adminOrders)]);
-    await Promise.all([cargarFotosHistoricasPedidosAdmin(adminOrders), window.apCod?.load(adminOrders)]);
+    await Promise.all([cargarFotosHistoricasPedidosAdmin(adminOrders), window.apCod?.load(adminOrders),
+      transferModule()?.adminFlags(adminOrders).catch(()=>{})]);
     mostrarPedidosAdmin();
 
     ordersMessage.textContent = adminOrders.length
@@ -3190,16 +3194,12 @@ function crearTarjetaPedido(order) {
 
           try {
 
-            const { error } = await supabaseClient.rpc(
-
-              'admin_aprobar_comprobante_compra',
-
-              {
-                p_sale_id: order.id,
-                p_observaciones: null
-              }
-
-            );
+            const operation=()=>supabaseClient.rpc('admin_aprobar_comprobante_compra',{
+              p_sale_id:order.id,p_observaciones:null
+            });
+            const answer=await (transferModule()?.approve(order,operation)??operation());
+            if(answer===null)return;
+            const {error}=answer;
 
             if (error) throw error;
 
@@ -3577,7 +3577,8 @@ async function cargarPedidosCliente() {
 
     const orders = data || [];
     await Promise.all([cargarDestinatariosPedidos(orders), window.apShipping?.loadDeliveryDetails(orders),
-      cargarBonosPedidosCliente(orders)]);
+      cargarBonosPedidosCliente(orders),
+      transferModule()?.loadOrders(orders).catch(()=>{})]);
     if(!ordersLive())return;
     customerOrders=orders;
     mostrarPedidosCliente();
@@ -4602,6 +4603,7 @@ if(order.payment_type==='contado' && order.payment_mode==='transferencia'){
 window.apShipping?.renderDeliveryDetails(card,order);
 mostrarDestinatarioPedido(card, order);
 void window.apShipping?.guideBox(card,order);
+transferModule()?.customerBox(card,order,cargarPedidosCliente);
 
 // CONFIRMAR RECEPCIÓN DEL PEDIDO
 // ==================================================
@@ -5497,9 +5499,11 @@ function actualizarResumenCheckout() {
 // CARGAR MEDIOS DE PAGO DESDE SUPABASE
 // ==================================================
 
+function transferModule(){ return window.apTransfer?.init(supabaseClient); }
+
 async function cargarMediosPagoClientes() {
   const { data, error } = await supabaseClient.rpc(
-    'cliente_medios_pago_disponibles'
+    'ap_transfer_methods'
   );
 
   if (error) {
@@ -5565,6 +5569,8 @@ async function actualizarOpcionesCheckout() {
   area.replaceChildren();
 
   if (message) message.textContent = '';
+  const submit=document.getElementById('checkoutSubmitBtn');
+  if(submit)submit.textContent=tipoPagoSeleccionado==='contado'&&modalidadContadoSeleccionada==='transferencia'?'Reservar pedido':'Confirmar pedido';
   actualizarResumenCheckout();
   actualizarCupoConBono();
 
@@ -5591,7 +5597,7 @@ async function actualizarOpcionesCheckout() {
       <span>
         <strong>Transferencia o consignación</strong>
         <small>
-          Realiza el pago y adjunta el comprobante.
+          Primero reserva tu pedido. Luego podrás transferir y enviar el comprobante.
         </small>
       </span>
     `;
@@ -5720,6 +5726,7 @@ async function actualizarOpcionesCheckout() {
 
       label.textContent =
         'Selecciona tu medio de pago';
+      label.htmlFor='checkoutPaymentMethod';
 
       const select = document.createElement('select');
 
@@ -5752,74 +5759,9 @@ async function actualizarOpcionesCheckout() {
 
         medioPagoSeleccionado = select.value;
 
-        const method = mediosPagoDisponibles.find(
-          item => item.id === medioPagoSeleccionado
-        );
-
-        mostrarDetalleMedioPago(method);
-
       });
-
       field.append(label, select);
-
-      // ==================================================
-      // DETALLE BANCARIO
-      // ==================================================
-
-      const detail = document.createElement('div');
-
-      detail.id = 'checkoutPaymentDetail';
-
-      detail.className = 'checkout-payment-detail';
-
-      // ==================================================
-      // ADJUNTAR COMPROBANTE
-      // ==================================================
-
-      const fileField = document.createElement('div');
-
-      fileField.className = 'checkout-field';
-
-      const fileLabel = document.createElement('label');
-
-      fileLabel.textContent =
-        'Adjunta el comprobante de pago';
-
-      const fileInput = document.createElement('input');
-
-      fileInput.type = 'file';
-
-      fileInput.id = 'checkoutPurchaseProof';
-
-      fileInput.accept =
-        'image/jpeg,image/png,image/webp';
-
-      fileInput.addEventListener('change', () => {
-
-        comprobanteCompraSeleccionado =
-          fileInput.files && fileInput.files[0]
-            ? fileInput.files[0]
-            : null;
-
-      });
-
-      const fileNote = document.createElement('small');
-
-      fileNote.textContent =
-        'Formatos JPG, PNG o WEBP. Tamaño máximo: 5 MB.';
-
-      fileField.append(
-        fileLabel,
-        fileInput,
-        fileNote
-      );
-
-      area.append(
-        field,
-        detail,
-        fileField
-      );
-
+      area.append(field, document.createTextNode('Mostraremos los datos y el monto exacto después de reservar tu pedido.'));
       medioPagoSeleccionado = '';
 
     } catch (error) {
@@ -6022,37 +5964,6 @@ function validarCheckout() {
       );
     }
 
-    if (!comprobanteCompraSeleccionado) {
-      throw new Error(
-        'Adjunta el comprobante de tu transferencia.'
-      );
-    }
-
-    const tiposPermitidos = [
-      'image/jpeg',
-      'image/png',
-      'image/webp'
-    ];
-
-    if (
-      !tiposPermitidos.includes(
-        comprobanteCompraSeleccionado.type
-      )
-    ) {
-      throw new Error(
-        'El comprobante debe ser JPG, PNG o WEBP.'
-      );
-    }
-
-    if (
-      comprobanteCompraSeleccionado.size >
-      5 * 1024 * 1024
-    ) {
-      throw new Error(
-        'El comprobante no puede superar los 5 MB.'
-      );
-    }
-
     return;
   }
 
@@ -6220,36 +6131,36 @@ async function confirmarPedido() {
     }
 
 
-    // IDENTIFICAR MEDIO DE PAGO
-
-    const metodoSeleccionado =
-      tipoPagoSeleccionado === 'contado' &&
-      modalidadContadoSeleccionada === 'transferencia'
-        ? mediosPagoDisponibles.find(
-            method => method.id === medioPagoSeleccionado
-          )
-        : null;
-
-    // PREPARAR DESCRIPCIÓN DEL PAGO
-
-    let detallePago = '';
-
-    if (tipoPagoSeleccionado === 'contado') {
-      if (modalidadContadoSeleccionada === 'transferencia') {
-        detallePago =
-          'Pago anticipado por transferencia: ' +
-          (metodoSeleccionado?.name || 'Medio seleccionado') +
-          ' · Comprobante adjunto';
-      } else {
-        detallePago = 'Pago contra entrega';
+    if(tipoPagoSeleccionado==='contado' && modalidadContadoSeleccionada==='transferencia'){
+      const transfer=transferModule();
+      if(!transfer)throw new Error('Vuelve a abrir la app para reservar tu pedido.');
+      enviandoPedido=true;
+      confirmButton.disabled=true;
+      confirmButton.textContent='Reservando…';
+      message.textContent='Comprobando el total y reservando los productos…';
+      const shippingScope=window.apShipping?.get()?.shipping_scope;
+      try{
+        const data=await transfer.reserve(sessionData.session.user.id,{
+          p_products:productosParaEnviar,p_delivery:delivery,p_recipient_mode:destinatario.mode,
+          p_recipient_name:destinatario.name||null,p_payment_method_id:medioPagoSeleccionado,p_expected_total:gross
+        });
+        if(!checkoutLive())return;
+        carrito.clear();
+        storeCustomerCart();
+        volverAlCarrito();
+        cerrarCarrito();
+        mostrarVistaCliente('orders');
+        void transfer.open({...data,shipping_scope:shippingScope||null},cargarPedidosCliente);
+        void cargarCatalogoClientes();
+      }catch(error){
+        if(!checkoutLive())return;
+        message.textContent=(error.message||'No pudimos confirmar la reserva.')+' Si hubo un problema de conexión, revisa Mis pedidos antes de volver a intentar. Aún no transfieras.';
       }
-    } else {
-      detallePago =
-        'Compra a crédito · Frecuencia: ' +
-        (frecuenciaSeleccionada === 'weekly'
-          ? 'Semanal'
-          : 'Quincenal');
+      return;
     }
+    let detallePago=tipoPagoSeleccionado==='credito'
+      ?'Compra a crédito · Frecuencia: '+(frecuenciaSeleccionada==='weekly'?'Semanal':'Quincenal')
+      :'Pago contra entrega';
 
     // CONFIRMAR CON EL CLIENTE
 
@@ -6282,55 +6193,6 @@ async function confirmarPedido() {
 
     message.textContent =
       'Verificando disponibilidad, pago y registrando tu pedido...';
-
-    // PREPARAR RUTA DEL COMPROBANTE
-
-    let proofPath = null;
-
-    if (
-      tipoPagoSeleccionado === 'contado' &&
-      modalidadContadoSeleccionada === 'transferencia'
-    ) {
-      const archivo = comprobanteCompraSeleccionado;
-
-      const extensiones = {
-        'image/jpeg': 'jpg',
-        'image/png': 'png',
-        'image/webp': 'webp'
-      };
-
-// ==================================================
-// SUBIR COMPROBANTE DE PAGO
-// ==================================================
-
-      const extension = extensiones[archivo.type];
-
-      if (!extension) {
-        throw new Error('Formato de comprobante no permitido.');
-      }
-
-      proofPath =
-        `${sessionData.session.user.id}/` +
-        `${crypto.randomUUID()}.${extension}`;
-
-      message.textContent = 'Subiendo comprobante de pago...';
-
-      const { error: uploadError } = await supabaseClient
-        .storage
-        .from('comprobantes_compras')
-        .upload(proofPath, archivo, {
-          cacheControl: '3600',
-          upsert: false,
-          contentType: archivo.type
-        });
-
-      if (uploadError) {
-        throw new Error(
-          'No se pudo subir el comprobante. Intenta nuevamente: ' +
-          uploadError.message
-        );
-      }
-    }
 
     // ==================================================
     // REGISTRAR PEDIDO EN SUPABASE
@@ -6368,7 +6230,7 @@ async function confirmarPedido() {
             ? modalidadContadoSeleccionada
             : null,
 
-        p_proof_path: proofPath,
+        p_proof_path: null,
         p_recipient_mode: destinatario.mode,
         p_recipient_name: destinatario.name,
         p_delivery: delivery,
@@ -6521,7 +6383,7 @@ tipoPagoSeleccionado = 'contado';
 
       if (confirmButton) {
         confirmButton.disabled = false;
-        confirmButton.textContent = 'Confirmar pedido';
+        confirmButton.textContent = checkoutAbierto&&tipoPagoSeleccionado==='contado'&&modalidadContadoSeleccionada==='transferencia'?'Reservar pedido':'Confirmar pedido';
       }
 
       renderizarCarrito();

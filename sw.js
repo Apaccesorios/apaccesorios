@@ -1,11 +1,12 @@
 
-const CACHE = 'ap-accesorios-v49-cuotas';
+const CACHE = 'ap-accesorios-v50-reserva';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=21-cuotas',
-  './app.js?v=30-cuotas',
+  './styles.css?v=22-reserva',
+  './ap-transfer.js?v=1',
+  './app.js?v=31-reserva',
   './ap-public-catalog.css?v=1',
   './ap-public-catalog.js?v=1',
   './vendor/supabase-2.120.1.js?v=2.120.1',

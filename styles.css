@@ -3053,3 +3053,12 @@ dialog.ap-viewer-full-overlay::backdrop { background: transparent; }
 .ap-orders-next { padding:.85rem 1rem;margin:.6rem 0 1rem;border:1px solid var(--gold);border-radius:.85rem;background:var(--panel); }
 .ap-orders-next h3,.ap-orders-next p { margin:0 0 .45rem; }
 .ap-orders-next button { min-height:44px; }
+
+.ap-transfer-dialog { width:min(34rem,calc(100% - 1.5rem));max-height:min(85dvh,45rem);overflow:auto; }
+.ap-transfer-dialog::backdrop { background:rgba(0,0,0,.67); }
+.ap-transfer-body,.ap-transfer-proof { display:grid;gap:.65rem; margin-block:.85rem; }
+.ap-transfer-body p,.ap-transfer-details { margin:0; }
+.ap-transfer-order { margin-block:1rem;padding:.8rem;border:1px solid var(--line);border-radius:.7rem; }
+.ap-transfer-details { display:grid;grid-template-columns:auto minmax(0,1fr);gap:.4rem .75rem;padding:.75rem;border:1px solid var(--line);border-radius:.7rem;}
+.ap-transfer-details dd { margin:0;overflow-wrap:anywhere; }
+.ap-transfer-dialog button { min-height:44px; }

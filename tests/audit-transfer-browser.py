@@ -1,0 +1,99 @@
+from pathlib import Path
+from functools import partial
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from threading import Thread
+from playwright.sync_api import sync_playwright,expect
+import os,shutil
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+
+root=Path(__file__).resolve().parents[1]
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)))
+Thread(target=server.serve_forever,daemon=True).start()
+url=f'http://127.0.0.1:{server.server_port}'
+stub=r"""
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const catalog=[
+{id:id(11),name:'Reloj edición clásica',description:'Batería incluida',category:'Tecnología',sale_price:30000,image_url:null},
+{id:id(12),name:'Cable USB',description:'Trenzado',category:'Tecnologia',sale_price:10000,image_url:null},
+{id:id(13),name:'Anillo básico',description:'Acero',category:'Accesorios',sale_price:17500,image_url:null}
+];
+window.APCase={load:0,user:1,calls:[],authcb:[],defer:false};
+window.supabase={createClient:()=>({
+ storage:{from:()=>({upload:async(path,file)=>{APCase.calls.push('upload');APCase.upload={path,size:file.size};return {data:{path}};}})},
+ auth:{getSession:async()=>({data:{session:{user:{id:id(APCase.user)}}}}),getUser:async()=>({data:{user:{id:id(APCase.user)}}}),
+ onAuthStateChange:cb=>{APCase.authcb.push(cb);return{}},signOut:async()=>({})},
+ from(table){
+   APCase.calls.push(table);
+   const q={select:()=>q,order:()=>q,eq:()=>q,limit:()=>q,
+    maybeSingle:async()=>({data:null}),single:async()=>({data:table==='profiles'?{full_name:'Cliente de prueba',role:'customer'}:{id:id(APCase.user)}}),
+    then:(resolve,reject)=>Promise.resolve({data:table==='catalogo_clientes'?catalog:table==='sales' ? [{id:id(501),sale_date:'2026-12-18',status:'pending',total:30000,payment_type:'contado',payment_mode:'contra_entrega',sale_items:[]}]:[]}).then(resolve,reject)};
+   return q;
+ },
+ rpc:async(name,p)=>{
+   APCase.calls.push(name);
+   const reservation={sale_id:id(501),state:'awaiting_payment',total:30000,expires_at:new Date(Date.now()+600000).toISOString(),payment_method:{name:'Transferencia Demo',account_number:'1122334455'}};
+   if(name==='ap_transfer_methods')return {data:[{id:id(700),name:'Transferencia Demo'}]};
+   if(name==='ap_transfer_reserve'){
+     if(APCase.reserveFail)return {error:{message:'Cambió el total. No transfieras.'}};
+     APCase.reserveArgs=p; return {data:reservation};
+   }
+   if(name==='ap_transfer_get')return {data:{...reservation,state:APCase.proof?'proof_pending':'awaiting_payment',payment_method:APCase.proof?null:reservation.payment_method}};
+   if(name==='ap_transfer_overview')return {data:APCase.reserveArgs?[{sale_id:id(501),state:APCase.proof?'proof_pending':'awaiting_payment'}]:[]};
+   if(name==='ap_transfer_attach_proof'){APCase.proof=p;return {data:{...reservation,state:'proof_pending',payment_method:null}};}
+   if(name==='confirmar_pedido_cliente_v5'){
+     if(APCase.defer)await new Promise(resolve=>{APCase.finish=resolve;});
+     return {data:id(501)};
+   }
+   return {data:[]};
+ },
+ channel(){const c={on:()=>c,subscribe:()=>c};return c}
+})};
+"""
+A='00000000-0000-4000-8000-000000000001'
+B='00000000-0000-4000-8000-000000000002'
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ for width in (320,390,1024):
+  ctx=b.new_context(viewport={'width':width,'height':800},service_workers='block')
+  ctx.route('**/vendor/supabase-2.120.1.js*',lambda r:r.fulfill(content_type='application/javascript',body=stub))
+  ctx.route('https://edazffbsoslkwprogdiv.supabase.co/**',lambda r:r.abort())
+  pg=ctx.new_page();errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
+  pg.goto(url)
+  pg.locator('#customerCatalog article').first.get_by_role('button',name='Agregar al carrito').click()
+  pg.evaluate("""()=>{
+     validarCheckout=()=>{};
+     window.apShipping={...window.apShipping,get:()=>({shipping_scope:'national',national_enabled:true}),reset:()=>{},confirmed:()=>({
+       delivery:{address:'Calle Demo',barrio:'Prueba',city:'Bogotá',phone:'3000000000'},receiver:{name:null,mode:'anyone'}
+     })};
+     abrirCarrito(); checkoutAbierto=true;document.getElementById('checkoutArea').hidden=false;
+     document.getElementById('checkoutPaymentStep').hidden=false;
+     tipoPagoSeleccionado='contado';modalidadContadoSeleccionada='transferencia';
+     void actualizarOpcionesCheckout();
+  }""")
+  method=pg.locator('#checkoutPaymentMethod')
+  method.select_option(label='Transferencia Demo')
+  expect(pg.get_by_text('1122334455')).to_have_count(0)
+  assert not pg.evaluate("APCase.calls.includes('upload') || APCase.calls.includes('cliente_medios_pago_disponibles')")
+  pg.evaluate("APCase.reserveFail=true; void confirmarPedido()")
+  expect(pg.locator('#checkoutMessage')).to_contain_text('No transfieras')
+  expect(pg.get_by_text('1122334455')).to_have_count(0)
+  pg.evaluate("APCase.reserveFail=false; void confirmarPedido()")
+  d=pg.get_by_role('dialog',name='Pago por transferencia')
+  expect(d).to_be_visible()
+  expect(d.get_by_text('1122334455')).to_be_visible()
+  expect(d).to_contain_text('El flete no está incluido')
+  assert not pg.evaluate("APCase.calls.includes('upload') || !APCase.reserveArgs || APCase.reserveArgs.p_expected_total!==30000")
+  d.get_by_role('button',name='Cerrar').click()
+  pg.get_by_role('button',name='Ver reserva y comprobante').click()
+  expect(d).to_be_visible()
+  d.locator('input[type=file]').set_input_files({'name':'demo.png','mimeType':'image/png','buffer':b'demo'})
+  d.get_by_role('button',name='Enviar comprobante').click()
+  expect(d).to_contain_text('Comprobante en revisión')
+  expect(d.get_by_text('1122334455')).to_have_count(0)
+  assert pg.evaluate("APCase.proof.p_sale_id.endsWith('000000000501') && APCase.calls.indexOf('ap_transfer_reserve')<APCase.calls.indexOf('upload')")
+  assert not errors,errors
+  ctx.close()
+ b.close()
+print('OK: reserva/reintento antes de revelar cuenta, reingreso y comprobante después (320/390/1024px).')
