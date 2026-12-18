@@ -11,6 +11,7 @@
   const showing=()=>!catalog.hidden&&!login.hidden;
   const cartBadge=el('apPublicCartBadge'), refreshBtn=el('apPublicCheckoutRefresh');
   const result=el('apPublicResults'), message=el('apPublicMessage'), query=el('apPublicQuery'), category=el('apPublicCategory');
+  const categoryStatus=el('apPublicCategoryStatus');
   const sort=el('apPublicSort'), availableOnly=el('apPublicAvailable'), resetFilters=el('apPublicResetFilters');
   const hasFilters=()=>!!(query.value.trim()||category.value||availableOnly?.checked);
   const changedOrder=()=>!!sort?.value&&sort.value!=='name_asc';
@@ -241,16 +242,29 @@
       if(token!==request||!showing())return;
       if(reset)more.hidden=true;
       const detail=snapshot.length?'Vista guardada. No pudimos actualizar precios ni disponibilidad. ':'No pudimos cargar el catálogo. ';
-      message.replaceChildren(document.createTextNode(detail),btn('Reintentar',()=>void load(reset)));
+      message.replaceChildren(document.createTextNode(detail),btn('Reintentar',()=>{void fillCategories();void load(reset);}));
     }finally{if(token===request)more.disabled=false;}
   }
+  let categoryPending=false,categoriesReady=false;
   async function fillCategories(){
-    if(category.options.length>1)return;
+    if(categoriesReady||categoryPending)return;
+    categoryPending=true;category.disabled=true;
+    if(categoryStatus){
+      categoryStatus.hidden=false;
+      categoryStatus.textContent='Cargando categorías…';
+    }
     try{
       const {data,error}=await supabaseClient.rpc('ap_public_catalogue_categories');
-      if(!Array.isArray(data)||error)return;
-      for(const row of data){if(typeof row.category==='string')category.add(new Option(row.category,row.category));}
-    }catch{}
+      if(!Array.isArray(data)||error)throw Error('categories');
+      for(const row of data){if(typeof row?.category==='string')category.add(new Option(row.category,row.category));}
+      categoriesReady=true;category.disabled=false;
+      if(categoryStatus){categoryStatus.hidden=true;categoryStatus.replaceChildren();}
+    }catch{
+      categoryStatus?.replaceChildren(
+        document.createTextNode('No pudimos cargar las categorías. '),
+        btn('Reintentar categorías',()=>void fillCategories())
+      );
+    }finally{categoryPending=false;}
   }
   let active=false;
   function syncHome(){

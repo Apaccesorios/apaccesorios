@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-comprobante-cupo-v35';
+const CACHE = 'ap-accesorios-recuperacion-v36';
 
 const FILES = [
   './',
@@ -13,11 +13,11 @@ const FILES = [
   './ap-guest-review.js?v=2-fotos',
   './ap-review-photos.js?v=1',
   './ap-guest-support.js?v=1',
-  './ap-guest-checkout.js?v=16-foto',
+  './ap-guest-checkout.js?v=17-confirmacion',
   './ap-guest-checkout.css?v=9-ayuda',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=15-filtros',
-  './ap-public-catalog.js?v=14-compra-ficha',
+  './ap-public-catalog.js?v=15-reintentar',
   './ap-product-share.js?v=2-compra-ficha',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=5-cuotas-vigentes',

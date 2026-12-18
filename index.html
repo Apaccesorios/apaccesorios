@@ -88,10 +88,10 @@
   <script defer src="ap-guest-challenge.js?v=2"></script>
   <script defer src="app.js?v=44-cupo-manual" onerror="apBoot.error()"></script>
   <script defer src="ap-product-share.js?v=2-compra-ficha"></script>
-  <script defer src="ap-public-catalog.js?v=14-compra-ficha"></script>
+  <script defer src="ap-public-catalog.js?v=15-reintentar"></script>
   <script defer src="ap-guest-review.js?v=2-fotos"></script>
   <script defer src="ap-guest-support.js?v=1"></script>
-  <script defer src="ap-guest-checkout.js?v=16-foto"></script>
+  <script defer src="ap-guest-checkout.js?v=17-confirmacion"></script>
   <script defer src="ap-share.js?v=1"></script>
   <link rel="stylesheet" href="styles.css?v=30-tema-compacto" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
@@ -254,10 +254,11 @@
         <p id="apPublicHomeNotice" class="muted" role="status" hidden></p>
         <div class="ap-public-controls">
           <label>Buscar <input id="apPublicQuery" type="search" maxlength="100" placeholder="Producto o categoría"></label>
-          <label>Categoría <select id="apPublicCategory"><option value="">Todas</option></select></label>
+          <label>Categoría <select id="apPublicCategory" aria-describedby="apPublicCategoryStatus"><option value="">Todas</option></select></label>
           <label>Ordenar <select id="apPublicSort"><option value="name_asc">Nombre A a Z</option><option value="name_desc">Nombre Z a A</option><option value="price_asc">Precio: menor a mayor</option><option value="price_desc">Precio: mayor a menor</option></select></label>
           <label class="ap-sort-check"><input type="checkbox" id="apPublicAvailable"> Solo disponibles</label>
         </div>
+        <p id="apPublicCategoryStatus" class="muted" role="status" hidden></p>
         <div class="ap-public-search-status">
           <p id="apPublicMessage" class="muted" role="status" tabindex="-1">Cargando productos…</p>
           <button type="button" class="secondary-btn" id="apPublicResetFilters" hidden>Limpiar filtros</button>

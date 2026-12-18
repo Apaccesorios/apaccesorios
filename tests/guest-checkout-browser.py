@@ -60,7 +60,12 @@ window.supabase={createClient:(url,key,options)=>{
         return {data:result()};
       }
       if(name==='ap_guest_order_for_attempt')return {data:null};
-      if(name==='ap_guest_attach_proof'){state='proof_pending';return {data:result()};}
+      if(name==='ap_guest_attach_proof'){
+        if(GC.proofResponse==='empty')return {data:null};
+        if(GC.proofResponse==='foreign')return {data:{...result(),sale_id:id(777),state:'proof_pending'}};
+        state='proof_pending';
+        return GC.proofResponse==='lost'?{data:null,error:{message:'response lost'}}:{data:result()};
+      }
       if(name==='ap_guest_orders')return {data:[result()]};
       if(name==='ap_guest_get_order')return {data:result()};
       if(name==='ap_guest_confirm_receipt'){if(GC.rejectReceipt)return {data:false};state='delivered';return {data:true};}
@@ -241,8 +246,17 @@ with sync_playwright() as pw:
             d.get_by_role('button',name='Ya pagué · Adjuntar foto').click()
             assert page.evaluate('window.guestPhotoPicked===true')
             photo.set_input_files({'name':'prueba.jpg','mimeType':'image/jpeg','buffer':bytes([255,216,255,224])})
+            for response in ('empty','foreign'):
+                page.evaluate("r=>GC.proofResponse=r",response)
+                d.get_by_role('button',name='Enviar comprobante').click()
+                expect(d.get_by_text('no realices otro pago',exact=False)).to_be_visible()
+                expect(d.get_by_text('Comprobante en revisión',exact=True)).to_have_count(0)
+                assert photo.evaluate('e=>e.files.length')==1
+            page.evaluate("GC.proofResponse='lost'")
             d.get_by_role('button',name='Enviar comprobante').click()
             expect(d.get_by_text('Comprobante en revisión',exact=True)).to_be_visible()
+            assert page.evaluate("GC.calls.filter(x=>x[0]==='upload').length") == 1
+            assert page.evaluate("new Set(GC.calls.filter(x=>x[0]==='ap_guest_attach_proof').map(x=>x[1].p_proof_path)).size") == 1
             expect(d.get_by_text('TEST-4242')).to_have_count(0)
             events=page.evaluate("GC.calls.filter(c=>c[0]==='ap_guest_order_create')")
             assert len(events)==3 and len({e[1]['p_request_id'] for e in events})==1

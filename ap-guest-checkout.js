@@ -744,15 +744,25 @@
           !/already exists|duplicate/i.test(String(error.message||'')))throw Error('upload');
         proof.uploaded=true;
       }
-      const {data,error}=await api.rpc('ap_guest_attach_proof',{p_sale_id:sale,p_proof_path:proof.path});
-      if(!live(token))return;
-      if(error)throw error;
-      const updated=normalizeOrder(data);
-      if(updated&&!canSendProof(updated)){say('');displayOrder(updated);}
-      else{
-        say('');
-        displayOrder({...order,state:data?.state==='late_review'?'late_review':'proof_pending'});
+      const confirmedProof=data=>{
+        const verified=normalizeOrder(data);
+        return verified?.sale_id===sale&&verified.payment_mode==='transferencia'&&
+          ['proof_pending','late_review','approved'].includes(verified.state)?verified:null;
+      };
+      let updated=null;
+      try{
+        const {data,error}=await api.rpc('ap_guest_attach_proof',{p_sale_id:sale,p_proof_path:proof.path});
+        if(!error)updated=confirmedProof(data);
+      }catch{}
+      if(!live(token)||order?.sale_id!==sale)return;
+      if(!updated){
+        say('Verificando si quedó registrado el comprobante…');
+        const {data,error}=await api.rpc('ap_guest_get_order',{p_sale_id:sale});
+        if(!live(token)||order?.sale_id!==sale)return;
+        if(!error)updated=confirmedProof(data);
       }
+      if(!updated)throw Error('unconfirmed');
+      say('');displayOrder(updated);
     }catch(e){
       if(live(token))say(e.message==='session'?'No se pudo recuperar tu sesión. No realices otro pago.':
         'No se pudo confirmar el envío del comprobante. Reintenta con el mismo archivo; no realices otro pago.');
