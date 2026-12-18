@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-busqueda-admin-v30';
+const CACHE = 'ap-accesorios-catalogo-rapido-v31';
 
 const FILES = [
   './',
@@ -16,7 +16,7 @@ const FILES = [
   './ap-guest-checkout.css?v=9-ayuda',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=15-filtros',
-  './ap-public-catalog.js?v=12-filtros',
+  './ap-public-catalog.js?v=13-inicio-rapido',
   './ap-product-share.js?v=1',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=5-cuotas-vigentes',
@@ -25,7 +25,7 @@ const FILES = [
   './ap-support.css?v=7-contexto',
   './shipping-ui.js?v=4-guia-texto',
   './shipping-ui.css?v=4-guia-texto',
-  './product-gallery.js?v=3-catalogo-rapido',
+  './product-gallery.js?v=4-fotos-ligeras',
   './product-gallery.css?v=1',
   './ap-profile.js?v=2-reintentar',
   './ap-profile.css?v=1',

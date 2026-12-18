@@ -58,15 +58,15 @@ with sync_playwright() as p:
         photo.click()
         gal.get_by_role('button',name='Cerrar fotos').click()
         expect(gal).to_be_hidden()
-        # After category selection use the original, and do not stretch the only card.
+        # Filtering keeps the light card preview at its normal width. The viewer uses the original.
         page.unroute('https://*.supabase.co/**')
         page.route('https://*.supabase.co/**',lambda r:r.fulfill(path=root/'ap-icon-512.png',content_type='image/png'))
         page.locator('#apPublicCategory').select_option('Gafas')
         card=page.locator('#apPublicResults article')
         expect(card).to_have_count(1)
         preview=card.locator('img')
-        page.wait_for_function("document.querySelector('#apPublicResults img')?.naturalWidth===512")
-        assert preview.evaluate("i=>i.src.endsWith('.jpg') && !i.src.includes('catalog-previews')")
+        page.wait_for_function("document.querySelector('#apPublicResults img')?.naturalWidth > 0")
+        assert preview.evaluate("i=>i.src.endsWith('-v1.webp') && i.src.includes('catalog-previews')")
         assert card.bounding_box()['width'] < page.locator('#apPublicResults').bounding_box()['width'] * .76
         photo.click()
         original=gal.get_by_role('img',name='Gafas Prueba')
@@ -98,5 +98,5 @@ with sync_playwright() as p:
         assert scale()==1
         gal.get_by_role('button',name='Cerrar fotos').click()
         expect(gal).to_be_hidden()
-        print('OK preview, filtered original, stable card, pinch, pan and closing',width)
+        print('OK preview (including filtered), original viewer, stable card, pinch, pan and closing',width)
         c.close()

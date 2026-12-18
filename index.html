@@ -57,14 +57,37 @@
   </script>
   <script defer src="ap-install.js?v=5-confirmar"></script>
   <link rel="preconnect" href="https://edazffbsoslkwprogdiv.supabase.co" crossorigin>
+  <script>
+    (() => {
+      // Start the anonymous, read-only first page while the app bundle loads.
+      const origin = 'https://edazffbsoslkwprogdiv.supabase.co';
+      const key = 'sb_publishable_5BYHRIsSwOUJ0mm_O6HLIw_qJPDg5r2';
+      try {
+        if (localStorage.getItem('sb-edazffbsoslkwprogdiv-auth-token')) return;
+      } catch {}
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      const promise = fetch(origin + '/rest/v1/rpc/ap_public_catalogue_v2', {
+        method: 'POST', credentials: 'omit', redirect: 'error', signal: controller.signal,
+        headers: {apikey:key, Authorization:'Bearer ' + key,
+          'Content-Type':'application/json', 'Content-Profile':'public'},
+        body: JSON.stringify({p_offset:0,p_limit:30})
+      }).then(response => response.ok ? response.json() : null)
+        .then(rows => Array.isArray(rows) && rows.length <= 30 ? rows : null)
+        .catch(() => null).finally(() => clearTimeout(timeout));
+      // Consumed only once and never used if an old tab is restored later.
+      const started = performance.now();
+      window.apFirstCataloguePage = () => performance.now() - started < 10000 ? promise : null;
+    })();
+  </script>
   <script defer src="vendor/supabase-2.120.1.js?v=2.120.1" onerror="apBoot.error()"></script>
-  <script defer src="product-gallery.js?v=3-catalogo-rapido"></script>
+  <script defer src="product-gallery.js?v=4-fotos-ligeras"></script>
   <script defer src="ap-transfer.js?v=1"></script>
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
   <script defer src="app.js?v=41-buscar-admin" onerror="apBoot.error()"></script>
   <script defer src="ap-product-share.js?v=1"></script>
-  <script defer src="ap-public-catalog.js?v=12-filtros"></script>
+  <script defer src="ap-public-catalog.js?v=13-inicio-rapido"></script>
   <script defer src="ap-guest-review.js?v=2-fotos"></script>
   <script defer src="ap-guest-support.js?v=1"></script>
   <script defer src="ap-guest-checkout.js?v=13-casos"></script>
