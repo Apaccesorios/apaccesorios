@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-catalogo-fotos-espacio-v5';
+const CACHE = 'ap-accesorios-un-volver-credito-v6';
 
 const FILES = [
   './',
