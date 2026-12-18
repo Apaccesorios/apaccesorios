@@ -1,11 +1,11 @@
 
-const CACHE = 'ap-accesorios-v34-arranque-local';
+const CACHE = 'ap-accesorios-v35-cotejo-cedula';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=18-barra-contraste',
-  './app.js?v=22-inicio',
+  './app.js?v=23-cotejo-cedula',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',

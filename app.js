@@ -736,7 +736,7 @@ async function mostrarCarpetaCreditoAdmin() {
       };
 
       return `
-        <article class="customer-detail-section credit-application-card">
+        <article class="customer-detail-section credit-application-card" data-ap-document-application="${escapeHTML(solicitud.id)}">
 
           <h3>${escapeHTML(cliente.full_name || 'Cliente sin nombre')}</h3>
 
@@ -790,6 +790,8 @@ async function mostrarCarpetaCreditoAdmin() {
                 : 'No disponible'}
             </p>
           </div>
+
+          ${puedeRevisar ? apIdentityPanel({manual:true}) : ''}
 
           ${puedeRevisar ? `
             <hr>
@@ -882,6 +884,14 @@ document.getElementById('adminCreditShowAll')?.addEventListener('click', () => {
 document.getElementById('refreshAdminCreditsBtn')?.addEventListener('click', cargarSolicitudesCreditoAdmin);
 
 document.getElementById('adminCreditApplications')?.addEventListener('click', async event => {
+  const identityButton=event.target.closest('[data-ap-identity-retry]');
+  if(identityButton) {
+    const panel=identityButton.closest('[data-ap-identity]');
+    const card=identityButton.closest('[data-ap-document-application]');
+    const row=(creditFoldersData||[]).find(item=>item.id===card?.dataset.apDocumentApplication);
+    if(row?.customers) void apIdentityShow(panel,{...row.customers,id:row.customer_id},row.id);
+    return;
+  }
   const boton = event.target.closest('[data-credit-decision]');
   if (!boton) return;
 
@@ -950,6 +960,79 @@ document.getElementById('adminCreditApplications')?.addEventListener('click', as
 // ==================================================
 // ABRIR FICHA INDIVIDUAL DEL CLIENTE
 // ==================================================
+
+const apIdentityStatus = {
+  match: 'Coincide con el registro',
+  mismatch: 'No coincide con el registro',
+  unread: 'Por confirmar'
+};
+function apIdentityFormatDate(iso) {
+  if(!iso) return 'Por confirmar';
+  const [year,month,day]=iso.split('-');
+  return day+'/'+month+'/'+year+' · por confirmar';
+}
+async function apIdentityShow(target, client, applicationId = null) {
+  if (!target || adminSection?.hidden) return;
+  const visible=()=>target.isConnected&&!adminSection?.hidden&&!target.closest('[hidden]');
+  const status=target.querySelector('[data-ap-identity-status]');
+  const values=[...target.querySelectorAll('[data-ap-identity-value]')];
+  if (!status || values.length!==4) return;
+  const retry=target.querySelector('[data-ap-identity-retry]');
+  values.forEach(el=>{el.textContent='Por confirmar';});
+  retry.hidden=true;
+  status.textContent='Consultando las fotos privadas de la cédula…';
+  try {
+    let query=supabaseClient.from('credit_applications')
+      .select('id,document_front_path,document_back_path')
+      .eq('customer_id',client.id);
+    if(applicationId) query=query.eq('id',applicationId);
+    else query=query.in('status',['pending','correction_required','approved'])
+      .order('created_at',{ascending:false}).limit(1);
+    const {data,error}=await query.maybeSingle();
+    if(error) throw error;
+    if(!visible()) return;
+    if(!data?.document_front_path || !data?.document_back_path) {
+      status.textContent='No hay dos fotos de cédula disponibles para leer.';
+      return;
+    }
+    status.textContent='Leyendo las fotos en este dispositivo…';
+    const [reader, front, back]=await Promise.all([
+      import('./ap-identity.mjs?v=1'),
+      supabaseClient.storage.from('documentos_credito').download(data.document_front_path),
+      supabaseClient.storage.from('documentos_credito').download(data.document_back_path)
+    ]);
+    if(front.error || back.error || !front.data || !back.data) throw Error('Fotos privadas no disponibles');
+    if(!visible()) return;
+    if([front.data,back.data].some(photo=>photo.size===0||photo.size>5*1024*1024||!/^image\/(?:jpe?g|png|webp)$/i.test(photo.type))) throw Error('Formato de foto no admitido');
+    const result=await reader.readIdentity([front.data,back.data],{number:client.cedula,name:client.full_name});
+    if(!visible()) return;
+    values[0].textContent=apIdentityStatus[result.numberStatus];
+    values[1].textContent=apIdentityStatus[result.nameStatus];
+    values[2].textContent=apIdentityFormatDate(result.birth);
+    values[3].textContent=apIdentityFormatDate(result.issue);
+    status.textContent=result.numberStatus==='mismatch'||result.nameStatus==='mismatch'
+      ? 'Se detectó una diferencia. Revisa las fotos antes de decidir.'
+      : 'Lectura orientativa. No verifica la identidad ni aprueba el crédito.';
+  } catch {
+    if(!visible()) return;
+    status.textContent='No se pudieron leer las fotos. Puedes revisarlas manualmente en Créditos.';
+    retry.hidden=false;
+  }
+}
+function apIdentityPanel({manual=false}={}) {
+  return `
+    <section class="customer-detail-section" data-ap-identity>
+      <h4>Cotejo de cédula</h4>
+      <p class="muted" aria-live="polite" data-ap-identity-status>${manual?'Compara las fotos con la ficha del cliente.':'Consultando las fotos privadas de la cédula…'}</p>
+      <div class="customer-info-grid">
+        <div class="customer-info-item"><small>Número de cédula</small><p data-ap-identity-value>Por confirmar</p></div>
+        <div class="customer-info-item"><small>Nombre en el documento</small><p data-ap-identity-value>Por confirmar</p></div>
+        <div class="customer-info-item"><small>Fecha de nacimiento</small><p data-ap-identity-value>Por confirmar</p></div>
+        <div class="customer-info-item"><small>Fecha de expedición</small><p data-ap-identity-value>Por confirmar</p></div>
+      </div>
+      <button type="button" class="secondary-btn" data-ap-identity-retry ${manual?'':'hidden'}>Leer fotos de la cédula</button>
+    </section>`;
+}
 
 function abrirFichaCliente(customerId) {
   const cliente = adminCustomers.find(item => item.id === customerId);
@@ -1061,6 +1144,7 @@ function abrirFichaCliente(customerId) {
           <p>${escapeHTML(cliente.city || 'No registrada')}</p>
         </div>
       </div>
+      ${apIdentityPanel()}
     </section>
 
     <section
@@ -1099,6 +1183,11 @@ function abrirFichaCliente(customerId) {
       </div>
     </section>
   `;
+
+  const identityPanel = detalle.querySelector('[data-ap-identity]');
+  identityPanel?.querySelector('[data-ap-identity-retry]')
+    ?.addEventListener('click', () => { void apIdentityShow(identityPanel, cliente); });
+  void apIdentityShow(identityPanel, cliente);
 
   document.getElementById('volverListaClientes')
     ?.addEventListener('click', () => {
