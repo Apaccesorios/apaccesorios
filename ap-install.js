@@ -4,6 +4,7 @@
   const apple=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const android=/Android/i.test(ua)||navigator.userAgentData?.platform==='Android';
   if(!apple&&!android)return;
+  const chromeOnApple=apple&&/\bCriOS\//i.test(ua);
 
   const login=document.getElementById('loginSection');
   const catalogue=document.getElementById('apPublicCatalog');
@@ -49,9 +50,14 @@
       if(panel.hidden)toggleHint(false);
     }
     function guide(){
-      text.textContent=apple
-        ? 'En Safari, toca Compartir → Agregar a Inicio. Activa «Abrir como app web» si aparece y toca Agregar. Si estás dentro de WhatsApp, Instagram u otra app y no ves esa opción, abre este mismo enlace en Safari.'
-        : 'En Chrome, toca ⋮ → Agregar a la pantalla de inicio → Instalar. Si abriste el enlace dentro de otra app, abre este mismo enlace en Chrome.';
+      if(apple){
+        const chrome='Chrome: toca Compartir junto a la barra de direcciones → Agregar a la pantalla principal → Agregar.';
+        const safari='Safari: toca Compartir → Agregar a Inicio. Activa «Abrir como app web» si aparece y toca Agregar.';
+        const note='Si estás dentro de WhatsApp o Instagram, abre este mismo enlace en Chrome o Safari.';
+        text.textContent=[...(chromeOnApple?[chrome,safari]:[safari,chrome]),note].join('\n');
+      }else{
+        text.textContent='En Chrome, toca ⋮ → Agregar a la pantalla de inicio → Instalar. Si abriste el enlace dentro de otra app, abre este mismo enlace en Chrome.';
+      }
       toggleHint(true);
     }
     render.push(refresh);

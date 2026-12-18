@@ -29,8 +29,9 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox'])
     ios='Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Version/18.2 Mobile/15E148 Safari/604.1'
     android='Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 Chrome/137.0.0.0 Mobile Safari/537.36'
-    for platform,ua in [('iPhone',ios),('Android',android)]:
-        ctx=setup(b,ua,platform=='iPhone')
+    chrome_ios=ios.replace('Version/18.2','CriOS/137.0.0.0')
+    for platform,ua in [('Safari iPhone',ios),('Chrome iPhone',chrome_ios),('Android',android)]:
+        ctx=setup(b,ua,platform!='Android')
         page=ctx.new_page()
         page.goto(base+'/?referido='+invite)
         catalogue=page.locator('#apPublicCatalog')
@@ -38,7 +39,13 @@ with sync_playwright() as pw:
         expect(install).to_be_visible()
         assert install.bounding_box()['y']<catalogue.locator('#apPublicQuery').bounding_box()['y']
         install.click()
-        expect(catalogue.locator('[data-ap-install-text]')).to_contain_text('Safari' if platform=='iPhone' else 'Chrome')
+        expect(catalogue.locator('[data-ap-install-text]')).to_contain_text('Safari' if platform!='Android' else 'Chrome')
+        if platform!='Android':
+            guide=catalogue.locator('[data-ap-install-text]')
+            expect(guide).to_contain_text('Chrome: toca Compartir')
+            expect(guide).to_contain_text('Safari: toca Compartir')
+            assert guide.text_content().startswith(platform.split()[0]+':')
+            assert guide.evaluate("e=>getComputedStyle(e).whiteSpace")=='pre-line'
         assert '?referido='+invite in page.url
         catalogue.get_by_role('button',name='Entendido').click()
         expect(install).to_be_focused()
@@ -60,6 +67,7 @@ with sync_playwright() as pw:
             expect(from_product).to_be_hidden()
         else:
             expect(detail.locator('[data-ap-install-text]')).to_contain_text('Agregar a Inicio')
+            expect(detail.locator('[data-ap-install-text]')).to_contain_text('Chrome: toca Compartir')
             expect(detail.locator('[data-ap-install-text]')).to_contain_text('este mismo enlace')
         assert 'producto='+pid in page.url and 'referido='+invite in page.url
         detail.get_by_role('button',name='Cerrar ficha').click()

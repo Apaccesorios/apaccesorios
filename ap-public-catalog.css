@@ -241,3 +241,5 @@ body.light .ap-public-count { background: var(--light-fill); color: var(--light-
 .ap-install-tip p { margin:0 0 .55rem;overflow-wrap:anywhere; }
 .ap-install-tip button { min-height:44px; }
 .ap-product-detail > .ap-install-panel { margin-top:.7rem; }
+
+[data-ap-install-text] { white-space:pre-line; }

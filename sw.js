@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-instalacion-enlaces-v13';
+const CACHE = 'ap-accesorios-chrome-ios-v14';
 
 const FILES = [
   './',
@@ -12,7 +12,7 @@ const FILES = [
   './ap-guest-checkout.js?v=4',
   './ap-guest-checkout.css?v=2-spacing',
   './ap-customer-spacing.css?v=1',
-  './ap-public-catalog.css?v=12-inicio',
+  './ap-public-catalog.css?v=13-chrome-ios',
   './ap-public-catalog.js?v=11-carrito',
   './ap-product-share.js?v=1',
   './vendor/supabase-2.120.1.js?v=2.120.1',
@@ -38,7 +38,7 @@ const FILES = [
   './ap-catalog-drafts.css?v=2-archivar',
   './ap-catalog-drafts.js?v=2-archivar',
   './ap-share.js?v=1',
-  './ap-install.js?v=3-enlaces',
+  './ap-install.js?v=4-chrome-ios',
   './admin-stats.js?v=1',
   './admin-stats.css?v=1',
   './manifest.webmanifest?v=2',
