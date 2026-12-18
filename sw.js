@@ -1,11 +1,11 @@
 
-const CACHE = 'ap-accesorios-v35-cotejo-cedula';
+const CACHE = 'ap-accesorios-v36-fotos-rapidas';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=18-barra-contraste',
-  './app.js?v=23-cotejo-cedula',
+  './app.js?v=24-fotos-rapidas',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
@@ -13,7 +13,7 @@ const FILES = [
   './ap-support.css?v=6-botones-alineados',
   './shipping-ui.js?v=3',
   './shipping-ui.css?v=3',
-  './product-gallery.js?v=1',
+  './product-gallery.js?v=2-previas',
   './product-gallery.css?v=1',
   './ap-profile.js?v=1',
   './ap-profile.css?v=1',

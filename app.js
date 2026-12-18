@@ -2763,10 +2763,11 @@ function crearProductoPedidoAdmin(item) {
     link.rel = 'noopener noreferrer';
     link.setAttribute('aria-label', 'Abrir foto de '+name);
     const image = document.createElement('img');
-    image.src = path;
     image.loading = 'lazy';
+    image.decoding = 'async';
     image.alt = name;
-    image.addEventListener('error', () => link.replaceWith(noPhoto), {once:true});
+    if(window.apProductGallery?.loadPreview) window.apProductGallery.loadPreview(image,path,()=>link.replaceWith(noPhoto));
+    else { image.addEventListener('error',()=>link.replaceWith(noPhoto),{once:true}); image.src=path; }
     link.appendChild(image);
     row.appendChild(link);
   } else row.appendChild(noPhoto);
@@ -6226,14 +6227,14 @@ function cargarCategoriasClientes() {
 // TARJETA DE PRODUCTO PARA CLIENTES
 // ==================================================
 
-function crearTarjetaCliente(product) {
+function crearTarjetaCliente(product, priority = false) {
   const card = document.createElement('article');
 
   card.className = 'customer-product';
 
   // FOTOGRAFÍA DEL PRODUCTO
 
-  const gallery=window.apProductGallery ? window.apProductGallery.carousel(product) : crearFotoSimpleProducto(product);
+  const gallery=window.apProductGallery ? window.apProductGallery.carousel(product,{priority}) : crearFotoSimpleProducto(product);
   if(gallery)card.append(gallery);
 
   // INFORMACIÓN DEL PRODUCTO
@@ -6382,13 +6383,11 @@ function mostrarProductosClientes() {
     return;
   }
 
-  filtrados.forEach(product => {
-
-    customerCatalog.appendChild(
-      crearTarjetaCliente(product)
-    );
-
+  const cards = document.createDocumentFragment();
+  filtrados.forEach((product, index) => {
+    cards.appendChild(crearTarjetaCliente(product, index < 4));
   });
+  customerCatalog.appendChild(cards);
 }
 
 // ==================================================
@@ -6851,11 +6850,12 @@ function crearFotoCatalogoAPeople(producto, compacta = false) {
   boton.type = 'button';
   boton.setAttribute('aria-label', 'Ampliar foto del catálogo: '+nombre);
   const imagen = document.createElement('img');
-  imagen.src = foto;
   imagen.alt = 'Foto del catálogo: '+nombre;
   imagen.loading = 'lazy';
-  imagen.addEventListener('error', sinFoto, {once:true});
-  boton.addEventListener('click', () => abrirVisorFotosAPeople([{url:foto}], 0, {title:nombre, product:true}));
+  imagen.decoding = 'async';
+  if(window.apProductGallery?.loadPreview) window.apProductGallery.loadPreview(imagen,foto,sinFoto);
+  else { imagen.addEventListener('error',sinFoto,{once:true}); imagen.src=foto; }
+  boton.addEventListener('click', () => abrirVisorFotosAPeople([{url:foto,preview:window.apProductGallery?.preview(foto)}], 0, {title:nombre, product:true}));
   boton.append(imagen);
   marco.append(boton);
   return marco;
@@ -10084,9 +10084,30 @@ function abrirVisorFotosAPeople(
 
       }
 
-      imagen.src = url;
-
-      mensaje.textContent = '';
+      const thumb = esProducto
+        ? (urlFotoPedidoAdmin(foto.preview) || window.apProductGallery?.preview(url))
+        : null;
+      if (thumb && thumb !== url) {
+        imagen.src = thumb;
+        mensaje.textContent = '';
+        const original = new Image();
+        original.fetchPriority = 'high';
+        original.onload = async () => {
+          if (original.decode) { try { await original.decode(); } catch {} }
+          if (solicitud !== solicitudImagen || !modal.open || !modal.isConnected ||
+              sesionConsulta !== apeopleSesionActual) return;
+          imagen.src = url;
+          mensaje.textContent = '';
+        };
+        original.onerror = () => {
+          if (solicitud !== solicitudImagen || !modal.open || !modal.isConnected) return;
+          mensaje.textContent = imagen.naturalWidth ? 'Vista previa disponible. No cargó el original.' : 'No se pudo cargar la imagen.';
+        };
+        original.src = url;
+      } else {
+        imagen.src = url;
+        mensaje.textContent = '';
+      }
 
     } catch (error) {
 
@@ -10188,32 +10209,63 @@ function abrirVisorFotosAPeople(
   });
 
   if (esProducto) {
-    const enFondo = e => {
-      if (e.target !== modal) return false;
-      const caja = modal.getBoundingClientRect();
-      return e.clientX < caja.left || e.clientX >= caja.right ||
-        e.clientY < caja.top || e.clientY >= caja.bottom;
-    };
-    let inicioEnFondo = null;
-    let toqueEnFondo = false;
+    const area = modal.querySelector('.apeople-viewer-image-area');
+    const dentro = (rect, x, y) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
+    function fueraDeLaFoto(target, x, y) {
+      if (target?.closest?.('button,a,input,select,textarea,[role="button"]')) return false;
+      if (!dentro(area.getBoundingClientRect(), x, y)) return true;
+      if (!imagen.naturalWidth || !imagen.naturalHeight) return false;
+      const rect = imagen.getBoundingClientRect();
+      const escala = Math.min(rect.width / imagen.naturalWidth, rect.height / imagen.naturalHeight);
+      const ancho = imagen.naturalWidth * escala, alto = imagen.naturalHeight * escala;
+      const left = rect.left + (rect.width - ancho) / 2;
+      const top = rect.top + (rect.height - alto) / 2;
+      return !dentro({left,top,right:left+ancho,bottom:top+alto}, x, y);
+    }
+    let pointer = null;
+    let touch = null;
+    let cerrarAlClick = false;
     modal.addEventListener('pointerdown', e => {
-      toqueEnFondo = false;
-      inicioEnFondo = e.isPrimary && e.button === 0 && enFondo(e)
-        ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+      cerrarAlClick = false;
+      pointer = e.pointerType !== 'touch' && e.isPrimary !== false && e.button === 0 &&
+        fueraDeLaFoto(e.target,e.clientX,e.clientY)
+          ? {id:e.pointerId,x:e.clientX,y:e.clientY} : null;
+    });
+    modal.addEventListener('pointermove', e => {
+      if (pointer?.id===e.pointerId && Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)>10) pointer=null;
     });
     modal.addEventListener('pointerup', e => {
-      toqueEnFondo = inicioEnFondo?.id === e.pointerId && enFondo(e) &&
-        Math.hypot(e.clientX - inicioEnFondo.x, e.clientY - inicioEnFondo.y) <= 10;
-      inicioEnFondo = null;
+      cerrarAlClick = pointer?.id===e.pointerId &&
+        Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<=10 && fueraDeLaFoto(e.target,e.clientX,e.clientY);
+      pointer = null;
     });
-    modal.addEventListener('pointercancel', () => {
-      inicioEnFondo = null;
-      toqueEnFondo = false;
-    });
+    modal.addEventListener('pointercancel', () => { pointer = null; cerrarAlClick = false; });
     modal.addEventListener('click', e => {
-      if (toqueEnFondo && enFondo(e)) modal.close();
-      toqueEnFondo = false;
+      if (cerrarAlClick && fueraDeLaFoto(e.target,e.clientX,e.clientY)) modal.close();
+      cerrarAlClick = false;
     });
+    // A quiet touch outside the painted photo closes even when iOS suppresses the click.
+    // Pinches, swipes and drags never dismiss the viewer.
+    modal.addEventListener('touchstart', e => {
+      const t=e.touches[0];
+      touch=e.touches.length===1 && t && fueraDeLaFoto(e.target,t.clientX,t.clientY)
+        ? {id:t.identifier,x:t.clientX,y:t.clientY} : null;
+    },{passive:true});
+    modal.addEventListener('touchmove', e => {
+      const t=e.touches[0];
+      if(!touch||e.touches.length!==1||!t||t.identifier!==touch.id||Math.hypot(t.clientX-touch.x,t.clientY-touch.y)>10) touch=null;
+    },{passive:true});
+    modal.addEventListener('touchend', e => {
+      const t=e.changedTouches[0];
+      const close=touch&&e.touches.length===0&&t&&t.identifier===touch.id&&
+        Math.hypot(t.clientX-touch.x,t.clientY-touch.y)<=10&&fueraDeLaFoto(e.target,t.clientX,t.clientY);
+      touch=null;
+      if(!close) return;
+      if(e.cancelable)e.preventDefault();
+      modal.close();
+    },{passive:false});
+    modal.addEventListener('touchcancel',()=>{touch=null;});
+
   }
 
   // ==================================================
