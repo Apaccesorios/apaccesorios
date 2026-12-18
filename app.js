@@ -2892,6 +2892,7 @@ function crearTarjetaPedido(order) {
     total
   );
 
+  window.apCod?.renderDiscount(total,order);
   const paymentMode = document.createElement('p');
 
   if (order.payment_type === 'contado') {
@@ -3438,7 +3439,8 @@ async function cargarPedidosCliente() {
     if (error) throw error;
 
     customerOrders = data || [];
-    await Promise.all([cargarDestinatariosPedidos(customerOrders), window.apShipping?.loadDeliveryDetails(customerOrders)]);
+    await Promise.all([cargarDestinatariosPedidos(customerOrders), window.apShipping?.loadDeliveryDetails(customerOrders),
+      cargarBonosPedidosCliente(customerOrders)]);
 
     mostrarPedidosCliente();
 
@@ -4244,6 +4246,15 @@ if (customerAPeopleTab && !customerAPeopleTab.hidden) {
 // CREAR TARJETA DE SEGUIMIENTO DEL CLIENTE
 // ==================================================
 
+async function cargarBonosPedidosCliente(orders) {
+  if(!orders.length) return;
+  try {
+    const {data,error}=await supabaseClient.rpc('ap_referrals_order_discounts',{p_sales:orders.slice(0,100).map(o=>o.id)});
+    if(error || !Array.isArray(data)) return;
+    const discounts=new Map(data.map(d=>[d.sale_id,Number(d.discount)]));
+    for(const order of orders) order.referralDiscount=discounts.get(order.id);
+  } catch { /* Unavailable metadata must not block access to orders. */ }
+}
 function crearTarjetaPedidoCliente(order) {
   const card = document.createElement('article');
   card.className = 'customer-order-card';
@@ -4391,6 +4402,11 @@ card.append(
   payment,
   total
 );
+if (order.referralDiscount > 0) {
+  const discount=document.createElement('p');
+  discount.textContent='Bono de referidos: −'+money(order.referralDiscount);
+  total.before(discount);
+}
 
 // ==================================================
 window.apShipping?.renderDeliveryDetails(card,order);
@@ -5047,6 +5063,79 @@ function resetCheckoutDeliveryInputs(){
   if(nameArea)nameArea.hidden=true;
 }
 
+let bonoCheckout = { available: 0, use: false, credit: null };
+function totalBonoCheckout() {
+  const gross = Math.round(calcularTotalCarrito() * 100);
+  const off = bonoCheckout.use ? Math.round(gross / 10) : 0;
+  return { gross: gross / 100, off: off / 100, net: (gross - off) / 100 };
+}
+function actualizarBonoCheckout() {
+  const summary = document.getElementById('checkoutSummaryTotal');
+  if (!summary) return;
+  let panel = document.getElementById('apCheckoutCoupon');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'apCheckoutCoupon';
+    const couponLabel = document.createElement('label');
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.style.width = 'auto';
+    const copy = document.createElement('span');
+    copy.id = 'apCheckoutCouponLabel';
+    couponLabel.append(check, copy);
+    const hint = document.createElement('p');
+    hint.className = 'muted';
+    hint.id = 'apCheckoutCouponHint';
+    panel.append(couponLabel, hint);
+    summary.insertAdjacentElement('beforebegin',panel);
+    check.addEventListener('change', () => {
+      if (enviandoPedido) { check.checked = bonoCheckout.use; return; }
+      bonoCheckout.use = check.checked;
+      if (actualizarCupoConBono()) void actualizarOpcionesCheckout();
+      else actualizarResumenCheckout();
+    });
+  }
+  const check = panel.querySelector('input');
+  const context = window.apShipping?.get();
+  const local = context?.shipping_scope === 'local';
+  const paymentStep = document.getElementById('checkoutPaymentStep');
+  const transfer = tipoPagoSeleccionado === 'contado' && modalidadContadoSeleccionada === 'transferencia';
+  const canUse = Boolean(local && !transfer && bonoCheckout.available > 0 && paymentStep && !paymentStep.hidden);
+  panel.hidden = !(paymentStep && !paymentStep.hidden && bonoCheckout.available > 0);
+  if (!canUse) bonoCheckout.use = false;
+  check.disabled = !canUse;
+  check.checked = bonoCheckout.use;
+  panel.querySelector('#apCheckoutCouponLabel').textContent = ' Usar un bono del 10%';
+  const { off } = totalBonoCheckout();
+  panel.querySelector('#apCheckoutCouponHint').textContent = !local || transfer
+    ? 'Los bonos solo se pueden usar a crédito o contra entrega. No aplican a transferencias.'
+    : off > 0 ? 'Descuento en productos: ' + money(off) : 'Un bono por pedido. No aplica sobre el envío.';
+}
+function actualizarCupoConBono() {
+  const context = window.apShipping?.get();
+  const prior = window.apShipping?.confirmed();
+  const credit = bonoCheckout.credit;
+  if (!credit || !prior || context?.shipping_scope !== 'local') return false;
+  const available = credit.available_balance != null ? Number(credit.available_balance) : null;
+  const insufficient = Number.isFinite(available) && available < totalBonoCheckout().net;
+  const canCredit = credit.eligible && !insufficient;
+  window.apShipping.approveCheckout(prior.delivery,prior.receiver,canCredit);
+  const option = document.querySelector('input[name="checkoutPaymentType"][value="credito"]');
+  if (option) option.disabled = !canCredit;
+  const info = document.getElementById('checkoutCreditAvailability');
+  if (info && credit.eligible) {
+    info.hidden = canCredit;
+    info.textContent = canCredit ? '' : 'El total supera tu cupo disponible. Puedes pagar de contado.';
+  }
+  if (tipoPagoSeleccionado !== 'credito' || canCredit) return false;
+  tipoPagoSeleccionado = 'contado';
+  modalidadContadoSeleccionada = '';
+  frecuenciaSeleccionada = '';
+  if (option) option.checked = false;
+  const contado = document.querySelector('input[name="checkoutPaymentType"][value="contado"]');
+  if(contado) contado.checked=true;
+  return true;
+}
 function editarEntregaCheckout(){
   if(enviandoPedido)return;
   checkoutShippingGeneration++;
@@ -5059,7 +5148,9 @@ function editarEntregaCheckout(){
   document.getElementById('checkoutCreditAvailability').hidden=true;
   document.getElementById('checkoutMethodArea')?.replaceChildren();
   document.getElementById('checkoutMessage').textContent='';
+  bonoCheckout = { available: 0, use: false, credit: null };
   tipoPagoSeleccionado='contado';
+  actualizarResumenCheckout();
   modalidadContadoSeleccionada='';
   medioPagoSeleccionado='';
   comprobanteCompraSeleccionado=null;
@@ -5133,7 +5224,16 @@ async function prepararPagoConDestino(){
     document.getElementById('checkoutDeliveryStep').hidden=true;
     document.getElementById('checkoutSubmitBtn').disabled=!canCheckout;
     message.textContent=canCheckout?'':'El envío nacional no está disponible para este pedido.';
-    if(canCheckout)await actualizarOpcionesCheckout();
+    if(canCheckout) {
+      bonoCheckout.credit=credit;
+      void supabaseClient.rpc('ap_referrals_checkout_balance').then(({data,error})=>{
+        if(error || !checkoutAbierto || generation!==checkoutShippingGeneration) return;
+        const available=Number(data?.coupons)-Number(data?.reserved);
+        bonoCheckout.available=Number.isInteger(available)&&available>0 ? available : 0;
+        actualizarResumenCheckout();
+      },()=>{});
+      await actualizarOpcionesCheckout();
+    }
     document.getElementById('apShippingCheckout').scrollIntoView({block:'nearest'});
   }catch(error){if(checkoutAbierto&&generation===checkoutShippingGeneration)message.textContent=error.message;}
   finally{if(generation===checkoutShippingGeneration){next.disabled=false;document.querySelectorAll('#checkoutDeliveryStep fieldset').forEach(field=>{field.disabled=false;});}}
@@ -5184,7 +5284,8 @@ function actualizarResumenCheckout() {
     container.appendChild(line);
   });
 
-  totalElement.textContent = money(calcularTotalCarrito());
+  actualizarBonoCheckout();
+  totalElement.textContent = money(totalBonoCheckout().net);
 }
 
 // ==================================================
@@ -5259,6 +5360,8 @@ async function actualizarOpcionesCheckout() {
   area.replaceChildren();
 
   if (message) message.textContent = '';
+  actualizarResumenCheckout();
+  actualizarCupoConBono();
 
   if (tipoPagoSeleccionado === 'contado') {
 
@@ -5836,7 +5939,12 @@ async function confirmarPedido() {
 
     // CALCULAR TOTAL
 
-    const totalEstimado = calcularTotalCarrito();
+    const useReferralCoupon=bonoCheckout.use && (
+      tipoPagoSeleccionado==='credito' ||
+      (tipoPagoSeleccionado==='contado'&&modalidadContadoSeleccionada==='contra_entrega')
+    );
+    const {gross,off,net}=totalBonoCheckout();
+    const totalEstimado = useReferralCoupon ? net : gross;
 
     // IDENTIFICAR MEDIO DE PAGO
 
@@ -5877,6 +5985,7 @@ async function confirmarPedido() {
     const mensajeConfirmacion =
       `¿Deseas confirmar tu pedido?\n\n` +
       `Productos diferentes: ${productosParaEnviar.length}\n` +
+      (useReferralCoupon ? `Bono de referidos: −${money(off)}\n` : '') +
       `Total estimado: ${money(totalEstimado)}\n\n` +
       `${detallePago}\n\n` +
       `Entrega: ${delivery.address}, ${delivery.barrio}, ${delivery.city}.\n` +
@@ -5953,8 +6062,9 @@ async function confirmarPedido() {
     message.textContent = 'Registrando tu pedido...';
 
     const { data, error } = await supabaseClient.rpc(
-      'confirmar_pedido_cliente_v5',
+      useReferralCoupon ? 'confirmar_pedido_cliente_v6' : 'confirmar_pedido_cliente_v5',
       {
+        ...(useReferralCoupon ? {p_expected_merchandise:gross} : {}),
         p_productos: productosParaEnviar,
 
         p_payment_type: tipoPagoSeleccionado,

@@ -2,6 +2,7 @@
   'use strict';
   const eligible = o => o.payment_type === 'contado' && o.payment_mode === 'contra_entrega' && o.status === 'delivered';
   const amounts = new Map();
+  const discounts = new Map();
   const format = new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:2});
   const field = (tag,text,className='') => {
     const e=document.createElement(tag);
@@ -9,6 +10,19 @@
     if(className) e.className=className;
     return e;
   };
+  async function loadDiscounts(orders) {
+    discounts.clear();
+    for(let i=0;i<orders.length;i+=100) {
+      try {
+        const {data,error}=await supabaseClient.rpc('ap_referrals_order_discounts',{p_sales:orders.slice(i,i+100).map(o=>o.id)});
+        if(!error && Array.isArray(data)) for(const d of data) discounts.set(d.sale_id,Number(d.discount));
+      } catch {}
+    }
+  }
+  function renderDiscount(total,order) {
+    const discount=discounts.get(order.id);
+    if(discount>0) total.before(field('p','Bono de referidos: −'+format.format(discount)));
+  }
   async function load(orders) {
     amounts.clear();
     const ids=orders.filter(eligible).map(o=>o.id);
@@ -79,5 +93,5 @@
       }
     });
   }
-  window.apCod={load,render};
+  window.apCod={load: orders=>Promise.all([load(orders),loadDiscounts(orders)]),render,renderDiscount};
 })();

@@ -1,11 +1,11 @@
 
-const CACHE = 'ap-accesorios-v43-cobros-referidos';
+const CACHE = 'ap-accesorios-v44-canje-referidos';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=19-fondo-visor',
-  './app.js?v=27-avisos-estables-referidos1-cod1',
+  './app.js?v=27-avisos-estables-referidos1-cod1-bonos1',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=6-reconexion',
@@ -21,8 +21,8 @@ const FILES = [
   './ap-suggestions.js?v=1',
   './ap-suggestions.css?v=2-tema',
   './ap-notices.css?v=1',
-  './ap-referrals.js?v=2-cobros',
-  './ap-cod.js?v=1',
+  './ap-referrals.js?v=3-bonos',
+  './ap-cod.js?v=2-bonos',
   './ap-referrals.css?v=1',
   './ap-loan-pilot.css?v=1',
   './ap-loan-pilot.js?v=1',
