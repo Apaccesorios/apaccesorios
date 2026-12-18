@@ -120,3 +120,10 @@
 #apGuestCheckout .ap-gc-order-overview > div { display:grid; grid-template-columns:minmax(4.3rem,auto) minmax(0,1fr); gap:.6rem; }
 #apGuestCheckout .ap-gc-order-overview dt { font-weight:700; color:var(--text); }
 #apGuestCheckout .ap-gc-order-overview dd { margin:0; color:var(--muted); overflow-wrap:anywhere; }
+
+#apGuestCheckout .ap-gc-order-help{margin:.75rem 0 1rem;padding:.35rem .8rem .6rem;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+#apGuestCheckout .ap-gc-order-help summary{min-height:44px;padding:.65rem 0;cursor:pointer;color:var(--text);font-weight:700}
+#apGuestCheckout .ap-gc-order-help h4{margin:.7rem 0 .2rem}
+#apGuestCheckout .ap-gc-order-help label{display:grid;gap:.25rem;margin:.75rem 0 .55rem}
+#apGuestCheckout .ap-gc-order-help input{width:100%;min-width:0}
+#apGuestCheckout .ap-gc-order-help [role=status]:empty{display:none}

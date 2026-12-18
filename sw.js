@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-catalogo-estados-v24';
+const CACHE = 'ap-accesorios-flete-ayuda-v25';
 
 const FILES = [
   './',
@@ -11,8 +11,8 @@ const FILES = [
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',
   './ap-review-photos.js?v=1',
-  './ap-guest-checkout.js?v=11-estados',
-  './ap-guest-checkout.css?v=8-estados',
+  './ap-guest-checkout.js?v=12-ayuda',
+  './ap-guest-checkout.css?v=9-ayuda',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=15-filtros',
   './ap-public-catalog.js?v=12-filtros',

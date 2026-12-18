@@ -123,10 +123,24 @@ with sync_playwright() as p:
     if scope is None:
      history.get_by_role('button',name='Ver pedido #',exact=False).click()
      scope=d.locator('[data-gc-done]:visible,[data-gc-transfer]:visible')
+     help=scope.locator('.ap-gc-order-help')
+     summary=help.locator('summary')
+     expect(summary).to_have_text('Necesito ayuda con este pedido')
+     if not help.evaluate('(e)=>e.open'): summary.click()
+     expect(help.get_by_text('Todavía no recibí mi pedido')).to_be_visible()
+     if state in {'proof_pending','late_review'}:
+      expect(help.get_by_text('No vuelvas a transferir.',exact=False)).to_be_visible()
+     if phase=='shipped':
+      expect(help.get_by_text('Confirma la recepción solo cuando tengas el pedido.',exact=False)).to_be_visible()
+     if state=='proof_pending':
+      page.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(Error('fixture disabled'))}})")
+      help.get_by_role('button',name='Copiar referencia').click()
+      expect(help.get_by_role('status')).to_have_text('Seleccionamos la referencia para que puedas copiarla.')
+      expect(help.get_by_role('textbox',name='Referencia del pedido')).to_have_value('#00000000')
     for i,(label,partial) in enumerate(zip(('Pago','Entrega','Qué sigue'),expectations)):
      row=scope.locator('.ap-gc-order-overview > div').nth(i)
      expect(row.locator('dt')).to_have_text(label)
      expect(row.locator('dd')).to_contain_text(partial)
     assert d.evaluate('(e)=>e.scrollWidth<=e.clientWidth')
-  c.close();print('PASS',w,len(cases),'history/detail status matrix')
+  c.close();print('PASS',w,len(cases),'history/detail status and help matrix')
  b.close()

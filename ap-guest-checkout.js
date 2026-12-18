@@ -49,7 +49,9 @@
         Usar el enlace de invitación para esta compra. Esto no cambia lo que pagas.
       </label>
       <p data-gc-payment-city></p>
-      <p class="muted" data-gc-shipping></p>
+      <p data-gc-product-amount></p>
+      <p data-gc-shipping></p>
+      <p class="muted" data-gc-payee></p>
       <button class="secondary-btn" type="button" data-gc-correct-city hidden>¿La entrega es en Cartago? Corrige la ciudad</button>
       <label class="ap-gc-mode" data-gc-cod><input type="radio" name="mode" value="contra_entrega" aria-label="Pago contra entrega" required><span>Pago contra entrega<small class="muted" data-gc-cod-hint hidden>Disponible solo en Cartago, Valle del Cauca.</small></span></label>
       <label class="ap-gc-mode" data-gc-wire><input type="radio" name="mode" value="transferencia" required>Transferencia o consignación</label>
@@ -64,8 +66,11 @@
     <section data-gc-transfer hidden>
       <h3>Transferencia del pedido</h3>
       <p data-gc-bank-note></p>
+      <p data-gc-reserved-amount hidden></p>
+      <p class="muted" data-gc-reserved-freight hidden></p>
       <p class="muted" data-gc-switch-note hidden>Esta reserva quedó por transferencia. Si aún no has pagado y prefieres contraentrega en Cartago, cancela esta reserva y haz el pedido con esa forma de pago. Si ya pagaste, no la canceles.</p>
       <div data-gc-transfer-status></div>
+      <div data-gc-transfer-help></div>
       <div data-gc-transfer-progress></div>
       <dl data-gc-account></dl>
       <p class="muted" data-gc-expiry></p>
@@ -80,6 +85,7 @@
     <section data-gc-done hidden>
       <h3>Pedido registrado</h3><p data-gc-receipt></p>
       <div data-gc-detail-status></div>
+      <div data-gc-detail-help></div>
       <div data-gc-progress></div>
       <p class="ap-gc-dispatch-note" data-gc-dispatch-note hidden>Tu pedido va en camino. Estate pendiente para recibirlo y confirma la entrega solo cuando lo tengas.</p>
       <p class="muted">En esta pestaña, abre Mis pedidos para gestionar tu compra y confirmar la recepción. Si vas a cerrar la pestaña o cambiar de celular, guarda el enlace privado antes de salir.</p>
@@ -233,7 +239,7 @@
     q('items').replaceChildren(...items.map(r=>{
       const li=el('li');li.append(el('span',r.quantity+' × '+r.name),el('strong',money(r.quantity*r.unit/100)));return li;
     }));
-    q('total').textContent='Total estimado: '+money(estimated());
+    q('total').textContent='Productos · subtotal estimado: '+money(estimated());
     q('estimate').textContent='El total de productos se confirma antes de pagar.';
     showPart('summary','delivery');
     q('delivery').querySelector('input[name=name]').focus();
@@ -373,8 +379,11 @@
     if(!local&&!transferEnabled()){
       say('La compra sin cuenta fuera de Cartago no está habilitada todavía. No realices pagos.');return;
     }
-    q('shipping').textContent=local?'Elige cómo quieres pagar tu pedido en Cartago.':
-      'Para este destino, los productos se pagan por transferencia. El flete se paga aparte a la transportadora al recibir.';
+    q('product-amount').textContent='Productos · estimado: '+money(estimated());
+    q('shipping').textContent=local?'Domicilio en Cartago: gratis.':
+      'Envío: la transportadora fija el valor del flete. No está incluido; se lo pagas a la transportadora cuando recibas.';
+    q('payee').textContent=local?'A AP Accesorios le pagas solo los productos, con la forma de pago que elijas.':
+      'A AP Accesorios le pagas solo los productos por transferencia. No transfieras hasta que se confirme la reserva y veas el monto exacto.';
     say(''); showPart('summary','payment');
     q('payment').querySelector('input:not([disabled])')?.focus();
   }
@@ -567,11 +576,16 @@
     const bank=value.payment_method;
     const canPay=payableTransfer(value);
     q('transfer-status').replaceChildren(orderOverview(value));
+    renderOrderHelp(value,'transfer');
     q('account').replaceChildren();
     q('bank-note').textContent=canPay?
-      'Pedido #'+ending+'. Transfiere exactamente '+money(value.total)+' a estos datos y adjunta el comprobante.':
+      'Pedido #'+ending+'. Usa estos datos de pago y adjunta tu comprobante.':
       value.state==='proof_rejected'?'Tu comprobante no fue aprobado. Si ya pagaste, envía el comprobante correcto; no hagas un pago nuevo.':
       'No transfieras. La reserva venció o no hay datos de pago confirmados. Si ya pagaste, adjunta el comprobante para revisión.';
+    q('reserved-amount').hidden=!canPay;
+    q('reserved-amount').textContent=canPay?'Productos · transfiere exactamente '+money(value.total)+' a AP Accesorios.':'';
+    q('reserved-freight').hidden=!canPay;
+    q('reserved-freight').textContent=canPay?'Cartago: domicilio gratis. Fuera de Cartago: la transportadora fija el flete y se lo pagas al recibir; no lo sumes a esta transferencia.':'';
     if(canPay){
       for(const [title,value] of [['Medio',bank.name],['Entidad',bank.entity],['Tipo de cuenta',bank.account_type],['Número de cuenta',bank.account_number],['Titular',bank.account_holder],['Instrucciones',bank.instructions]]){
         if(!value)continue;
@@ -583,7 +597,51 @@
     q('account').hidden=!canPay;
     q('cancel').hidden=value.state!=='awaiting_payment'||!canPay;
     q('switch-note').hidden=!canPay;
-    q('expiry').textContent=canPay?'Paga antes de '+date.format(expires)+'. Fuera de Cartago, el flete se paga aparte.':'No generes una nueva transferencia para esta reserva.';
+    q('expiry').textContent=canPay?'Paga antes de '+date.format(expires)+'.':'No generes una nueva transferencia para esta reserva.';
+  }
+  function renderOrderHelp(value,key){
+    const host=q(key+'-help');
+    const reference='#'+value.sale_id.slice(0,8);
+    const details=el('details');
+    details.className='ap-gc-order-help';
+    details.open=host.dataset.sale===value.sale_id&&!!host.querySelector('details')?.open;
+    host.dataset.sale=value.sale_id;
+    details.append(el('summary','Necesito ayuda con este pedido'));
+    const phase=orderPhase(value), state=value.state;
+    let question,answer;
+    if(value.payment_mode==='transferencia'&&['proof_rejected','expired','awaiting_payment'].includes(state)){
+      question='Ya pagué y mi pedido sigue pendiente';
+      answer=canSendProof(value)&&!['shipped','delivered','cancelled'].includes(phase)?
+        'Si ya transferiste, no vuelvas a pagar. Usa el botón «Enviar comprobante» de este pedido para que lo revisen.':
+        'Si ya transferiste, no repitas el pago. Conserva tu comprobante y la referencia de este pedido.';
+    }else if(['proof_pending','late_review'].includes(state)){
+      question='Mi comprobante sigue en revisión';
+      answer='No vuelvas a transferir. Consulta el resultado desde Mis pedidos, en la misma pestaña donde compraste.';
+    }else{
+      question='¿Cómo consulto un cambio?';
+      answer='En esta misma pestaña, abre «Mis pedidos» y toca «Actualizar». El enlace privado también muestra el estado, pero no permite cambiar el pedido.';
+    }
+    details.append(el('h4',question),el('p',answer));
+    details.append(el('h4','Todavía no recibí mi pedido'),el('p',
+      phase==='shipped'?'Déjalo en camino. Confirma la recepción solo cuando tengas el pedido.':
+      phase==='delivered'?'Aquí figura como recibido. Guarda la referencia si necesitas consultar una diferencia con la tienda.':
+      'Revisa «Entrega» para ver el último estado, sin hacer otro pedido por el mismo producto.'));
+    const label=el('label','Referencia del pedido');
+    const code=el('input');code.type='text';code.readOnly=true;code.value=reference;code.autocomplete='off';
+    label.append(code);
+    const copy=el('button','Copiar referencia');copy.className='secondary-btn';copy.type='button';
+    const notice=el('p');notice.setAttribute('role','status');
+    copy.addEventListener('click',async()=>{
+      try{
+        await navigator.clipboard.writeText(reference);
+        if(details.isConnected)notice.textContent='Referencia copiada.';
+      }catch{
+        if(!details.isConnected)return;
+        code.focus();code.select();notice.textContent='Seleccionamos la referencia para que puedas copiarla.';
+      }
+    });
+    details.append(label,copy,notice);
+    host.replaceChildren(details);
   }
   function displayOrder(value){
     clearTimeout(expiryTimer);order=value;proof=null;q('proof').value='';
@@ -596,6 +654,7 @@
     }
     q('receipt').textContent='Pedido #'+ending+' · '+money(value.total)+'. '+statusText(value)+'.';
     q('detail-status').replaceChildren(orderOverview(value));
+    renderOrderHelp(value,'detail');
     q('progress').replaceChildren(orderProgress(value));
     const shipped=value.order_status==='shipped';
     q('receive').hidden=!shipped;
@@ -840,6 +899,7 @@
     q('delivery').reset();q('payment').reset();q('proof').value='';
     q('status').textContent='';q('order-list').replaceChildren();q('account').replaceChildren();q('items').replaceChildren();
     q('progress').replaceChildren();q('transfer-progress').replaceChildren();
+    for(const part of ['detail','transfer']){const help=q(part+'-help');help.replaceChildren();delete help.dataset.sale;}
     q('challenge').replaceChildren();
     if(opening?.isConnected&&guestOnly())opening.focus({preventScroll:true});
     opening=null;

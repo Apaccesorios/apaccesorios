@@ -104,7 +104,7 @@ with sync_playwright() as p:
   d.get_by_role('button',name='Confirmar pedido').click()
   done=d.locator('[data-gc-done]');expect(done.get_by_text('Guardar enlace privado',exact=True)).to_be_visible()
   expect(done.get_by_text('Consulta el estado y la guía',exact=False)).to_be_visible()
-  summary=done.locator('summary');assert summary.bounding_box()['height']>=44
+  summary=done.locator('.ap-gc-tracking summary');assert summary.bounding_box()['height']>=44
   expect(done.get_by_role('button',name='Generar enlace privado')).not_to_be_visible()
   summary.click();expect(done.get_by_text('no permite enviar comprobantes',exact=False)).to_be_visible()
   done.get_by_role('button',name='Generar enlace privado').click()
