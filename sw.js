@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v38-compartir-borradores-visor';
+const CACHE = 'ap-accesorios-v39-agregar-al-inicio';
 
 const FILES = [
   './',
@@ -24,6 +24,7 @@ const FILES = [
   './ap-catalog-drafts.css?v=2-archivar',
   './ap-catalog-drafts.js?v=2-archivar',
   './ap-share.js?v=1',
+  './ap-install.js?v=1',
   './admin-stats.js?v=1',
   './admin-stats.css?v=1',
   './manifest.webmanifest?v=2',

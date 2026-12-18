@@ -55,6 +55,7 @@
       }, 8000);
     })();
   </script>
+  <script defer src="ap-install.js?v=1"></script>
   <link rel="preconnect" href="https://edazffbsoslkwprogdiv.supabase.co" crossorigin>
   <script defer src="vendor/supabase-2.120.1.js?v=2.120.1" onerror="apBoot.error()"></script>
   <script defer src="product-gallery.js?v=2-previas"></script>
@@ -325,6 +326,14 @@
           </p>
         </div>
       </div>
+
+      <aside class="metric" data-ap-install hidden aria-label="Acceso directo a la aplicación">
+        <button type="button" class="secondary-btn" data-ap-install-action aria-controls="apInstallHint" aria-expanded="false">Agregar a la pantalla de inicio</button>
+        <div id="apInstallHint" data-ap-install-hint hidden>
+          <p class="muted" data-ap-install-text></p>
+          <button type="button" class="secondary-btn" data-ap-install-hide>Entendido</button>
+        </div>
+      </aside>
 
       <form id="registerForm" class="metric">
 
