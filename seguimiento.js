@@ -17,7 +17,7 @@
     status.textContent='Consultando el pedido…';refresh.disabled=true;
     try{
       const response=await fetch(base+'/rest/v1/rpc/ap_guest_tracking_status',{
-        method:'POST',headers:{apikey:key,'Content-Type':'application/json'},
+        method:'POST',headers:{apikey:key,'Content-Profile':'public','Content-Type':'application/json'},
         body:JSON.stringify({p_secret:secret}),cache:'no-store',referrerPolicy:'no-referrer',
         credentials:'omit',signal:AbortSignal.timeout(10000)
       });
