@@ -1,11 +1,11 @@
 
-const CACHE = 'ap-accesorios-v36-fotos-rapidas';
+const CACHE = 'ap-accesorios-v37-fotos-rapidas';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=18-barra-contraste',
-  './app.js?v=24-fotos-rapidas',
+  './app.js?v=25-fotos-rapidas',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',

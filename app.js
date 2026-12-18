@@ -10007,6 +10007,7 @@ function abrirVisorFotosAPeople(
   );
 
   let solicitudImagen = 0;
+  let dimensionesFoto = null;
   const reiniciarZoomProducto = esProducto
     ? configurarGestosFotoProducto(modal.querySelector('.apeople-viewer-image-area'), imagen, paso => {
         (paso > 0 ? siguiente : anterior).click();
@@ -10044,6 +10045,7 @@ function abrirVisorFotosAPeople(
     if (reiniciarZoomProducto) reiniciarZoomProducto();
     else actualizarZoom();
 
+    dimensionesFoto = null;
     imagen.removeAttribute('src');
 
     contador.textContent =
@@ -10128,6 +10130,12 @@ function abrirVisorFotosAPeople(
 
     }
   }
+
+  imagen.addEventListener('load', () => {
+    if (imagen.naturalWidth && imagen.naturalHeight) {
+      dimensionesFoto = {width:imagen.naturalWidth,height:imagen.naturalHeight};
+    }
+  });
 
   imagen.addEventListener('error', () => {
 
@@ -10214,10 +10222,12 @@ function abrirVisorFotosAPeople(
     function fueraDeLaFoto(target, x, y) {
       if (target?.closest?.('button,a,input,select,textarea,[role="button"]')) return false;
       if (!dentro(area.getBoundingClientRect(), x, y)) return true;
-      if (!imagen.naturalWidth || !imagen.naturalHeight) return false;
+      const anchoNatural = imagen.naturalWidth || dimensionesFoto?.width;
+      const altoNatural = imagen.naturalHeight || dimensionesFoto?.height;
+      if (!anchoNatural || !altoNatural) return false;
       const rect = imagen.getBoundingClientRect();
-      const escala = Math.min(rect.width / imagen.naturalWidth, rect.height / imagen.naturalHeight);
-      const ancho = imagen.naturalWidth * escala, alto = imagen.naturalHeight * escala;
+      const escala = Math.min(rect.width / anchoNatural, rect.height / altoNatural);
+      const ancho = anchoNatural * escala, alto = altoNatural * escala;
       const left = rect.left + (rect.width - ancho) / 2;
       const top = rect.top + (rect.height - alto) / 2;
       return !dentro({left,top,right:left+ancho,bottom:top+alto}, x, y);
