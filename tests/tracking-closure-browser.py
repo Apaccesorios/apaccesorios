@@ -92,6 +92,7 @@ with sync_playwright() as p:
   c.route('**/vendor/supabase-2.120.1.js*',lambda r:r.fulfill(content_type='application/javascript',body=stub))
   c.route('**/ap-public-catalog.js*',lambda r:r.fulfill(content_type='application/javascript',body=''))
   def supa(r):
+   if r.request.url.endswith('/ap_public_catalogue_v2'):return r.abort()
    if r.request.method=='OPTIONS':
     return r.fulfill(status=204,headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST,OPTIONS','access-control-allow-headers':'apikey,content-profile,content-type'})
    assert r.request.url.endswith('/ap_guest_tracking_status') and r.request.post_data_json=={'p_secret':'a'*64}
@@ -103,15 +104,18 @@ with sync_playwright() as p:
   fill(d,'Cartago');d.get_by_label('Pago contra entrega',exact=True).check()
   d.get_by_role('button',name='Confirmar pedido').click()
   done=d.locator('[data-gc-done]');expect(done.get_by_text('Guardar enlace privado',exact=True)).to_be_visible()
-  expect(done.get_by_text('Consulta el estado y la guía',exact=False)).to_be_visible()
+  expect(done.get_by_text('Guárdalo antes de cerrar esta pestaña',exact=False)).to_be_visible()
   summary=done.locator('.ap-gc-tracking summary');assert summary.bounding_box()['height']>=44
-  expect(done.get_by_role('button',name='Generar enlace privado')).not_to_be_visible()
-  summary.click();expect(done.get_by_text('no permite enviar comprobantes',exact=False)).to_be_visible()
+  expect(done.get_by_role('button',name='Generar enlace privado')).to_be_visible()
+  expect(done.get_by_text('no permite enviar comprobantes',exact=False)).to_be_visible()
   done.get_by_role('button',name='Generar enlace privado').click()
   field=done.get_by_label('Enlace privado de seguimiento');expect(field).to_have_value(url+'/seguimiento.html#pedido='+'a'*64)
   assert d.evaluate('(e)=>e.scrollWidth<=e.clientWidth')
-  read=c.new_page();read.add_init_script("Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>{window.copied=v}}})")
-  read.goto(field.input_value());expect(read.get_by_label('Número de guía')).to_have_value('AB-12345')
+  saved=field.input_value();c.close()
+  read_ctx=b.new_context(viewport={'width':width,'height':800},service_workers='block')
+  read_ctx.route('https://edazffbsoslkwprogdiv.supabase.co/**',supa)
+  read=read_ctx.new_page();read.add_init_script("Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>{window.copied=v}}})")
+  read.goto(saved);expect(read.get_by_label('Número de guía')).to_have_value('AB-12345')
   read.get_by_role('button',name='Copiar guía').click();expect(read.get_by_text('Guía copiada.')).to_be_visible()
   assert read.evaluate('window.copied')=='AB-12345'
   expect(read.get_by_text('Este enlace es solo de consulta',exact=False)).to_be_visible()
@@ -121,5 +125,5 @@ with sync_playwright() as p:
   read.get_by_role('button',name='Copiar guía').click()
   expect(read.get_by_text('Seleccionamos la guía',exact=False)).to_be_visible()
   assert read.get_by_label('Número de guía').evaluate('(e)=>e.selectionStart===0&&e.selectionEnd===e.value.length')
-  c.close();print('PASS',width,'order closure, private link, typed guide clipboard + manual fallback')
+  read_ctx.close();print('PASS',width,'private link after origin closed, clean context, read-only guide and copy')
  b.close()

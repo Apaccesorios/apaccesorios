@@ -76,6 +76,7 @@
       <p class="muted" data-gc-expiry></p>
       <label>Foto del comprobante<input type="file" data-gc-proof accept="image/jpeg,image/png,image/webp"></label>
       <p class="muted">JPG, PNG o WEBP, máximo 5 MB.</p>
+      <p class="muted">Si vas a cerrar esta pestaña, guarda primero el enlace privado de seguimiento que aparece abajo.</p>
       <div class="ap-gc-actions">
         <button class="primary-btn" type="button" data-gc-send-proof>Enviar comprobante</button>
         <button class="secondary-btn" type="button" data-gc-cancel>Cancelar reserva</button>
@@ -88,7 +89,7 @@
       <div data-gc-detail-help></div>
       <div data-gc-progress></div>
       <p class="ap-gc-dispatch-note" data-gc-dispatch-note hidden>Tu pedido va en camino. Estate pendiente para recibirlo y confirma la entrega solo cuando lo tengas.</p>
-      <p class="muted">En esta pestaña, abre Mis pedidos para gestionar tu compra y confirmar la recepción. Si vas a cerrar la pestaña o cambiar de celular, guarda el enlace privado antes de salir.</p>
+      <p class="muted">Para gestionar tu compra o confirmar la recepción, abre Mis pedidos en esta pestaña.</p>
       <div class="ap-gc-actions">
         <button class="primary-btn" type="button" data-gc-receive hidden>Confirmar recepción</button>
         <button class="primary-btn" type="button" data-gc-review hidden>Opinar en APeople</button>
@@ -135,21 +136,23 @@
     q('credit').hidden=!['delivery','payment',''].includes(stage);
     dialog.scrollTop=0;
   };
+  // Order IDs only; the actual tracking link is not saved on this device.
+  const issuedTrackingLinks=new Set();
   const trackingBlocks=['transfer','done'].map(section=>{
     const box=document.createElement('details');box.className='ap-gc-tracking';box.hidden=true;
     const heading=el('summary');
-    heading.append(el('strong','Guardar enlace privado'),el('span','Consulta el estado y la guía desde otra pestaña o celular.'));
+    heading.append(el('strong','Guardar enlace privado'),el('span','Guárdalo antes de cerrar esta pestaña. Te sirve para consultar desde otro celular.'));
     const note=el('p','El enlace dura 30 días. Sirve para consultar el estado y la guía, si está disponible; no permite enviar comprobantes ni confirmar la entrega. Compártelo solo con quien deba ver el pedido. Si generas otro, el anterior deja de servir.');
     note.className='muted';
     const buttons=el('div');buttons.className='ap-gc-actions';
     const link=el('input');link.type='url';link.readOnly=true;link.hidden=true;link.setAttribute('aria-label','Enlace privado de seguimiento');
     const message=el('p');message.setAttribute('role','status');
-    const action=(label,handler)=>{
-      const b=el('button',label);b.type='button';b.className='secondary-btn';b.dataset.gcOrderAction='';
+    const action=(label,handler,kind='secondary-btn')=>{
+      const b=el('button',label);b.type='button';b.className=kind;b.dataset.gcOrderAction='';
       b.addEventListener('click',handler);buttons.append(b);return b;
     };
     const clear=()=>{link.value='';link.hidden=true;copy.hidden=true;message.textContent='';};
-    action('Generar enlace privado',()=>void manageTracking(false,link,copy,message));
+    action('Generar enlace privado',()=>void manageTracking(false,link,copy,message),'primary-btn');
     action('Desactivar el enlace',()=>void manageTracking(true,link,copy,message));
     const copy=action('Copiar enlace',async()=>{
       if(!link.value)return;
@@ -157,14 +160,15 @@
       catch{link.focus();link.select();message.textContent='Copia el enlace que está seleccionado.';}
     });
     copy.hidden=true;
-    box.append(heading,note,buttons,link,message);q(section).append(box);
-    return {box,clear};
+    box.append(heading,note,buttons,link,message);
+    if(section==='done')q('receipt').after(box);else q(section).append(box);
+    return {box,clear,section};
   });
   async function manageTracking(revoke,field,copy,message){
     if(busy||!order||!['transfer','done'].includes(stage))return;
-    if(revoke&&!window.confirm('¿Desactivar el enlace de seguimiento de este pedido?'))return;
-    if(!revoke&&field.value&&!window.confirm('¿Generar otro enlace y desactivar el anterior?'))return;
     const current=epoch,sale=order.sale_id;
+    if(revoke&&!window.confirm('¿Desactivar el enlace de seguimiento de este pedido?'))return;
+    if(!revoke&&(field.value||issuedTrackingLinks.has(sale))&&!window.confirm('¿Generar otro enlace y desactivar el anterior?'))return;
     setBusy(true);
     message.textContent=revoke?'Desactivando…':'Generando tu enlace…';
     try{
@@ -176,10 +180,12 @@
       if(!live(current)||order?.sale_id!==sale)return;
       if(error)throw error;
       if(revoke){
+        issuedTrackingLinks.delete(sale);
         field.value='';field.hidden=true;copy.hidden=true;
         message.textContent='Enlace desactivado.';
       }else{
         if(!/^[a-f0-9]{64}$/.test(data?.secret||''))throw Error('link');
+        issuedTrackingLinks.add(sale);
         const link=new URL('seguimiento.html',location.href);
         link.hash='pedido='+data.secret;
         field.value=link.href;field.hidden=false;copy.hidden=false;
@@ -655,7 +661,7 @@
   }
   function displayOrder(value){
     clearTimeout(expiryTimer);order=value;proof=null;q('proof').value='';
-    for(const {box,clear} of trackingBlocks){clear();box.open=false;box.hidden=false;}
+    for(const {box,clear,section} of trackingBlocks){clear();box.open=section==='done';box.hidden=false;}
     q('account').replaceChildren();q('account').hidden=true;
     const ending=value.sale_id.slice(0,8);
     if(canSendProof(value)&&!['shipped','delivered','cancelled'].includes(orderPhase(value))){

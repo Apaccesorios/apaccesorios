@@ -1,23 +1,23 @@
 
-const CACHE = 'ap-accesorios-catalogo-rapido-v31';
+const CACHE = 'ap-accesorios-compra-ficha-v32';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=29-buscar-admin',
   './ap-transfer.js?v=1',
-  './app.js?v=41-buscar-admin',
+  './app.js?v=42-compra-ficha',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',
   './ap-review-photos.js?v=1',
   './ap-guest-support.js?v=1',
-  './ap-guest-checkout.js?v=13-casos',
+  './ap-guest-checkout.js?v=14-enlace-visible',
   './ap-guest-checkout.css?v=9-ayuda',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=15-filtros',
-  './ap-public-catalog.js?v=13-inicio-rapido',
-  './ap-product-share.js?v=1',
+  './ap-public-catalog.js?v=14-compra-ficha',
+  './ap-product-share.js?v=2-compra-ficha',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=5-cuotas-vigentes',
   './ap-push.js?v=7-guia',

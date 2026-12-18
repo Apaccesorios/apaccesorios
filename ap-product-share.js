@@ -15,7 +15,65 @@
   const shareStatus=sheet.querySelector('[role=status]');
   const shareCopy=sheet.querySelector('[data-copy]');
   const shareWhatsapp=sheet.querySelector('[data-whatsapp]');
-  let shareButton=null, detailRequest=0;
+  let shareButton=null, detailRequest=0, purchaseButton=null, purchaseBusy=false;
+  const guestScreen=document.getElementById('apPublicCatalog'), login=document.getElementById('loginSection');
+  const customer=document.getElementById('customerSection'), admin=document.getElementById('adminSection');
+  function buyerMode(){
+    if(customer&&!customer.hidden)return 'customer';
+    if(guestScreen&&!guestScreen.hidden&&login&&!login.hidden)return 'guest';
+    return '';
+  }
+  function syncPurchaseButton(){
+    if(!purchaseButton?.isConnected)return;
+    purchaseButton.hidden=!!(admin&&!admin.hidden);
+    purchaseButton.disabled=purchaseBusy||!buyerMode()||purchaseButton.dataset.unavailable==='true';
+  }
+  const roles=new MutationObserver(syncPurchaseButton);
+  for(const section of [guestScreen,login,customer,admin])if(section)roles.observe(section,{attributes:true,attributeFilter:['hidden']});
+  async function addFromDetail(product,epoch,button,status){
+    const mode=buyerMode();
+    if(!mode||purchaseBusy||epoch!==detailRequest)return;
+    purchaseBusy=true;syncPurchaseButton();
+    const current=()=>detail.open&&detailRequest===epoch&&buyerMode()===mode;
+    status.textContent='Verificando precio y disponibilidad…';
+    try{
+      const {data,error}=await supabaseClient.rpc('ap_public_catalogue_v2',{
+        p_query:product.name.trim().slice(0,100),p_category:String(product.category||'').slice(0,100),p_limit:250
+      });
+      if(!current())return;
+      if(error||!Array.isArray(data))throw Error('catalog');
+      const fresh=data.find(item=>item?.id===product.id);
+      if(!fresh||fresh.available!==true){
+        status.textContent=fresh?.available===false?'Este producto está agotado.':'No pudimos verificar la disponibilidad de este producto.';
+        if(fresh?.available===false){button.textContent='Agotado';button.dataset.unavailable='true';}
+        return;
+      }
+      const price=Number(fresh.sale_price);
+      if(!Number.isFinite(price)||price<=0)throw Error('price');
+      if(Number(product.sale_price)!==price){
+        detail.querySelector('.ap-product-detail-price').textContent=format.format(price);
+        product.sale_price=price;
+        status.textContent='El precio cambió. Revísalo antes de agregar el producto.';
+        return;
+      }
+      const result=mode==='guest'?window.apPublicCatalog?.addSharedProduct(fresh)
+        :await agregarCompartidoAlCarritoCliente(fresh,current);
+      if(!current())return;
+      if(result==='added'){
+        detail.close();
+        if(mode==='guest')window.apPublicCatalog?.showCart();
+        else abrirCarrito();
+        return;
+      }
+      status.textContent=result==='limit'?'Tu carrito alcanzó el límite de productos diferentes.'
+        :result==='quantity'?'Ya alcanzaste el máximo de unidades de este producto.'
+        :'No pudimos agregarlo al carrito. Intenta nuevamente.';
+    }catch{
+      if(current())status.textContent='No pudimos verificar el producto. Intenta nuevamente.';
+    }finally{
+      if(detailRequest===epoch){purchaseBusy=false;syncPurchaseButton();}
+    }
+  }
   function urlFor(id){
     const link=new URL('./',location.href);
     link.searchParams.set('producto',id.toLowerCase());
@@ -72,7 +130,7 @@
     shareButton=null;
   });
   detail.addEventListener('close',()=>{
-    ++detailRequest;
+    ++detailRequest;purchaseBusy=false;purchaseButton=null;
     const url=new URL(location.href);
     if(url.searchParams.has('producto')){
       url.searchParams.delete('producto');
@@ -87,7 +145,7 @@
     }catch{return null;}
   }
   async function showDetail(id){
-    const epoch=++detailRequest;
+    const epoch=++detailRequest;purchaseBusy=false;purchaseButton=null;
     const name=detail.querySelector('h2'), status=detail.querySelector('[role=status]'), body=detail.querySelector('[data-detail]');
     body.replaceChildren();
     name.textContent='Ficha del producto';
@@ -127,6 +185,10 @@
       if(p.category)body.append(node('p',String(p.category),'eyebrow'));
       body.append(node('p',p.description?String(p.description):'Sin descripción adicional.','ap-product-detail-description'));
       body.append(node('strong',format.format(price),'ap-product-detail-price'));
+      const add=node('button','Agregar al carrito','primary-btn');
+      add.type='button';purchaseButton=add;
+      add.addEventListener('click',()=>void addFromDetail(p,epoch,add,status));
+      body.append(add);syncPurchaseButton();
       const share=button(p);
       if(share)body.append(share);
     }catch{

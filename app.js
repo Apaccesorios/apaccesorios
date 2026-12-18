@@ -5227,9 +5227,23 @@ function agregarAlCarrito(product) {
   renderizarCarrito();
 
   notify('Producto agregado al carrito');
+  return true;
 }
 
 // ==================================================
+
+async function agregarCompartidoAlCarritoCliente(product, isCurrent){
+  const owner=cartOwner, session=cartSession;
+  await cartReady;
+  if(!isCurrent()||!owner||owner!==cartOwner||session!==cartSession||customerSection?.hidden||enviandoPedido)return 'view';
+  if(!cartIdPattern.test(product?.id)||product.available!==true)return 'stock';
+  reconcileCustomerCart([product]);
+  const item=carrito.get(product.id);
+  if(item?.quantity>=CART_QUANTITY_LIMIT)return 'quantity';
+  if(!item&&carrito.size>=CART_PRODUCT_LIMIT)return 'limit';
+  return agregarAlCarrito(product)?'added':'view';
+}
+
 // CAMBIAR CANTIDAD
 // ==================================================
 
