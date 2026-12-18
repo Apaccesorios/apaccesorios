@@ -8,8 +8,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://edazffbsoslkwprogdiv.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Seguimiento privado · AP Accesorios</title>
 <link rel="stylesheet" href="./styles.css?v=26-fotos-apeople">
-<link rel="stylesheet" href="./seguimiento.css?v=1">
-<script defer src="./seguimiento.js?v=3-guia"></script>
+<link rel="stylesheet" href="./seguimiento.css?v=2">
+<script defer src="./seguimiento.js?v=4-copiar-guia"></script>
 </head>
 <body>
 <main class="ap-track">
@@ -22,10 +22,13 @@
     <p id="apTrackNote"></p>
     <section id="apTrackGuide" hidden aria-label="Datos de seguimiento de la transportadora">
       <p><strong>Transportadora:</strong> <span id="apTrackCarrier"></span></p>
-      <p><strong>Número de guía:</strong> <span id="apTrackGuideNumber"></span></p>
+      <label for="apTrackGuideNumber">Número de guía</label>
+      <input id="apTrackGuideNumber" readonly type="text" autocomplete="off">
+      <button id="apTrackCopyGuide" type="button" class="secondary-btn">Copiar guía</button>
+      <p id="apTrackCopyStatus" role="status"></p>
     </section>
   </section>
-  <p class="muted">El enlace muestra el estado y, cuando se registra, el número de guía. No muestra direcciones, pagos ni fotos.</p>
+  <p class="muted">Este enlace es solo de consulta. Para enviar un comprobante o confirmar la entrega, abre Mis pedidos en la pestaña donde hiciste la compra. No se muestran direcciones, pagos ni fotos.</p>
   <div class="ap-track-actions">
     <button id="apTrackRefresh" type="button" class="primary-btn">Actualizar estado</button>
     <a class="secondary-btn" href="./">Volver a la tienda</a>

@@ -5,3 +5,7 @@
 .ap-track [aria-current="step"] { border-inline-start-color: var(--gold); color: var(--gold2); font-weight: 700; }
 .ap-track-actions { display:flex; gap:.7rem; flex-wrap:wrap; }
 .ap-track-actions a,.ap-track-actions button { min-height:44px; display:inline-flex; align-items:center; text-decoration:none; }
+#apTrackGuide label { display:block; font-weight:700; margin-bottom:.4rem; }
+#apTrackGuideNumber { width:100%; min-width:0; margin-bottom:.5rem; }
+#apTrackCopyGuide { min-height:44px; }
+#apTrackCopyStatus { margin-block:.45rem 0; }

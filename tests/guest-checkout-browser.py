@@ -59,6 +59,7 @@ window.supabase={createClient:(url,key,options)=>{
         mode=args.p_payment_mode;state=mode==='transferencia'?'awaiting_payment':'pending';counter++;
         return {data:result()};
       }
+      if(name==='ap_guest_order_for_attempt')return {data:null};
       if(name==='ap_guest_attach_proof'){state='proof_pending';return {data:result()};}
       if(name==='ap_guest_orders')return {data:[result()]};
       if(name==='ap_guest_get_order')return {data:result()};

@@ -80,16 +80,21 @@
       <h3>Pedido registrado</h3><p data-gc-receipt></p>
       <div data-gc-progress></div>
       <p class="ap-gc-dispatch-note" data-gc-dispatch-note hidden>Tu pedido va en camino. Estate pendiente para recibirlo y confirma la entrega solo cuando lo tengas.</p>
-      <p class="muted">Para ver si está en preparación, en camino o entregado, abre Mis pedidos en esta misma pestaña. No cierres la pestaña si necesitas seguir el pedido.</p>
+      <p class="muted">En esta pestaña, abre Mis pedidos para gestionar tu compra y confirmar la recepción. Si vas a cerrar la pestaña o cambiar de celular, guarda el enlace privado antes de salir.</p>
       <div class="ap-gc-actions">
         <button class="primary-btn" type="button" data-gc-receive hidden>Confirmar recepción</button>
         <button class="primary-btn" type="button" data-gc-review hidden>Opinar en APeople</button>
         <button class="secondary-btn" type="button" data-gc-orders>Ver mis pedidos</button>
       </div>
     </section>
+    <section data-gc-recovery hidden aria-label="Retomar pedido">
+      <h3>Retomar pedido</h3>
+      <p class="muted">Antes de confirmar otra vez, revisa si el pedido anterior ya quedó registrado. No vuelvas a transferir.</p>
+      <button class="secondary-btn" type="button" data-gc-retry-recovery data-gc-order-action>Volver a comprobar</button>
+    </section>
     <section data-gc-history hidden aria-label="Mis pedidos sin cuenta">
       <div class="ap-gc-history-head"><h3>Mis pedidos sin cuenta</h3><button class="secondary-btn" type="button" data-gc-orders>Actualizar</button></div>
-      <p class="muted">Solo puedes ver los pedidos de esta pestaña. Si hay un despacho, el aviso aparece aquí mientras la app está abierta.</p>
+      <p class="muted">Gestiona aquí los pedidos que hiciste en esta pestaña. Para consultar el estado desde otro celular, abre el pedido y guarda su enlace privado.</p>
       <p data-gc-history-alert class="ap-gc-dispatch-note" role="status" hidden></p>
       <div data-gc-order-list></div>
     </section>
@@ -99,7 +104,7 @@
   </div>`;
   document.body.append(dialog);
   const q=k=>dialog.querySelector('[data-gc-'+k+']');
-  const sections=['summary','delivery','payment','transfer','done','history'];
+  const sections=['summary','delivery','payment','transfer','done','recovery','history'];
   const config=()=>window.apGuestCheckoutConfig;
   const enabled=()=>config()?.enabled===true&&typeof config().getGuestReceipt==='function'&&
     typeof SUPABASE_URL==='string'&&typeof SUPABASE_KEY==='string';
@@ -124,8 +129,9 @@
   };
   const trackingBlocks=['transfer','done'].map(section=>{
     const box=document.createElement('details');box.className='ap-gc-tracking';box.hidden=true;
-    const heading=el('summary','Guardar seguimiento en otro celular');
-    const note=el('p','El enlace dura 30 días y solo muestra el estado. Cualquiera que lo tenga podrá consultarlo. Si generas otro, el anterior deja de servir.');
+    const heading=el('summary');
+    heading.append(el('strong','Guardar enlace privado'),el('span','Consulta el estado y la guía desde otra pestaña o celular.'));
+    const note=el('p','El enlace dura 30 días. Sirve para consultar el estado y la guía, si está disponible; no permite enviar comprobantes ni confirmar la entrega. Compártelo solo con quien deba ver el pedido. Si generas otro, el anterior deja de servir.');
     note.className='muted';
     const buttons=el('div');buttons.className='ap-gc-actions';
     const link=el('input');link.type='url';link.readOnly=true;link.hidden=true;link.setAttribute('aria-label','Enlace privado de seguimiento');
@@ -169,7 +175,7 @@
         const link=new URL('seguimiento.html',location.href);
         link.hash='pedido='+data.secret;
         field.value=link.href;field.hidden=false;copy.hidden=false;
-        message.textContent='Enlace listo. Guárdalo para consultar en otro celular.';
+        message.textContent='Enlace listo. Cópialo y guárdalo antes de cerrar esta pestaña.';
       }
     }catch(e){if(live(current))message.textContent=e?.code==='P0003'?'Espera unos segundos antes de generar otro enlace.':'No pudimos actualizar el enlace. Intenta de nuevo desde Mis pedidos.';}
     finally{if(live(current))setBusy(false);}
@@ -181,6 +187,76 @@
     q('delivery').querySelector('button[type=submit]').disabled=value;
   }
   const guestStorageKey='ap-guest-checkout-auth-v1';
+  const pendingKey='ap-guest-pending-request-v1';
+  const cartSignature=rows=>JSON.stringify(rows.map(r=>[r.product_id,r.quantity,r.unit]).sort((a,b)=>a[0].localeCompare(b[0])));
+  function pendingAttempt(){
+    const raw=sessionStorage.getItem(pendingKey);
+    if(raw===null)return null;
+    const value=JSON.parse(raw);
+    if(!uuid.test(value?.id||'')||typeof value.cart!=='string'||value.cart.length>10000)throw Error('pending');
+    return value;
+  }
+  function rememberAttempt(id){
+    const current=pendingAttempt();
+    if(current&&current.id!==id)throw Error('pending');
+    if(!current)sessionStorage.setItem(pendingKey,JSON.stringify({id,cart:cartSignature(items)}));
+  }
+  function resolveAttempt(confirmed,attempt,recovered){
+    // On recovery, preserve any cart that has changed since the first send.
+    // Clear the exact original cart, never newly added products.
+    let retained=false;
+    try{
+      const cart=validatedCart(window.apPublicCatalog?.getCart());
+      if(cart&&cartSignature(cart)===attempt.cart)window.apPublicCatalog?.clearCart();
+      else retained=!!cart;
+    }catch{/* The order is already recorded. */}
+    try{if(pendingAttempt()?.id===attempt.id)sessionStorage.removeItem(pendingKey);}catch{}
+    draft=null;q('delivery').reset();
+    watchOrders=true;scheduleShipmentPoll();
+    say(recovered?(retained?'Encontramos tu pedido anterior. Conservamos los cambios que hiciste en el carrito.':'Encontramos el mismo pedido. No necesitas confirmarlo otra vez.'):'');
+    displayOrder(confirmed);
+  }
+  async function lookupAttempt(api,attempt){
+    const {data,error}=await api.rpc('ap_guest_order_for_attempt',{p_request_id:attempt.id});
+    if(error)throw error;
+    if(data===null)return null;
+    const order=normalizeOrder(data);
+    if(!order)throw Error('response');
+    return order;
+  }
+  function prepareDelivery(){
+    if(!items?.length||!Number.isFinite(estimated())||estimated()<=0||estimated()>1000000000){
+      items=[];showPart();say('Revisa tu carrito. No se pudo preparar el pedido.');return;
+    }
+    q('items').replaceChildren(...items.map(r=>{
+      const li=el('li');li.append(el('span',r.quantity+' × '+r.name),el('strong',money(r.quantity*r.unit/100)));return li;
+    }));
+    q('total').textContent='Total estimado: '+money(estimated());
+    q('estimate').textContent='El total de productos se confirma antes de pagar.';
+    showPart('summary','delivery');
+    q('delivery').querySelector('input[name=name]').focus();
+  }
+  async function recoverBeforeCheckout(){
+    const token=epoch;
+    showPart('recovery');say('Comprobando el intento anterior…');setBusy(true);
+    try{
+      const attempt=pendingAttempt();
+      if(!attempt){requestId=crypto.randomUUID();say('');prepareDelivery();return;}
+      requestId=attempt.id;
+      const api=getApi();
+      const session=await getGuestSession(api,token,false);
+      if(!live(token))return;
+      if(!session){say('No encontramos la sesión original. No vuelvas a pagar; conserva la pestaña y consulta con AP Accesorios.');return;}
+      const result=await lookupAttempt(api,attempt);
+      if(!live(token))return;
+      if(result){resolveAttempt(result,attempt,true);return;}
+      setBusy(false);
+      say('Aún no encontramos un pedido registrado. Puedes verificar tus datos y continuar con el mismo intento.');
+      prepareDelivery();
+    }catch{
+      if(live(token))say('Aún no pudimos comprobar el intento anterior. Revisa la conexión y vuelve a comprobar.');
+    }finally{if(live(token))setBusy(false);}
+  }
   const guestSessionStorage={
     getItem:(key)=>sessionStorage.getItem(key),
     removeItem:(key)=>sessionStorage.removeItem(key),
@@ -246,17 +322,11 @@
     say('');
     if(!enabled()){showPart();say('La compra sin cuenta todavía no está disponible. No realices pagos por este canal.');return false;}
     items=validatedCart(rows);
-    if(!items||!Number.isFinite(estimated())||estimated()<=0||estimated()>1000000000){
-      items=[];showPart();say('Revisa tu carrito. No se pudo preparar el pedido.');return false;
-    }
-    q('items').replaceChildren(...items.map(r=>{
-      const li=el('li');li.append(el('span',r.quantity+' × '+r.name),el('strong',money(r.quantity*r.unit/100)));return li;
-    }));
-    q('total').textContent='Total estimado: '+money(estimated());
-    q('estimate').textContent='El total de productos se confirma antes de pagar.';
+    try{
+      if(pendingAttempt()){void recoverBeforeCheckout();return true;}
+    }catch{void recoverBeforeCheckout();return true;}
     requestId=crypto.randomUUID();
-    showPart('summary','delivery');
-    q('delivery').querySelector('input[name=name]').focus();
+    prepareDelivery();
     return true;
   }
   function advance(e){
@@ -486,8 +556,17 @@
     setBusy(true);say('Confirmando disponibilidad y total…');
     try{
       const api=getApi();
-      const session=await getGuestSession(api,token,true);
-      if(!session||!live(token))return;
+      const prior=pendingAttempt();
+      const session=await getGuestSession(api,token,!prior);
+      if(!live(token))return;
+      if(!session)throw Error('session');
+      if(prior){
+        if(prior.id!==requestId)throw Error('pending');
+        const existing=await lookupAttempt(api,prior);
+        if(!live(token))return;
+        if(existing){resolveAttempt(existing,prior,true);return;}
+      }
+      rememberAttempt(requestId);
       const referral=new FormData(q('payment')).has('use_referral')&&guestInvite();
       const {data,error}=await api.rpc(referral?'ap_guest_order_create_referred':'ap_guest_order_create',{
         p_request_id:requestId,p_products:items.map(r=>({product_id:r.product_id,quantity:r.quantity})),
@@ -498,12 +577,10 @@
       if(error)throw error;
       const confirmed=normalizeOrder(data);
       if(!confirmed)throw Error('response');
-      // Clear only the purchased cart after a confirmed server response.
-      try{window.apPublicCatalog?.clearCart();}catch{/* The order is already recorded. */}
-      draft=null;q('delivery').reset();
-      watchOrders=true;scheduleShipmentPoll();
-      say('');displayOrder(confirmed);
-    }catch(e){if(live(token)){say(issueMessage(e));q('payment-orders').hidden=false;}}
+      resolveAttempt(confirmed,{id:requestId,cart:cartSignature(items)},false);
+    }catch(e){if(live(token)){
+      say(issueMessage(e));q('payment-orders').hidden=false;
+    }}
     finally{if(live(token))setBusy(false);}
   }
   async function sendProof(){
@@ -648,6 +725,12 @@
       const session=await getGuestSession(api,token,false);
       if(!live(token))return;
       if(!session){say('No hay pedidos sin cuenta en esta pestaña.');return;}
+      const attempt=pendingAttempt();
+      if(attempt){
+        const found=await lookupAttempt(api,attempt).catch(()=>null);
+        if(!live(token))return;
+        if(found){resolveAttempt(found,attempt,true);return;}
+      }
       const {data,error}=await api.rpc('ap_guest_orders');
       if(!live(token))return;
       if(error)throw error;
@@ -670,6 +753,7 @@
       q('submit').textContent=transfer?'Reservar para transferir':'Confirmar pedido';
     }
   });
+  q('retry-recovery').addEventListener('click',()=>{if(!busy)void recoverBeforeCheckout();});
   q('delivery').addEventListener('submit',advance);
   q('payment').addEventListener('submit',submitOrder);
   q('send-proof').addEventListener('click',()=>void sendProof());

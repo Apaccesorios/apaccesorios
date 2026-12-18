@@ -95,7 +95,7 @@ with sync_playwright() as pw:
         expect(orders).to_be_visible()
         assert orders.bounding_box()['width']>=44
         orders.click()
-        expect(guest.get_by_text('Solo puedes ver los pedidos de esta pestaña.',exact=False)).to_be_visible()
+        expect(guest.get_by_text('Gestiona aquí los pedidos que hiciste en esta pestaña.',exact=False)).to_be_visible()
         expect(guest.get_by_text('No hay pedidos sin cuenta en esta pestaña.')).to_be_visible()
         guest.get_by_role('button',name='Cerrar compra sin cuenta').click()
         nav.get_by_role('button',name='Solicitar crédito').click()
