@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://edazffbsoslkwprogdiv.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Seguimiento privado · AP Accesorios</title>
+<link rel="stylesheet" href="./styles.css?v=26-fotos-apeople">
+<link rel="stylesheet" href="./seguimiento.css?v=1">
+<script defer src="./seguimiento.js?v=1"></script>
+</head>
+<body>
+<main class="ap-track">
+  <p class="eyebrow">AP ACCESORIOS</p>
+  <h1>Seguimiento privado</h1>
+  <p id="apTrackStatus" role="status">Consultando el pedido…</p>
+  <section class="metric" id="apTrackCard" hidden aria-label="Estado del pedido">
+    <h2 id="apTrackReference"></h2>
+    <ol id="apTrackSteps"></ol>
+    <p id="apTrackNote"></p>
+  </section>
+  <p class="muted">El enlace solo permite consultar el estado. No muestra datos de entrega, pagos ni fotos.</p>
+  <div class="ap-track-actions">
+    <button id="apTrackRefresh" type="button" class="primary-btn">Actualizar estado</button>
+    <a class="secondary-btn" href="./">Volver a la tienda</a>
+  </div>
+</main>
+</body>
+</html>

@@ -122,6 +122,58 @@
     q('credit').hidden=!['delivery','payment',''].includes(stage);
     dialog.scrollTop=0;
   };
+  const trackingBlocks=['transfer','done'].map(section=>{
+    const box=document.createElement('details');box.className='ap-gc-tracking';box.hidden=true;
+    const heading=el('summary','Guardar seguimiento en otro celular');
+    const note=el('p','El enlace dura 30 días y solo muestra el estado. Cualquiera que lo tenga podrá consultarlo. Si generas otro, el anterior deja de servir.');
+    note.className='muted';
+    const buttons=el('div');buttons.className='ap-gc-actions';
+    const link=el('input');link.type='url';link.readOnly=true;link.hidden=true;link.setAttribute('aria-label','Enlace privado de seguimiento');
+    const message=el('p');message.setAttribute('role','status');
+    const action=(label,handler)=>{
+      const b=el('button',label);b.type='button';b.className='secondary-btn';b.dataset.gcOrderAction='';
+      b.addEventListener('click',handler);buttons.append(b);return b;
+    };
+    const clear=()=>{link.value='';link.hidden=true;copy.hidden=true;message.textContent='';};
+    action('Generar enlace privado',()=>void manageTracking(false,link,copy,message));
+    action('Desactivar el enlace',()=>void manageTracking(true,link,copy,message));
+    const copy=action('Copiar enlace',async()=>{
+      if(!link.value)return;
+      try{await navigator.clipboard.writeText(link.value);message.textContent='Enlace copiado.';}
+      catch{link.focus();link.select();message.textContent='Copia el enlace que está seleccionado.';}
+    });
+    copy.hidden=true;
+    box.append(heading,note,buttons,link,message);q(section).append(box);
+    return {box,clear};
+  });
+  async function manageTracking(revoke,field,copy,message){
+    if(busy||!order||!['transfer','done'].includes(stage))return;
+    if(revoke&&!window.confirm('¿Desactivar el enlace de seguimiento de este pedido?'))return;
+    if(!revoke&&field.value&&!window.confirm('¿Generar otro enlace y desactivar el anterior?'))return;
+    const current=epoch,sale=order.sale_id;
+    setBusy(true);
+    message.textContent=revoke?'Desactivando…':'Generando tu enlace…';
+    try{
+      const api=getApi();
+      const session=await getGuestSession(api,current,false);
+      if(!live(current))return;
+      if(!session)throw Error('session');
+      const {data,error}=await api.rpc('ap_guest_tracking_link',{p_sale_id:sale,p_revoke:revoke});
+      if(!live(current)||order?.sale_id!==sale)return;
+      if(error)throw error;
+      if(revoke){
+        field.value='';field.hidden=true;copy.hidden=true;
+        message.textContent='Enlace desactivado.';
+      }else{
+        if(!/^[a-f0-9]{64}$/.test(data?.secret||''))throw Error('link');
+        const link=new URL('seguimiento.html',location.href);
+        link.hash='pedido='+data.secret;
+        field.value=link.href;field.hidden=false;copy.hidden=false;
+        message.textContent='Enlace listo. Guárdalo para consultar en otro celular.';
+      }
+    }catch(e){if(live(current))message.textContent=e?.code==='P0003'?'Espera unos segundos antes de generar otro enlace.':'No pudimos actualizar el enlace. Intenta de nuevo desde Mis pedidos.';}
+    finally{if(live(current))setBusy(false);}
+  }
   function setBusy(value){
     busy=value;
     for(const selector of ['close','back','edit','correct-city','submit','send-proof','proof','credit','cancel','receive','review'])q(selector).disabled=value;
@@ -410,6 +462,7 @@
   }
   function displayOrder(value){
     clearTimeout(expiryTimer);order=value;proof=null;q('proof').value='';
+    for(const {box,clear} of trackingBlocks){clear();box.open=false;box.hidden=false;}
     q('account').replaceChildren();q('account').hidden=true;
     const ending=value.sale_id.slice(0,8);
     if(canSendProof(value)&&!['shipped','delivered','cancelled'].includes(orderPhase(value))){
@@ -643,6 +696,7 @@
   dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
   dialog.addEventListener('close',()=>{
     ++epoch;clearTimeout(expiryTimer);setBusy(false);items=[];draft=null;order=null;method='';requestId=null;proof=null;
+    for(const {box,clear} of trackingBlocks){clear();box.open=false;box.hidden=true;}
     q('delivery').reset();q('payment').reset();q('proof').value='';
     q('status').textContent='';q('order-list').replaceChildren();q('account').replaceChildren();q('items').replaceChildren();
     q('progress').replaceChildren();q('transfer-progress').replaceChildren();

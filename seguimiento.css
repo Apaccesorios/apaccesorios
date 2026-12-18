@@ -1,0 +1,7 @@
+.ap-track { max-width: 36rem; margin: 0 auto; padding: max(1.5rem,env(safe-area-inset-top)) 1.25rem 1.5rem; }
+.ap-track h1 { margin: .4rem 0 1rem; }
+.ap-track ol { list-style: none; padding: 0; margin: .85rem 0; }
+.ap-track li { padding: .55rem .7rem; border-inline-start: 2px solid var(--line); }
+.ap-track [aria-current="step"] { border-inline-start-color: var(--gold); color: var(--gold2); font-weight: 700; }
+.ap-track-actions { display:flex; gap:.7rem; flex-wrap:wrap; }
+.ap-track-actions a,.ap-track-actions button { min-height:44px; display:inline-flex; align-items:center; text-decoration:none; }
