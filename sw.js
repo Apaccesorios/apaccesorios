@@ -1,16 +1,17 @@
 
-const CACHE = 'ap-accesorios-espacio-registro-v7';
+const CACHE = 'ap-accesorios-espacios-app-v8';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=24-espacio-registro',
+  './styles.css?v=25-espacios',
   './ap-transfer.js?v=1',
   './app.js?v=33-catalogo-orden',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-checkout.js?v=4',
-  './ap-guest-checkout.css?v=1',
+  './ap-guest-checkout.css?v=2-spacing',
+  './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=8',
   './ap-public-catalog.js?v=7',
   './vendor/supabase-2.120.1.js?v=2.120.1',

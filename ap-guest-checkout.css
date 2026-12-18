@@ -22,7 +22,7 @@
   width:100%;min-width:0;min-height:44px;font:inherit;padding:8px 9px;
   border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);
 }
-#apGuestCheckout input[type=radio],#apGuestCheckout input[type=checkbox] {accent-color:var(--gold);height:18px;width:18px;flex:0 0 auto}
+#apGuestCheckout input[type=radio],#apGuestCheckout input[type=checkbox] {accent-color:var(--gold);height:18px;min-height:18px;width:18px;padding:0;margin:0;flex:0 0 auto}
 #apGuestCheckout .ap-gc-check,#apGuestCheckout .ap-gc-mode {display:flex;align-items:center;gap:10px;min-height:44px}
 #apGuestCheckout button {min-height:44px}
 #apGuestCheckout [data-gc-close] {min-width:44px;font-size:21px}
@@ -37,4 +37,24 @@
 #apGuestCheckout [data-gc-account] dd {margin:0;font-weight:700;overflow-wrap:anywhere}
 @media(max-width:600px){
   #apGuestCheckout{width:100vw;max-height:calc(100dvh - max(8px,env(safe-area-inset-top)));margin:auto auto 0;border-radius:17px 17px 0 0}
+}
+
+/* Checkout rhythm on small phones: no invisible grid rows or dangling actions. */
+#apGuestCheckout [data-gc-status]:empty { position:absolute; inset:auto; }
+#apGuestCheckout [data-gc-challenge]:empty { display:none; }
+#apGuestCheckout .ap-gc-fields > label,
+#apGuestCheckout .ap-gc-summary li > * { min-width:0; }
+#apGuestCheckout .ap-gc-summary li > :last-child { flex:none; }
+@media(max-width:600px){
+  #apGuestCheckout header { padding:10px 14px; }
+  #apGuestCheckout .ap-gc-body { padding-inline:14px; gap:10px; }
+  #apGuestCheckout form,#apGuestCheckout [data-gc-payment] { gap:10px; }
+  #apGuestCheckout .ap-gc-fields { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+  #apGuestCheckout .ap-gc-fields > label:has(input:is([name=address],[name=reference])) { grid-column:1/-1; }
+  #apGuestCheckout .ap-gc-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #apGuestCheckout .ap-gc-actions > button { min-width:0;padding-inline:.6rem; white-space:normal; }
+  #apGuestCheckout .ap-gc-actions:not(:has(> button:not([hidden]) ~ button:not([hidden]))) > button:not([hidden]) { grid-column:1/-1; }
+}
+@media(max-width:350px){
+  #apGuestCheckout .ap-gc-fields > label:has(input:is([name=name],[name=phone])) { grid-column:1/-1; }
 }

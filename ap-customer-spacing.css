@@ -1,0 +1,34 @@
+/* Registered customer only; no global login, signup, admin or shared button styles. */
+#customerCreditsView #customerPaymentPanel .ap-pay-fold > summary {
+  min-height:44px; align-content:center; padding-block:.35rem;
+}
+#customerCreditsView #customerPaymentPanel .ap-pay-fold {
+  padding-block:.3rem .65rem;
+}
+#customerCreditsView #customerPaymentPanel .ap-pay-due {
+  padding-block:.45rem;
+}
+#customerCreditsView #customerPaymentPanel .ap-pay-due strong {
+  overflow-wrap:anywhere;
+}
+#customerCreditsView #customerPaymentPanel .ap-pay-fold > summary,
+#customerCreditsView #customerPaymentPanel .ap-pay-fold form :is(input,select,button) {
+  scroll-margin-block-end:calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Registered checkout scrolls independently. Keep its close control reachable. */
+@media(max-width:600px){
+  #customerCartPanel { scroll-padding-block:76px 14px; }
+  #customerCartPanel #customerCartHeader {
+    position:sticky;top:0;z-index:2;
+    align-items:center;gap:.55rem;
+    background:var(--panel);
+    padding-block:.25rem .45rem;
+  }
+  #customerCartPanel #closeCustomerCart {
+    width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;padding:0;
+  }
+  #checkoutDeliveryStep :is(input:not([type=radio]):not([type=checkbox]),select,textarea) {
+    min-height:44px;font-size:16px;
+  }
+}

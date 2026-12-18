@@ -63,7 +63,7 @@
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
   <script defer src="app.js?v=33-catalogo-orden" onerror="apBoot.error()"></script>
-  <link rel="stylesheet" href="styles.css?v=24-espacio-registro" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
+  <link rel="stylesheet" href="styles.css?v=25-espacios" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
   <link rel="stylesheet" href="ap-loan-pilot.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-catalog-drafts.css?v=2-archivar" media="print" onload="this.media='all'">
@@ -152,7 +152,8 @@
     }
   </style>
   <link rel="stylesheet" href="ap-public-catalog.css?v=8">
-  <link rel="stylesheet" href="ap-guest-checkout.css?v=1">
+  <link rel="stylesheet" href="ap-guest-checkout.css?v=2-spacing">
+  <link rel="stylesheet" href="ap-customer-spacing.css?v=1">
 </head>
 
 <body>
@@ -685,6 +686,7 @@
             </p>
           </div>
 
+          <div class="ap-admin-heading-actions">
           <button
             type="button"
             id="refreshProductsBtn"
@@ -693,9 +695,9 @@
             Actualizar
           </button>
 
+            <button type="button" id="apCatalogDraftShortcut" class="secondary-btn" aria-haspopup="dialog">Borradores de productos</button>
+          </div>
         </div>
-
-        <button type="button" id="apCatalogDraftShortcut" class="secondary-btn ap-draft-shortcut" aria-haspopup="dialog">Borradores de productos</button>
 
         <div id="adminCategoryTabs" class="category-tabs">
 
@@ -870,6 +872,7 @@
             </p>
           </div>
 
+          <div class="ap-admin-heading-actions">
           <button
             type="button"
             id="refreshOrdersBtn"
@@ -877,7 +880,8 @@
           >
             Actualizar
           </button>
-        <button type="button" class="secondary-btn" id="apLatePayments">Pagos fuera de plazo</button>
+            <button type="button" class="secondary-btn" id="apLatePayments">Pagos fuera de plazo</button>
+          </div>
 
         </div>
 
@@ -1037,7 +1041,7 @@
 
           <button type="button" class="more-card" id="apSuggestionAdminOpen" aria-haspopup="dialog">
             <span class="more-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 10h8m-8 3h5"/></svg></span>
-            <strong>Buzón de sugerencias</strong>
+            <b>Buzón de sugerencias</b>
             <small>Revisa las ideas de los clientes</small>
           </button>
 

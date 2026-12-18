@@ -102,6 +102,15 @@ with sync_playwright() as pw:
             ctx.close()
             continue
         expect(d.get_by_label('Ciudad')).to_be_visible()
+        if width<600:
+            group=d.locator('[data-gc-delivery] .ap-gc-fields')
+            address=d.get_by_label('Dirección',exact=True)
+            assert abs(group.bounding_box()['width']-address.bounding_box()['width'])<2
+            consent=d.locator('[data-gc-delivery] .ap-gc-check')
+            assert consent.bounding_box()['height']>=44
+            check=consent.locator('input')
+            assert check.bounding_box()['height']==18
+
         assert page.evaluate('GC.enable===1 && GC.calls.length===0')
         expect(d.get_by_text('TEST-4242')).to_have_count(0)
         fill(d,'Cartago' if width==320 else 'Pereira')

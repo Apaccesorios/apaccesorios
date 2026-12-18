@@ -3083,3 +3083,66 @@ body.light {
 
 /* Separate the catalog action from the card beneath it on guest registration. */
 #registerSection > .ap-back-catalog { margin-block-end: .9rem; }
+
+/* Match the breathing room between authentication inputs and their actions. */
+:is(#loginForm, #registerForm, #resetPasswordForm) > button[type="submit"] {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-block-start: .9rem;
+}
+#apPublicCatalogOpen {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-block-end: .9rem;
+}
+:is(#loginMessage, #registerMessage, #resetPasswordMessage):empty {
+  min-height: 0;
+  margin-block: 0;
+  padding-block: 0;
+}
+
+/* Admin actions share a row; titles keep their own space on narrow phones. */
+#adminSection .ap-admin-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+#adminSection .ap-admin-heading-actions > button,
+#adminHomeView .ap-profile-buttons > button {
+  min-height: 44px;
+}
+#adminRegisterView #apProductGalleryHelp {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+#adminRegisterView #apProductGalleryNotice:empty,
+#adminRegisterView #apProductGalleryPreview:empty {
+  display: none;
+}
+@media (max-width: 520px) {
+  #adminHomeView > .welcome,
+  #adminProductsView > .page-heading,
+  #adminOrdersView > .page-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #adminHomeView .ap-profile-buttons {
+    align-items: stretch;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+  #adminSection .ap-admin-heading-actions > button,
+  #adminHomeView .ap-profile-buttons > button {
+    max-width: 100%;
+    text-align: center;
+  }
+}
+@media (max-width: 520px) {
+  #adminProductsView .ap-admin-heading-actions > button {
+    padding-inline: 10px;
+  }
+}
