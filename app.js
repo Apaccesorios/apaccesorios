@@ -1630,7 +1630,8 @@ registerForm?.addEventListener('submit', async (event) => {
           phone,
           address,
           barrio,
-          city
+          city,
+          ap_referral_token: window.apReferralSignupToken?.()
         }
       }
     });

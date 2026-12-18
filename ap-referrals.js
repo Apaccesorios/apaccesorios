@@ -1,0 +1,186 @@
+(() => {
+  'use strict';
+  const get = id => document.getElementById(id);
+  const dialog = get('apReferralsDialog');
+  const rows = get('apReferralsRows');
+  const status = get('apReferralsStatus');
+  const count = get('apReferralsCount');
+  const meter = get('apReferralsMeter');
+  const form = get('apReferralsCreate');
+  const label = get('apReferralsLabel');
+  const next = get('apReferralsNext');
+  const prev = get('apReferralsPrev');
+  const invitationOptIn = get('apReferralSignupConsent');
+  const urlMatch = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+  const invite = new URL(location.href).searchParams.get('referido');
+  if (urlMatch.test(invite ?? '')) get('apReferralSignupNotice').hidden = false;
+  window.apReferralSignupToken = () =>
+    urlMatch.test(invite ?? '') && invitationOptIn.checked ? invite : undefined;
+
+  const labels = {
+    not_registered: 'Aún no se registra',
+    account_unavailable: 'Cuenta no disponible',
+    unconfirmed: 'Registrado · Falta confirmar el correo',
+    no_order: 'Cuenta confirmada · Sin primera compra',
+    awaiting_reward: 'Cuenta confirmada · Aún no generó bono',
+    not_qualified: 'Primera compra verificada · No generó bono',
+    purchase_verified: 'Primera compra verificada · Bono en revisión',
+    order_in_progress: 'Primera compra en proceso',
+    payment_pending: 'Compra entregada · Pago pendiente de verificar',
+    cash_not_verified: 'Compra entregada · Pago contra entrega no verificable',
+    reward_review: 'Compra entregada y pagada · En revisión',
+    credited: 'Generó un bono del 10%',
+    cap_reached: 'No generó bono · Límite alcanzado',
+    below_minimum: 'No generó bono · Primera compra menor a $100.000'
+  };
+  const pageSize = 25;
+  let admin = false;
+  let offset = 0;
+  let epoch = 0;
+
+  function node(tag, value) {
+    const el = document.createElement(tag);
+    el.textContent = value;
+    return el;
+  }
+  function action(title, fn) {
+    const button = node('button', title);
+    button.type = 'button';
+    button.className = 'secondary-btn';
+    button.addEventListener('click', () => run(button, fn));
+    return button;
+  }
+  function shareUrl(id) {
+    const url = new URL(location.pathname, location.origin);
+    url.searchParams.set('referido', id);
+    return String(url);
+  }
+  async function share(id) {
+    const url = shareUrl(id);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'AP ACCESORIOS', text: 'Te invito a AP ACCESORIOS.', url });
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(url);
+        status.textContent = 'Enlace copiado.';
+        return;
+      } catch {}
+    }
+    const input = get('apReferralsCopy');
+    input.hidden = false;
+    input.value = url;
+    input.select();
+    status.textContent = 'Puedes copiar el enlace seleccionado.';
+  }
+  async function rpc(name, args) {
+    const { data, error } = await supabaseClient.rpc(name, args);
+    if (error) throw error;
+    return data;
+  }
+  async function run(button, fn) {
+    const previousEpoch = epoch;
+    button.disabled = true;
+    try {
+      await fn();
+    } catch {
+      if (epoch === previousEpoch && dialog.open) status.textContent = 'No se pudo completar la acción. Vuelve a intentarlo.';
+    } finally {
+      button.disabled = false;
+    }
+  }
+  async function load() {
+    const token = ++epoch;
+    const isAdmin = admin;
+    const start = offset;
+    rows.replaceChildren();
+    next.disabled = prev.disabled = true;
+    status.textContent = 'Cargando referidos…';
+    try {
+      const data = await rpc('ap_referrals_list', { p_admin: isAdmin, p_offset: start });
+      if (token !== epoch || !dialog.open) return;
+      count.textContent = '';
+      if (!isAdmin) {
+        if (!Number.isInteger(data.coupons) || data.coupons < 0 || data.coupons > 10) throw Error('Saldo inválido');
+        count.textContent = data.coupons + (data.coupons === 1 ? ' bono acumulado' : ' bonos acumulados');
+        meter.value = data.coupons;
+      }
+      for (const item of data.items) {
+        const card = node('li', '');
+        card.append(node('strong', item.label), node('p', labels[item.state] || 'Estado no disponible'));
+        if (isAdmin) {
+          const identity = [item.inviter_name, item.invitee_name].filter(Boolean).join(' → ');
+          if (identity) card.append(node('small', identity));
+          if (item.state === 'reward_review') {
+            card.append(action('Revisar primera compra', async () => {
+              await rpc('ap_referrals_review', { p_invite: item.id });
+              if (epoch === token && dialog.open) await load();
+            }));
+          }
+        } else if (item.state === 'not_registered') {
+          const actions = node('div', '');
+          actions.className = 'ap-referrals-actions';
+          actions.append(action('Compartir enlace', () => share(item.id)),
+            action('Eliminar invitación', async () => {
+              await rpc('ap_referrals_delete_unused', { p_invite: item.id });
+              if (epoch === token && dialog.open) await load();
+            }));
+          card.append(actions);
+        }
+        rows.append(card);
+      }
+      prev.disabled = start === 0;
+      next.disabled = data.items.length < pageSize;
+      status.textContent = data.items.length ? '' : 'No hay invitaciones en esta página.';
+    } catch {
+      if (token !== epoch || !dialog.open) return;
+      prev.disabled = start === 0;
+      status.textContent = 'No pudimos cargar referidos. Toca Actualizar para reintentar.';
+    }
+  }
+  function open(isAdmin) {
+    admin = isAdmin;
+    offset = 0;
+    form.hidden = isAdmin;
+    get('apReferralsSummary').hidden = isAdmin;
+    get('apReferralsAdminHint').hidden = !isAdmin;
+    if (!dialog.open) dialog.showModal();
+    load();
+  }
+  get('apReferralsCustomer').addEventListener('click', () => open(false));
+  get('apReferralsAdmin').addEventListener('click', () => open(true));
+  get('apReferralsClose').addEventListener('click', () => dialog.close());
+  get('apReferralsRefresh').addEventListener('click', load);
+  prev.addEventListener('click', () => { offset = Math.max(0, offset - pageSize); load(); });
+  next.addEventListener('click', () => { offset += pageSize; load(); });
+  for (const id of ['customerLogoutBtn','logoutBtn']) {
+    get(id)?.addEventListener('click', () => { if (dialog.open) dialog.close(); });
+  }
+  dialog.addEventListener('close', () => {
+    epoch++;
+    rows.replaceChildren();
+    form.reset();
+    count.textContent = '';
+    meter.value = 0;
+    status.textContent = '';
+    get('apReferralsCopy').value = '';
+    get('apReferralsCopy').hidden = true;
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (admin || !label.value.trim()) return;
+    run(get('apReferralsSubmit'), async () => {
+      const token = epoch;
+      await rpc('ap_referrals_create', { p_label: label.value.trim() });
+      if (token !== epoch || !dialog.open) return;
+      form.reset();
+      offset = 0;
+      await load();
+    });
+  });
+})();
