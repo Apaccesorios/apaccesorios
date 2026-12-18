@@ -30,6 +30,7 @@
         <div class="ap-gc-city">
           <label>Ciudad<input name="city" autocomplete="shipping address-level2" minlength="2" maxlength="100" placeholder="Ej.: Cartago, Valle del Cauca" required></label>
           <button type="button" class="secondary-btn" data-gc-local>Usar Cartago, Valle del Cauca</button>
+          <small class="muted">El pago contra entrega está disponible para entregas en Cartago, Valle del Cauca.</small>
         </div>
         <label>Barrio<input name="barrio" autocomplete="shipping address-level3" minlength="2" maxlength="100" required></label>
         <label>Dirección<input name="address" autocomplete="shipping street-address" minlength="3" maxlength="300" required></label>
@@ -49,6 +50,7 @@
       </label>
       <p data-gc-payment-city></p>
       <p class="muted" data-gc-shipping></p>
+      <button class="secondary-btn" type="button" data-gc-correct-city hidden>¿La entrega es en Cartago? Corrige la ciudad</button>
       <label class="ap-gc-mode" data-gc-cod><input type="radio" name="mode" value="contra_entrega" aria-label="Pago contra entrega" required><span>Pago contra entrega<small class="muted" data-gc-cod-hint hidden>Disponible solo en Cartago, Valle del Cauca.</small></span></label>
       <label class="ap-gc-mode" data-gc-wire><input type="radio" name="mode" value="transferencia" required>Transferencia o consignación</label>
       <p class="muted" data-gc-wire-note hidden>No transfieras todavía. Te mostraremos el monto y los datos de pago después de reservar tu pedido.</p>
@@ -62,6 +64,7 @@
     <section data-gc-transfer hidden>
       <h3>Transferencia del pedido</h3>
       <p data-gc-bank-note></p>
+      <p class="muted" data-gc-switch-note hidden>Esta reserva quedó por transferencia. Si aún no has pagado y prefieres contraentrega en Cartago, cancela esta reserva y haz el pedido con esa forma de pago. Si ya pagaste, no la canceles.</p>
       <div data-gc-transfer-progress></div>
       <dl data-gc-account></dl>
       <p class="muted" data-gc-expiry></p>
@@ -121,7 +124,7 @@
   };
   function setBusy(value){
     busy=value;
-    for(const selector of ['close','back','edit','submit','send-proof','proof','credit','cancel','receive','review'])q(selector).disabled=value;
+    for(const selector of ['close','back','edit','correct-city','submit','send-proof','proof','credit','cancel','receive','review'])q(selector).disabled=value;
     for(const b of dialog.querySelectorAll('[data-gc-orders], [data-gc-order-action]'))b.disabled=value;
     q('delivery').querySelector('button[type=submit]').disabled=value;
   }
@@ -238,6 +241,8 @@
     q('cod-hint').hidden=local;
     q('payment-city').textContent='Ciudad de entrega: '+city;
     q('wire-note').hidden=true;
+    q('correct-city').hidden=local;
+    q('submit').textContent='Confirmar pedido';
     q('payment-orders').hidden=true;
     q('referral').hidden=!guestInvite();
     q('wire').hidden=!transferEnabled();q('wire').querySelector('input').disabled=!transferEnabled();
@@ -400,6 +405,7 @@
     }
     q('account').hidden=!canPay;
     q('cancel').hidden=value.state!=='awaiting_payment'||!canPay;
+    q('switch-note').hidden=!canPay;
     q('expiry').textContent=canPay?'Paga antes de '+date.format(expires)+'. Fuera de Cartago, el flete se paga aparte.':'No generes una nueva transferencia para esta reserva.';
   }
   function displayOrder(value){
@@ -605,7 +611,11 @@
     city.focus({preventScroll:true});
   });
   q('payment').addEventListener('change',event=>{
-    if(event.target.name==='mode')q('wire-note').hidden=event.target.value!=='transferencia';
+    if(event.target.name==='mode'){
+      const transfer=event.target.value==='transferencia';
+      q('wire-note').hidden=!transfer;
+      q('submit').textContent=transfer?'Reservar para transferir':'Confirmar pedido';
+    }
   });
   q('delivery').addEventListener('submit',advance);
   q('payment').addEventListener('submit',submitOrder);
@@ -617,6 +627,12 @@
   q('close').addEventListener('click',()=>{if(!busy)dialog.close();});
   q('back').addEventListener('click',()=>{if(!busy){dialog.close();window.apPublicCatalog?.showCart();}});
   q('edit').addEventListener('click',()=>{if(!busy){say('');showPart('summary','delivery');}});
+  q('correct-city').addEventListener('click',()=>{
+    if(busy)return;
+    say('');
+    showPart('summary','delivery');
+    q('delivery').querySelector('input[name=city]')?.focus();
+  });
   q('credit').addEventListener('click',()=>{
     if(busy)return;
     dialog.close();

@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-fotos-opcionales-apeople-v19';
+const CACHE = 'ap-accesorios-contraentrega-v20';
 
 const FILES = [
   './',
@@ -11,7 +11,7 @@ const FILES = [
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=1',
   './ap-review-photos.js?v=1',
-  './ap-guest-checkout.js?v=7-destino',
+  './ap-guest-checkout.js?v=8-contraentrega',
   './ap-guest-checkout.css?v=5-destino',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=14-confirmar',
