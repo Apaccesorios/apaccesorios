@@ -1,11 +1,12 @@
 
-const CACHE = 'ap-accesorios-v33-inicio';
+const CACHE = 'ap-accesorios-v34-arranque-local';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=18-barra-contraste',
   './app.js?v=22-inicio',
+  './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
   './ap-support.js?v=6-cierre-inactivo',
@@ -104,29 +105,30 @@ self.addEventListener('fetch', event => {
   }
 
   if (isStart) {
-    const cache = caches.open(CACHE);
-    const cached = cache.then(c => c.match(request));
-    const network = fetch(request, { cache: 'no-store' }).then(response => {
-      if (response.ok) {
+    const cached = caches.open(CACHE).then(cache => cache.match(request))
+      .catch(() => undefined);
+    // Refresh only the public shell, never authenticated pages or URL parameters.
+    const network = fetch(request, { cache: 'no-store' });
+    const refresh = network.then(async response => {
+      if (response.ok && !response.redirected &&
+          response.headers.get('content-type')?.includes('text/html')) {
         const copy = response.clone();
-        event.waitUntil(cache.then(c => c.put(request, copy)).catch(() => {}));
+        const cache = await caches.open(CACHE);
+        await cache.put(request, copy);
       }
-      return response;
-    });
-    event.waitUntil(network.catch(() => {}));
+    }).catch(() => {});
+    event.waitUntil(refresh);
     event.respondWith((async () => {
-      const fallback = await cached.catch(() => undefined);
-      if (!fallback) return network;
-      let timer;
-      try {
-        return await Promise.race([
-          network.then(response => response.status >= 500 ? fallback : response),
-          new Promise(resolve => { timer = setTimeout(() => resolve(fallback), 900); })
-        ]);
-      } catch {
+      const fallback = await cached;
+      if (fallback) {
         return fallback;
-      } finally {
-        clearTimeout(timer);
+      }
+      try {
+        const response = await network;
+        return response.status >= 500 && fallback ? fallback : response;
+      } catch (error) {
+        if (fallback) return fallback;
+        throw error;
       }
     })());
     return;
