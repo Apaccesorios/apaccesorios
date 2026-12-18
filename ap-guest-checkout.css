@@ -58,3 +58,33 @@
 @media(max-width:350px){
   #apGuestCheckout .ap-gc-fields > label:has(input:is([name=name],[name=phone])) { grid-column:1/-1; }
 }
+
+#apGuestCheckout [data-gc-history] { display:grid;gap:10px; }
+#apGuestCheckout .ap-gc-history-head {
+  display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;
+}
+#apGuestCheckout [data-gc-order-list] { display:grid;gap:12px; }
+#apGuestCheckout .ap-gc-order-card {
+  margin:0;padding:12px;display:grid;gap:8px;min-width:0;background:var(--bg);
+}
+#apGuestCheckout .ap-gc-order-card h4 { margin:0;color:var(--gold2); }
+#apGuestCheckout .ap-gc-order-progress { margin:5px 0;padding:0;list-style:none; }
+#apGuestCheckout .ap-gc-order-progress small { overflow-wrap:anywhere; }
+#apGuestCheckout .ap-gc-order-progress .customer-order-step:not(.completed) { color:var(--muted);opacity:1; }
+#apGuestCheckout .ap-gc-dispatch-note { padding:9px 11px;border:1px solid var(--line);border-radius:8px;color:var(--text);background:var(--bg); }
+#apGuestCheckout [data-gc-progress],#apGuestCheckout [data-gc-transfer-progress] { min-width:0; }
+
+.ap-gc-dispatch-banner {
+  margin: 0 0 .65rem;
+  padding:.65rem;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.55rem;
+  border:1px solid var(--gold);
+  border-radius:10px;
+  background:var(--panel);
+  color:var(--text);
+}
+.ap-gc-dispatch-banner p { margin:0;flex:1 1 14rem; }
+.ap-gc-dispatch-banner button { min-height:44px; }

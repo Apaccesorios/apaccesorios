@@ -16,7 +16,7 @@ stub=r"""
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 let guestSession=null,mode='',state='',counter=0;
 const accessToken=()=>btoa('{}')+'.'+btoa(JSON.stringify({role:GC.badRole?'authenticated':'ap_guest',is_anonymous:true}))+'.test';
-window.GC={enable:0,clear:0,calls:[],flag:false,decline:false};
+window.GC={enable:0,clear:0,calls:[],flag:false,decline:false,setState:s=>{state=s;}};
 window.apPublicCatalog={
  enableCheckout:()=>GC.enable++,
  clearCart:()=>GC.clear++,
@@ -24,7 +24,7 @@ window.apPublicCatalog={
  getCart:()=>[{product_id:id(12),quantity:2,name:'Producto de prueba',sale_price:'32000.50'}]
 };
 window.guestOpen=()=>document.dispatchEvent(new CustomEvent('ap:guest-checkout',{detail:{items:apPublicCatalog.getCart()}}));
-function result(){return {sale_id:id(90+counter),total:64001,payment_mode:mode,state,order_status:state==='shipped'?'shipped':state==='delivered'?'delivered':'pending',expires_at:mode==='transferencia'?new Date(Date.now()+600000).toISOString():null,
+function result(){return {sale_id:id(90+counter),total:64001,payment_mode:mode,state,order_status:['confirmed','preparing','shipped','delivered','cancelled'].includes(state)?state:'pending',created_at:'2026-12-18T15:40:00Z',expires_at:mode==='transferencia'?new Date(Date.now()+600000).toISOString():null,
   payment_method:state==='awaiting_payment'?{id:id(5),name:'Transferencia test',entity:'Banco de prueba',account_number:'TEST-4242',account_holder:'AP prueba',account_type:'Ahorros',instructions:'Referencia de experimentación'}:null}}
 window.supabase={createClient:(url,key,options)=>{
   const isGuest=options?.auth?.storageKey==='ap-guest-checkout-auth-v1';
@@ -60,8 +60,8 @@ window.supabase={createClient:(url,key,options)=>{
       }
       if(name==='ap_guest_attach_proof'){state='proof_pending';return {data:result()};}
       if(name==='ap_guest_orders')return {data:[result()]};
-      if(name==='ap_guest_get_order'){if(GC.shipped)state='shipped';return {data:result()};}
-      if(name==='ap_guest_confirm_receipt'){state='delivered';return {data:result()};}
+      if(name==='ap_guest_get_order')return {data:result()};
+      if(name==='ap_guest_confirm_receipt'){if(GC.rejectReceipt)return {data:false};state='delivered';return {data:true};}
       return {data:[]};
     }
   };
@@ -120,11 +120,42 @@ with sync_playwright() as pw:
             d.get_by_role('button',name='Confirmar pedido').click()
             expect(d.get_by_role('heading',name='Pedido registrado')).to_be_visible()
             assert page.evaluate('GC.clear===1')
-            page.evaluate('GC.shipped=true;window.confirm=()=>true;')
             d.get_by_role('button',name='Ver mis pedidos').click()
-            d.get_by_role('button',name='Pedido #',exact=False).click()
+            history=d.locator('[data-gc-history]')
+            progress=history.get_by_role('list',name='Progreso del pedido')
+            expect(progress.locator('[aria-current=step]')).to_contain_text('Pendiente')
+            expect(history.get_by_text('Recibido · Pendiente de confirmación',exact=False)).to_be_visible()
+            expect(history.get_by_role('button',name='Confirmar recepción')).to_have_count(0)
+            for phase,label in [('confirmed','Confirmado'),('preparing','En proceso de envío'),('shipped','Despachado')]:
+                page.evaluate("(state)=>GC.setState(state)",phase)
+                history.get_by_role('button',name='Actualizar').click()
+                expect(progress.locator('[aria-current=step]')).to_contain_text(label)
+            expect(history.get_by_text('Pendiente de entrega',exact=False)).to_be_visible()
+            expect(history.locator('[data-gc-history-alert]')).to_contain_text('confirma la entrega solo cuando lo tengas')
+            expect(history.locator('.ap-gc-order-card').get_by_text('confirma la entrega solo cuando lo tengas',exact=False)).to_be_visible()
+            d.get_by_role('button',name='Cerrar compra sin cuenta').click()
+            banner=page.locator('#apGuestShipmentNotice')
+            expect(banner.get_by_role('status')).to_contain_text('Tu pedido va en camino')
+            banner.get_by_role('button',name='Ver mis pedidos').click()
+            assert progress.evaluate('(e)=>e.scrollWidth<=e.clientWidth')
+            page.evaluate('window.confirm=()=>false;')
+            history.get_by_role('button',name='Confirmar recepción').click()
+            assert page.evaluate("GC.calls.filter(x=>x[0]==='ap_guest_confirm_receipt').length")==0
+            page.evaluate('window.confirm=()=>true;GC.rejectReceipt=true;')
+            history.get_by_role('button',name='Confirmar recepción').click()
+            expect(d.get_by_text('No se pudo confirmar la recepción.',exact=False)).to_be_visible()
+            expect(progress.locator('[aria-current=step]')).to_contain_text('Despachado')
+            page.evaluate('GC.rejectReceipt=false;')
+            history.get_by_role('button',name='Ver pedido #',exact=False).click()
             d.get_by_role('button',name='Confirmar recepción').click()
-            expect(d.locator('[data-gc-receipt]').get_by_text('Entregado',exact=False)).to_be_visible()
+            expect(d.locator('[data-gc-receipt]')).to_contain_text('Entregado')
+            expect(d.locator('[data-gc-progress] [aria-current=step]')).to_contain_text('Entregado')
+            expect(d.get_by_role('button',name='Confirmar recepción')).to_be_hidden()
+            d.get_by_role('button',name='Ver mis pedidos').click()
+            page.evaluate("GC.setState('cancelled')")
+            history.get_by_role('button',name='Actualizar').click()
+            expect(history.get_by_text('Este pedido fue cancelado.')).to_be_visible()
+            expect(progress).to_have_count(0)
         else:
             expect(d.get_by_label('Pago contra entrega',exact=True)).to_be_hidden()
             d.get_by_label('Transferencia o consignación').check()

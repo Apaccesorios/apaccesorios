@@ -55,6 +55,7 @@
     <section data-gc-transfer hidden>
       <h3>Transferencia del pedido</h3>
       <p data-gc-bank-note></p>
+      <div data-gc-transfer-progress></div>
       <dl data-gc-account></dl>
       <p class="muted" data-gc-expiry></p>
       <label>Foto del comprobante<input type="file" data-gc-proof accept="image/jpeg,image/png,image/webp"></label>
@@ -67,6 +68,8 @@
     </section>
     <section data-gc-done hidden>
       <h3>Pedido registrado</h3><p data-gc-receipt></p>
+      <div data-gc-progress></div>
+      <p class="ap-gc-dispatch-note" data-gc-dispatch-note hidden>Tu pedido va en camino. Estate pendiente para recibirlo y confirma la entrega solo cuando lo tengas.</p>
       <p class="muted">Para ver si está en preparación, en camino o entregado, abre Mis pedidos en esta misma pestaña. No cierres la pestaña si necesitas seguir el pedido.</p>
       <div class="ap-gc-actions">
         <button class="primary-btn" type="button" data-gc-receive hidden>Confirmar recepción</button>
@@ -74,8 +77,9 @@
       </div>
     </section>
     <section data-gc-history hidden aria-label="Mis pedidos sin cuenta">
-      <h3>Mis pedidos sin cuenta</h3>
-      <p class="muted">Solo puedes ver los pedidos de esta pestaña. Aquí puedes volver a consultar su estado; no se envían avisos automáticos.</p>
+      <div class="ap-gc-history-head"><h3>Mis pedidos sin cuenta</h3><button class="secondary-btn" type="button" data-gc-orders>Actualizar</button></div>
+      <p class="muted">Solo puedes ver los pedidos de esta pestaña. Si hay un despacho, el aviso aparece aquí mientras la app está abierta.</p>
+      <p data-gc-history-alert class="ap-gc-dispatch-note" role="status" hidden></p>
       <div data-gc-order-list></div>
     </section>
     <div class="ap-gc-actions">
@@ -110,9 +114,10 @@
   function setBusy(value){
     busy=value;
     for(const selector of ['close','back','edit','submit','send-proof','proof','credit','cancel','receive'])q(selector).disabled=value;
-    for(const b of dialog.querySelectorAll('[data-gc-orders]'))b.disabled=value;
+    for(const b of dialog.querySelectorAll('[data-gc-orders], [data-gc-order-action]'))b.disabled=value;
     q('delivery').querySelector('button[type=submit]').disabled=value;
   }
+  const guestStorageKey='ap-guest-checkout-auth-v1';
   const guestSessionStorage={
     getItem:(key)=>sessionStorage.getItem(key),
     removeItem:(key)=>sessionStorage.removeItem(key),
@@ -130,7 +135,7 @@
   function getApi(){
     if(!enabled())throw Error('disabled');
     if(!client)client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-      auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storage:guestSessionStorage,storageKey:'ap-guest-checkout-auth-v1'}
+      auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storage:guestSessionStorage,storageKey:guestStorageKey}
     });
     return client;
   }
@@ -233,6 +238,104 @@
     proof_rejected:'Comprobante no aprobado',approved:'Pago aprobado',late_review:'Comprobante en revisión',
     late_resolved:'Revisión del comprobante finalizada',confirmed:'Confirmado',preparing:'En preparación',shipped:'En camino',
     delivered:'Entregado',cancelled:'Cancelado',expired:'Reserva vencida'};
+  const orderSteps=['pending','confirmed','preparing','shipped','delivered'];
+  const progressLabels=['Pendiente','Confirmado','En proceso de envío','Despachado','Entregado'];
+  const dispatchNote='Tu pedido va en camino. Estate pendiente para recibirlo y confirma la entrega solo cuando lo tengas.';
+  const shipmentBanner=document.getElementById('apGuestShipmentNotice');
+  let watchOrders=false, pollTimer=null, pollBusy=false, watchEpoch=0;
+  try{watchOrders=!!sessionStorage.getItem(guestStorageKey);}catch{}
+  function renderShipmentNotice(orders){
+    const shipped=orders.filter(item=>item.order_status==='shipped');
+    const message=shipped.length===1?dispatchNote:shipped.length>1?
+      'Tienes '+shipped.length+' pedidos despachados. Estate pendiente y confirma cada entrega cuando la recibas.':'';
+    const history=q('history-alert');
+    if(history.textContent!==message)history.textContent=message;
+    history.hidden=!message;
+    if(shipmentBanner){
+      const status=shipmentBanner.querySelector('[role=status]');
+      if(status.textContent!==message)status.textContent=message;
+      shipmentBanner.hidden=!message||!guestOnly();
+    }
+  }
+  function observeOrders(orders){
+    watchOrders=orders.some(o=>['pending','confirmed','preparing','shipped'].includes(orderPhase(o)));
+    renderShipmentNotice(orders);
+    scheduleShipmentPoll();
+  }
+  function scheduleShipmentPoll(delay=45000){
+    clearTimeout(pollTimer);
+    if(watchOrders&&guestOnly()&&!document.hidden&&enabled()){
+      pollTimer=setTimeout(()=>void checkShipments(),delay);
+    }
+  }
+  async function checkShipments(){
+    if(!watchOrders||!guestOnly()||document.hidden||!enabled())return;
+    if(busy||pollBusy){scheduleShipmentPoll();return;}
+    const current=watchEpoch;
+    pollBusy=true;
+    try{
+      const api=getApi();
+      const saved=await api.auth.getSession();
+      if(current!==watchEpoch||!guestOnly())return;
+      if(saved.error)throw saved.error;
+      if(!hasGuestRole(saved.data?.session)){
+        observeOrders([]);return;
+      }
+      const {data,error}=await api.rpc('ap_guest_orders');
+      if(current!==watchEpoch||!guestOnly())return;
+      if(error||!Array.isArray(data))throw Error('orders');
+      observeOrders(data.map(normalizeOrder).filter(Boolean));
+    }catch{scheduleShipmentPoll();}
+    finally{pollBusy=false;}
+  }
+  shipmentBanner?.querySelector('button')?.addEventListener('click',()=>void openOrders());
+  document.addEventListener('visibilitychange',()=>scheduleShipmentPoll(document.hidden?45000:600));
+  function orderPhase(value){
+    const phase=value.order_status;
+    if(phase==='delivered'||phase==='shipped')return phase;
+    if(value.state==='expired')return 'expired';
+    if(phase==='cancelled'||value.state==='cancelled')return 'cancelled';
+    if(orderSteps.includes(phase))return phase;
+    return orderSteps.includes(value.state)?value.state:null;
+  }
+  function statusText(value){
+    const phase=orderPhase(value);
+    if(phase==='shipped')return 'Despachado · Pendiente de entrega';
+    if(phase==='pending'||!phase){
+      const label=stateLabels[value.state];
+      return value.state==='pending'?'Recibido · Pendiente de confirmación':label||'Estado no disponible';
+    }
+    return progressLabels[orderSteps.indexOf(phase)]||stateLabels[phase]||'Estado no disponible';
+  }
+  function orderProgress(value){
+    const phase=orderPhase(value);
+    if(!phase)return el('p','Estado del pedido no disponible.');
+    if(phase==='cancelled'||phase==='expired'){
+      const badge=el('p',phase==='expired'?'La reserva venció.':'Este pedido fue cancelado.');
+      badge.className='customer-order-cancelled';
+      return badge;
+    }
+    const track=el('ol');
+    track.className='customer-order-progress ap-gc-order-progress';
+    track.setAttribute('role','list');
+    track.setAttribute('aria-label','Progreso del pedido');
+    const current=orderSteps.indexOf(phase);
+    progressLabels.forEach((label,index)=>{
+      const step=el('li');
+      step.className='customer-order-step';
+      if(index<=current)step.classList.add('completed');
+      if(index===current){
+        step.classList.add('current');
+        step.setAttribute('aria-current','step');
+      }
+      const icon=el('span',index<=current?'✓':String(index+1));
+      icon.className='customer-order-circle';
+      icon.setAttribute('aria-hidden','true');
+      step.append(icon,el('small',label));
+      track.append(step);
+    });
+    return track;
+  }
   const canSendProof=value=>value?.payment_mode==='transferencia'&&['awaiting_payment','proof_rejected','expired'].includes(value?.state);
   function showTransfer(value){
     const ending=value.sale_id.slice(0,8);
@@ -262,10 +365,15 @@
     clearTimeout(expiryTimer);order=value;proof=null;q('proof').value='';
     q('account').replaceChildren();q('account').hidden=true;
     const ending=value.sale_id.slice(0,8);
-    if(canSendProof(value)){showTransfer(value);showPart('transfer');return;}
-    const state=value.order_status&&value.order_status!=='pending'?value.order_status:value.state;
-    q('receipt').textContent='Pedido #'+ending+' · '+money(value.total)+'. '+(stateLabels[state]||'Consulta su estado aquí.')+'.';
-    q('receive').hidden=value.order_status!=='shipped';
+    if(canSendProof(value)&&!['shipped','delivered','cancelled'].includes(orderPhase(value))){
+      q('transfer-progress').replaceChildren(orderProgress(value));
+      showTransfer(value);showPart('transfer');return;
+    }
+    q('receipt').textContent='Pedido #'+ending+' · '+money(value.total)+'. '+statusText(value)+'.';
+    q('progress').replaceChildren(orderProgress(value));
+    const shipped=value.order_status==='shipped';
+    q('receive').hidden=!shipped;
+    q('dispatch-note').hidden=!shipped;
     showPart('done');
   }
   async function submitOrder(event){
@@ -292,6 +400,7 @@
       // Clear only the purchased cart after a confirmed server response.
       try{window.apPublicCatalog?.clearCart();}catch{/* The order is already recorded. */}
       draft=null;q('delivery').reset();
+      watchOrders=true;scheduleShipmentPoll();
       say('');displayOrder(confirmed);
     }catch(e){if(live(token))say(issueMessage(e));}
     finally{if(live(token))setBusy(false);}
@@ -337,24 +446,86 @@
         'No se pudo confirmar el envío del comprobante. Reintenta con el mismo archivo; no realices otro pago.');
     }finally{if(live(token))setBusy(false);}
   }
-  async function updateOrder(action){
-    if(busy||!order||!guestOnly())return;
+  async function updateOrder(action, current=order){
+    if(busy||!current||!guestOnly())return;
     const cancelling=action==='ap_guest_cancel_transfer';
     if(cancelling){
-      if(order.state!=='awaiting_payment'||!window.confirm('¿Cancelar la reserva? Si ya transferiste, no la canceles: adjunta el comprobante.'))return;
-    }else if(order.order_status!=='shipped'||!window.confirm('¿Confirmas que recibiste este pedido?'))return;
+      if(current.state!=='awaiting_payment'||!window.confirm('¿Cancelar la reserva? Si ya transferiste, no la canceles: adjunta el comprobante.'))return;
+    }else if(current.order_status!=='shipped'||!window.confirm('¿Confirmas que recibiste este pedido?'))return;
     const token=epoch;
     setBusy(true);say(cancelling?'Cancelando la reserva…':'Confirmando la recepción…');
     try{
       const api=getApi();
-      if(!await getGuestSession(api,token,false)||!live(token))return;
-      const {data,error}=await api.rpc(action,{p_sale_id:order.sale_id});
+      const session=await getGuestSession(api,token,false);
+      if(!live(token))return;
+      if(!session)throw Error('session');
+      const {data,error}=await api.rpc(action,{p_sale_id:current.sale_id});
       if(!live(token))return;
       if(error)throw error;
-      const result=normalizeOrder(data);
-      say('');displayOrder(result||{...order,state:cancelling?'cancelled':'delivered',order_status:cancelling?'cancelled':'delivered'});
-    }catch{if(live(token))say(cancelling?'No se pudo cancelar la reserva. Consulta su estado.':'No se pudo confirmar la recepción. Consulta su estado.');}
+      let result;
+      if(cancelling){
+        result=normalizeOrder(data);
+        if(!result||result.sale_id!==current.sale_id||orderPhase(result)!=='cancelled')throw Error('response');
+      }else{
+        // The hosted receipt procedure returns true only for a confirmed transition
+        // (or an already recorded national receipt). False is not a success.
+        if(data!==true)throw Error('receipt');
+        try{
+          const fresh=await api.rpc('ap_guest_get_order',{p_sale_id:current.sale_id});
+          if(!live(token))return;
+          if(!fresh.error)result=normalizeOrder(fresh.data);
+        }catch{if(!live(token))return;}
+        if(!result||result.sale_id!==current.sale_id||result.order_status!=='delivered'){
+          result={...current,state:'delivered',order_status:'delivered'};
+        }
+      }
+      say(cancelling?'':'Entrega confirmada. Gracias por tu compra.');
+      displayOrder(result);
+      renderShipmentNotice([]);scheduleShipmentPoll(600);
+    }catch{if(live(token))say(cancelling?'No se pudo cancelar la reserva. Consulta su estado.':'No se pudo confirmar la recepción. Actualiza Mis pedidos para comprobar el estado.');}
     finally{if(live(token))setBusy(false);}
+  }
+  async function readOrder(r,token){
+    if(!live(token)||busy)return;
+    setBusy(true);say('Cargando pedido…');
+    try{
+      const {data,error}=await getApi().rpc('ap_guest_get_order',{p_sale_id:r.sale_id});
+      if(!live(token))return;
+      if(error)throw error;
+      const details=normalizeOrder(data);
+      if(!details||details.sale_id!==r.sale_id)throw Error('invalid');
+      say('');displayOrder(details);
+      if(!q('receive').hidden)q('receive').focus({preventScroll:true});
+    }catch{if(live(token))say('No se pudo cargar este pedido.');}
+    finally{if(live(token))setBusy(false);}
+  }
+  function historyCard(r,token){
+    const card=el('article');
+    card.className='customer-order-card ap-gc-order-card';
+    const title=el('h4','Pedido #'+r.sale_id.slice(0,8));
+    card.append(title);
+    const stamp=Date.parse(String(r.created_at||''));
+    if(Number.isFinite(stamp))card.append(el('p','Fecha: '+date.format(stamp)));
+    const status=el('p','Estado: '+statusText(r));
+    status.className='customer-order-status';
+    const total=el('strong','Total: '+money(r.total));
+    const actions=el('div');
+    actions.className='ap-gc-actions';
+    const button=(label,task,kind)=>{
+      const b=el('button',label);
+      b.type='button';b.className=kind;b.dataset.gcOrderAction='';
+      b.addEventListener('click',task);actions.append(b);
+    };
+    card.append(status,orderProgress(r),total);
+    if(r.order_status==='shipped'){
+      const note=el('p',dispatchNote);
+      note.className='ap-gc-dispatch-note';
+      card.append(note);
+      button('Confirmar recepción',()=>void updateOrder('ap_guest_confirm_receipt',r),'primary-btn');
+    }
+    button('Ver pedido #'+r.sale_id.slice(0,8),()=>void readOrder(r,token),'secondary-btn');
+    card.append(actions);
+    return card;
   }
   async function openOrders(){
     if(!guestOnly()||busy)return;
@@ -373,24 +544,8 @@
       if(!live(token))return;
       if(error)throw error;
       const orders=(Array.isArray(data)?data:data?.orders||[]).map(normalizeOrder).filter(Boolean);
-      for(const r of orders){
-        const b=el('button','Pedido #'+r.sale_id.slice(0,8)+' · '+money(r.total)+' · '+(stateLabels[r.state]||'Ver estado'));
-        b.type='button';b.className='secondary-btn';
-        b.addEventListener('click',async()=>{
-          if(!live(token)||busy)return;
-          setBusy(true);say('Cargando pedido…');
-          try{
-            const {data,error}=await api.rpc('ap_guest_get_order',{p_sale_id:r.sale_id});
-            if(!live(token))return;
-            if(error)throw error;
-            const details=normalizeOrder(data);
-            if(!details)throw Error('invalid');
-            say('');displayOrder(details);
-          }catch{if(live(token))say('No se pudo cargar este pedido.');}
-          finally{if(live(token))setBusy(false);}
-        });
-        list.append(b);
-      }
+      list.replaceChildren(...orders.map(r=>historyCard(r,token)));
+      observeOrders(orders);
       say(orders.length?'':'No hay pedidos sin cuenta en esta pestaña.');
     }catch{if(live(token))say('No se pudieron consultar tus pedidos sin cuenta.');}
     finally{if(live(token))setBusy(false);}
@@ -416,15 +571,24 @@
     ++epoch;clearTimeout(expiryTimer);setBusy(false);items=[];draft=null;order=null;method='';requestId=null;proof=null;
     q('delivery').reset();q('payment').reset();q('proof').value='';
     q('status').textContent='';q('order-list').replaceChildren();q('account').replaceChildren();q('items').replaceChildren();
+    q('progress').replaceChildren();q('transfer-progress').replaceChildren();
     q('challenge').replaceChildren();
     if(opening?.isConnected&&guestOnly())opening.focus({preventScroll:true});
     opening=null;
   });
-  const guestScope=new MutationObserver(()=>{if(!guestOnly()&&dialog.open){++epoch;dialog.close();}});
+  const guestScope=new MutationObserver(()=>{
+    if(!guestOnly()){
+      ++watchEpoch;
+      if(dialog.open){++epoch;dialog.close();}
+      renderShipmentNotice([]);
+    }
+    scheduleShipmentPoll(1200);
+  });
   guestScope.observe(login,{attributes:true,attributeFilter:['hidden']});
   if(home)guestScope.observe(home,{attributes:true,attributeFilter:['hidden']});
   document.addEventListener('ap:guest-checkout',event=>start(event.detail?.items||window.apPublicCatalog?.getCart(),event.detail?.opener));
   document.addEventListener('ap:guest-orders',()=>void openOrders());
   window.apGuestCheckout={openOrders};
   if(enabled())window.apPublicCatalog?.enableCheckout();
+  scheduleShipmentPoll(1200);
 })();
