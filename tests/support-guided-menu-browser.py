@@ -58,9 +58,10 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
     for width in (320,390,1024):
         ctx=browser.new_context(viewport={'width':width,'height':800},service_workers='block')
-        ctx.route('https://cdn.jsdelivr.net/**',lambda r:r.fulfill(content_type='application/javascript',body=stub))
+        ctx.route('**/vendor/supabase-*.js*',lambda r:r.fulfill(content_type='application/javascript',body=stub))
         ctx.route('https://edazffbsoslkwprogdiv.supabase.co/**',lambda r:r.fulfill(content_type='application/json',body='{}'))
         page=ctx.new_page()
+        page.set_default_timeout(6500)
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(f'http://127.0.0.1:{srv.server_port}')
@@ -100,18 +101,18 @@ with sync_playwright() as pw:
                 assert b['width'] >= 44
                 assert label['y']+label['height'] <= rect['y']+rect['height']-reserved
                 expect(button.locator('small')).to_be_visible()
-        compact(nav,4)
+        compact(nav,6)
         page.evaluate("document.body.classList.add('light')")
-        compact(nav,4)
+        compact(nav,6)
         page.add_style_tag(content=':root.simulated-ios {'+ios_nav+'}')
         page.evaluate("document.documentElement.style.setProperty('--nav-device-inset','34px')")
-        compact(nav,4,34)
+        compact(nav,6,34)
         normal_top=nav.bounding_box()['y']
         page.evaluate("document.documentElement.classList.add('simulated-ios')")
-        compact(nav,4,20)
+        compact(nav,6,20)
         assert nav.bounding_box()['y']-normal_top==14
         page.evaluate("document.documentElement.style.setProperty('--nav-device-inset','12px')")
-        compact(nav,4,12)
+        compact(nav,6,12)
         page.evaluate("document.documentElement.style.setProperty('--nav-device-inset','34px')")
         page.wait_for_function("""() => {
           const help=document.querySelector('#apSupportFab').getBoundingClientRect();
@@ -134,17 +135,17 @@ with sync_playwright() as pw:
         draft.press('End'); draft.press('Enter'); draft.press('A')
         expect(draft).to_have_value('Borrador\nA')
         assert page.evaluate("T.calls.filter(c=>c.fn==='ap_support_send').length")==0
-        dialog.get_by_role('button',name='1. Pedidos y domicilios',exact=True).click()
-        expect(dialog.get_by_role('button',name='1. ¿Cuánto falta para que llegue mi pedido?',exact=True)).to_be_visible()
+        dialog.get_by_role('button',name='Pedidos y domicilios',exact=True).click()
+        expect(dialog.get_by_role('button',name='¿Cuánto falta para que llegue mi pedido?',exact=True)).to_be_visible()
         expect(draft).to_have_value('Borrador\nA')
         dialog.get_by_role('button',name='Cerrar servicio al cliente').click()
         expect(dialog).to_be_hidden()
         fab.click()
-        dialog.get_by_role('button',name='1. ¿Cuánto falta para que llegue mi pedido?',exact=True).click()
+        dialog.get_by_role('button',name='¿Cuánto falta para que llegue mi pedido?',exact=True).click()
         expect(dialog.get_by_text('Tu pedido de prueba está en camino.')).to_be_visible()
         expect(dialog.get_by_role('group',name='Respuestas del menú')).to_have_count(0)
         dialog.get_by_role('button',name='Ver opciones').click()
-        expect(dialog.get_by_role('button',name='1. Pedidos y domicilios',exact=True)).to_be_visible()
+        expect(dialog.get_by_role('button',name='Pedidos y domicilios',exact=True)).to_be_visible()
         expect(draft).to_have_value('Borrador\nA')
         draft.fill('no entiendo')
         dialog.get_by_role('button',name='Enviar mensaje').click()

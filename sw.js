@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v52-invitados-activo';
+const CACHE = 'ap-accesorios-v53-fotos-publicas';
 
 const FILES = [
   './',
@@ -11,8 +11,8 @@ const FILES = [
   './ap-guest-challenge.js?v=1',
   './ap-guest-checkout.js?v=1',
   './ap-guest-checkout.css?v=1',
-  './ap-public-catalog.css?v=1',
-  './ap-public-catalog.js?v=2',
+  './ap-public-catalog.css?v=2',
+  './ap-public-catalog.js?v=3',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=7-guia',

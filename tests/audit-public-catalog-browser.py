@@ -8,7 +8,7 @@ class H(SimpleHTTPRequestHandler):
  def log_message(self,*a): pass
 server=ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/tmp/neutral-chrome',args=['--no-sandbox','--disable-gpu'])
+ b=p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or 'chromium',args=['--no-sandbox','--disable-gpu'])
  for w in (320,390,1024):
   c=b.new_context(viewport={'width':w,'height':844},service_workers='block')
   pg=c.new_page();pg.set_default_timeout(3500)

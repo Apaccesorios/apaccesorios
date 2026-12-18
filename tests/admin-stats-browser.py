@@ -39,7 +39,7 @@ with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=os.environ['AP_CHROME'],args=['--no-sandbox'])
  for width in [390,1024]:
   ctx=browser.new_context(viewport={'width':width,'height':920},accept_downloads=True,service_workers='block')
-  ctx.route('https://cdn.jsdelivr.net/**',lambda r:r.fulfill(content_type='application/javascript',body=stub))
+  ctx.route('**/vendor/supabase-*.js*',lambda r:r.fulfill(content_type='application/javascript',body=stub))
   page=ctx.new_page()
   page.goto(base+'/')
   page.evaluate('cargarProductos=()=>{}; showAdmin()')

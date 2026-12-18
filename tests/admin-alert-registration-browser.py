@@ -30,8 +30,8 @@ Object.defineProperty(navigator.serviceWorker,'getRegistration',{value:async()=>
 const supabaseClient={
  auth:{getSession:async()=>({data:{session:{user:{id:'admin-1'}}}})},
  functions:{invoke:async()=>({data:{publicKey:'AQ',canTest:true}})},
- from(){const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:R.rows?{id:'fixture'}:null}),
- insert:async()=>{R.creates++;R.rows=1;return {};},update:()=>q,delete:()=>{R.deleteCalls++;R.rows=0;return q;}};
+ from(){const q={select:()=>q,eq:()=>q,abortSignal:()=>q,maybeSingle:async()=>({data:R.rows?{id:'fixture'}:null}),
+ insert:()=>({abortSignal:async()=>{R.creates++;R.rows=1;return {};}}),update:()=>q,delete:()=>{R.deleteCalls++;R.rows=0;const d={eq:()=>d,abortSignal:()=>d,select:async()=>({data:[{id:'fixture'}]})};return d;}};
  return q;}
 };
 localStorage.setItem('ap-push-welcome-v1:admin-1:app','1');
@@ -56,18 +56,19 @@ with sync_playwright() as p:
   page.evaluate("document.querySelector('#adminSection').hidden=false")
   panel=page.locator('[data-ap-push]')
   if not repair:
-   expect(panel.get_by_role('button',name='Activar notificaciones')).to_be_visible()
+   panel.locator('summary').click()
+   expect(panel.get_by_role('button',name='Vincular notificaciones')).to_be_visible()
    assert page.evaluate("R.subscriptions===0 && R.rows===0")
-   panel.get_by_role('button',name='Activar notificaciones').click()
+   panel.get_by_role('button',name='Vincular notificaciones').click()
   expect(panel.locator('summary')).to_contain_text('activas en este dispositivo')
   assert page.evaluate("R.rows===1 && R.creates===1")
   page.evaluate("""async()=>{document.querySelector('#adminSection').hidden=true;await apPushBeforeSignOut();
-    document.querySelector('#adminSection').hidden=false;}""")
+    apPushAfterSignOut();document.querySelector('#adminSection').hidden=false;}""")
   expect(panel.locator('summary')).to_contain_text('activas en este dispositivo')
   assert page.evaluate("R.rows===1 && R.creates===2 && R.deleteCalls===1")
   panel.locator('summary').click()
   panel.get_by_role('button',name='Desactivar en este dispositivo').click()
-  expect(panel.locator('summary')).to_contain_text('revisa este dispositivo')
+  expect(panel.locator('[data-ap-push-status]')).to_contain_text('desactivadas en este dispositivo')
   assert page.evaluate("R.rows===0 && R.creates===2")
   print('PASS: missing registration repaired' if repair else 'PASS: no forced opt-in; re-login restores and opt-out stops')
   ctx.close()

@@ -55,7 +55,7 @@ with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=environ['AP_CHROME'],args=['--no-sandbox'])
  for width,theme in [(320,'dark'),(390,'light'),(1024,'dark')]:
   ctx=browser.new_context(viewport={'width':width,'height':915},service_workers='block',timezone_id='America/Bogota')
-  ctx.route('https://cdn.jsdelivr.net/**',lambda r:r.fulfill(content_type='application/javascript',body=stub))
+  ctx.route('**/vendor/supabase-*.js*',lambda r:r.fulfill(content_type='application/javascript',body=stub))
   ctx.route('https://edazffbsoslkwprogdiv.supabase.co/**',lambda r:r.fulfill(content_type='image/svg+xml',body='<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="gold"/></svg>'))
   page=ctx.new_page()
   errors=[]

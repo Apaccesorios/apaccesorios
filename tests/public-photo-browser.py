@@ -1,0 +1,50 @@
+from pathlib import Path
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from playwright.sync_api import sync_playwright, expect
+import os, shutil
+
+root = Path(__file__).resolve().parents[1]
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args): pass
+
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=root))
+Thread(target=server.serve_forever,daemon=True).start()
+fake = """
+const cover=SUPABASE_PHOTO+'/draft-1c674522-c2a3-5f9e-a170-010dcbfa6dd1-01.jpg';
+const alt=SUPABASE_PHOTO+'/foto-secundaria.png';
+const demo={id:'11111111-1111-4111-8111-111111111111',name:'Gafas Prueba',category:'Gafas',sale_price:14000,image_url:cover};
+window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({})},
+rpc:async(name)=>({data:name.endsWith('_gallery')?[cover,alt]:name.endsWith('_categories')?[{category:'Gafas'}]:[demo]})})};
+""".replace("SUPABASE_PHOTO","'https://edazffbsoslkwprogdiv.supabase.co/storage/v1/object/public/productos'")
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox'])
+    for width in (320,390,1024):
+        c=b.new_context(viewport={'width':width,'height':844},is_mobile=width<500,has_touch=width<500,service_workers='block')
+        page=c.new_page(); page.set_default_timeout(5000)
+        page.route('**/vendor/supabase-*.js*',lambda r:r.fulfill(content_type='text/javascript',body=fake))
+        page.route('https://*.supabase.co/**',lambda r:r.fulfill(path=root/'ap-icon-180.png',content_type='image/png') if r.request.url.endswith('/foto-secundaria.png') else r.abort())
+        page.goto(f'http://127.0.0.1:{server.server_port}',wait_until='domcontentloaded')
+        page.locator('#apPublicCatalogOpen').click()
+        photo=page.get_by_role('button',name='Ver fotos de Gafas Prueba')
+        photo.click()
+        gal=page.locator('#apPublicGallery')
+        expect(gal).to_be_visible()
+        expect(gal.get_by_text('1 de 2')).to_be_visible()
+        expect(gal.locator('img[aria-hidden]')).to_be_visible()
+        page.wait_for_function("document.querySelector('#apPublicGallery img[aria-hidden]')?.naturalWidth > 0")
+        gal.locator('header h2').click()
+        expect(gal).to_be_visible()
+        gal.locator('#apPublicNextPhoto').click()
+        expect(gal.get_by_text('2 de 2')).to_be_visible()
+        expect(gal.get_by_role('img',name='Gafas Prueba')).to_be_visible()
+        if width<500: page.touchscreen.tap(width//2,8)
+        else: page.mouse.click(width//2,8)
+        expect(gal).to_be_hidden()
+        expect(page.locator('#apPublicCatalog')).to_be_visible()
+        photo.click()
+        gal.get_by_role('button',name='Cerrar fotos').click()
+        expect(gal).to_be_hidden()
+        print('OK preview fallback, original, close outside and button',width)
+        c.close()

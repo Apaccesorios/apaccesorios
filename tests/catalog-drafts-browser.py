@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     engine=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
     for width in (320,390,1024):
         ctx=engine.new_context(viewport={'width':width,'height':800})
-        ctx.route('https://cdn.jsdelivr.net/**',lambda r:r.fulfill(content_type='application/javascript',body=stub))
+        ctx.route('**/vendor/supabase-*.js*',lambda r:r.fulfill(content_type='application/javascript',body=stub))
         ctx.route('https://edazffbsoslkwprogdiv.supabase.co/**',lambda r:r.abort())
         page=ctx.new_page()
         errors=[]
