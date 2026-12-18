@@ -55,6 +55,51 @@
     cap_reached: 'No generó bono · Límite alcanzado',
     below_minimum: 'No generó bono · Primera compra menor a $100.000'
   };
+  const history=document.createElement('details');
+  history.className='ap-referrals-history';
+  const historyStatus=node('p',''), historyRows=node('ul',''), historyActions=node('div','');
+  historyStatus.className='muted';historyStatus.setAttribute('role','status');historyRows.setAttribute('aria-label','Bonos usados');
+  historyActions.className='ap-referrals-actions';
+  const historyPrev=action('Bonos más recientes',()=>loadHistory(Math.max(0,historyOffset-10)));
+  const historyNext=action('Bonos anteriores',()=>loadHistory(historyOffset+10));
+  const historyRetry=action('Reintentar historial',()=>loadHistory(historyOffset));
+  historyActions.append(historyPrev,historyNext,historyRetry);
+  history.append(node('summary','Historial de bonos usados'),historyStatus,historyRows,historyActions);
+  get('apReferralsSummary').append(history);
+  let historyOffset=0,historyEpoch=0;
+  const historyMoney=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:2});
+  const historyDate=new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeZone:'UTC'});
+  function resetHistory(){
+    historyEpoch++;historyOffset=0;history.open=false;historyStatus.textContent='';
+    historyRows.replaceChildren();historyPrev.hidden=historyNext.hidden=historyRetry.hidden=true;
+  }
+  async function loadHistory(start){
+    if(!dialog.open||admin||!history.open)return;
+    historyOffset=start;const token=++historyEpoch;
+    const current=()=>token===historyEpoch&&dialog.open&&history.open&&!admin;
+    historyStatus.textContent='Consultando los bonos que ya usaste…';
+    historyRows.replaceChildren();historyPrev.hidden=historyNext.hidden=historyRetry.hidden=true;
+    try{
+      const data=await rpc('ap_referrals_used_history',{p_offset:start});if(!current())return;
+      if(!Array.isArray(data)||data.length>11)throw Error('Historial inválido');
+      const cards=data.slice(0,10).map(item=>{
+        const value=Number(item?.savings_cop),day=item?.used_on;
+        if(!Number.isFinite(value)||value<=0||!/^\d{4}-\d{2}-\d{2}$/.test(day??''))throw Error('Bono inválido');
+        const card=node('li',''),date=node('time',historyDate.format(new Date(day+'T00:00:00Z')));date.dateTime=day;
+        card.append(node('strong','Ahorraste '+historyMoney.format(value)),date);return card;
+      });
+      historyRows.replaceChildren(...cards);
+      historyStatus.textContent=cards.length?'Aquí solo aparecen bonos ya utilizados en pedidos entregados.':start?'No hay más bonos en esta página.':'Todavía no has usado ningún bono.';
+      historyPrev.hidden=start===0;historyNext.hidden=data.length<=10;
+    }catch{
+      if(!current())return;
+      historyStatus.textContent='No pudimos cargar tu historial de bonos usados.';
+      historyRetry.hidden=false;historyPrev.hidden=start===0;
+    }
+  }
+  historyPrev.hidden=historyNext.hidden=historyRetry.hidden=true;
+  history.addEventListener('toggle',()=>{if(history.open)void loadHistory(historyOffset);else historyEpoch++;});
+
   const pageSize = 25;
   let newInvite = null;
   let admin = false;
@@ -163,7 +208,7 @@
     next.disabled = prev.disabled = true;
     status.textContent = 'Cargando referidos…';
     clearBalance(!isAdmin);
-    if(!isAdmin)void loadBalance(token);
+    if(!isAdmin){void loadBalance(token);if(history.open)void loadHistory(historyOffset);}
     try {
       const data = await rpc('ap_referrals_list', { p_admin: isAdmin, p_offset: start });
       if (token !== epoch || !dialog.open) return;
@@ -253,6 +298,7 @@
   function open(isAdmin) {
     admin = isAdmin;
     offset = 0;
+    resetHistory();
     form.hidden = isAdmin;
     get('apReferralsSummary').hidden = isAdmin;
     get('apReferralsAdminHint').hidden = !isAdmin;
@@ -275,6 +321,7 @@
     rows.replaceChildren();
     form.reset();
     clearBalance();
+    resetHistory();
     status.textContent = '';
     get('apReferralsCopy').value = '';
     get('apReferralsCopy').hidden = true;

@@ -641,6 +641,16 @@
       }
     });
     details.append(label,copy,notice);
+    const caseHost=el('section');
+    const current=epoch,sale=value.sale_id;
+    details.append(caseHost);
+    window.apGuestSupport?.mount(caseHost,details,async (name,args)=>{
+      if(!live(current)||order?.sale_id!==sale||!details.isConnected)throw Error('inactive');
+      const api=getApi();
+      const session=await getGuestSession(api,current,false);
+      if(!session||!live(current)||order?.sale_id!==sale||!details.isConnected)throw Error('inactive');
+      return api.rpc(name,{...args,p_sale_id:sale});
+    });
     host.replaceChildren(details);
   }
   function displayOrder(value){

@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-pedidos-pendientes-v28';
+const CACHE = 'ap-accesorios-soporte-bonos-v29';
 
 const FILES = [
   './',
@@ -11,7 +11,8 @@ const FILES = [
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',
   './ap-review-photos.js?v=1',
-  './ap-guest-checkout.js?v=12-ayuda',
+  './ap-guest-support.js?v=1',
+  './ap-guest-checkout.js?v=13-casos',
   './ap-guest-checkout.css?v=9-ayuda',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=15-filtros',
@@ -32,9 +33,9 @@ const FILES = [
   './ap-suggestions.js?v=4-acuse',
   './ap-suggestions.css?v=2-tema',
   './ap-notices.css?v=1',
-  './ap-referrals.js?v=6-saldo',
+  './ap-referrals.js?v=7-usados',
   './ap-cod.js?v=2-bonos',
-  './ap-referrals.css?v=2-saldo',
+  './ap-referrals.css?v=3-usados',
   './ap-loan-pilot.css?v=1',
   './ap-loan-pilot.js?v=1',
   './ap-catalog-drafts.css?v=2-archivar',

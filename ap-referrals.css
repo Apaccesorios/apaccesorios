@@ -30,3 +30,7 @@
 .ap-referrals-balance-detail{margin-block:.45rem .75rem}
 .ap-referrals-balance-actions{margin-block:0 .75rem}
 .ap-referrals-balance-actions button{min-height:44px}
+
+.ap-referrals-history{border-block:1px solid var(--line);margin-block:.85rem;padding-block:.45rem}
+.ap-referrals-history summary{cursor:pointer;font-weight:700;color:var(--gold2);min-height:44px;padding:.65rem 0}
+.ap-referrals-history time{display:block;color:var(--muted);margin-block-start:.3rem}
