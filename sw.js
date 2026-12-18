@@ -1,16 +1,18 @@
 
-const CACHE = 'ap-accesorios-v48-recorrido';
+const CACHE = 'ap-accesorios-v49-cuotas';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=20-recorrido',
-  './app.js?v=29-recorrido',
+  './styles.css?v=21-cuotas',
+  './app.js?v=30-cuotas',
+  './ap-public-catalog.css?v=1',
+  './ap-public-catalog.js?v=1',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=7-guia',
-  './ap-support.js?v=6-cierre-inactivo',
-  './ap-support.css?v=6-botones-alineados',
+  './ap-support.js?v=7-contexto',
+  './ap-support.css?v=7-contexto',
   './shipping-ui.js?v=3',
   './shipping-ui.css?v=3',
   './product-gallery.js?v=3-catalogo-rapido',

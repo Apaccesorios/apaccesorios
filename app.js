@@ -96,7 +96,112 @@ let adminCustomers = [];
 let selectedAdminCategory = '';
 
 let carrito = new Map();
+const CART_PRODUCT_LIMIT=100, CART_QUANTITY_LIMIT=10000;
+const cartIdPattern=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+let cartOwner=null,cartStorageKey=null,cartSession=0,cartReady=Promise.resolve();
+let cartPending=new Map(),orderToFocus=null;
 let enviandoPedido = false;
+
+function clearCustomerCartSession(){
+  if(cartOwner||catalogOwner){++catalogRequest;catalogOwner=null;catalogMoreObserver?.disconnect();catalogMoreObserver=null;}
+  ++cartSession;
+  cartOwner=null;cartStorageKey=null;cartReady=Promise.resolve();
+  cartPending.clear();carrito.clear();orderToFocus=null;
+  customerOrders=[];cargandoPedidosCliente=false;
+  customerOrdersList?.replaceChildren();
+  document.getElementById('customerOrderResult')?.remove();
+  document.getElementById('cartItems')?.replaceChildren();
+  document.getElementById('cartFloatingCount')?.replaceChildren();
+  const cartButton=document.getElementById('customerCartFab');if(cartButton)cartButton.hidden=true;
+  ++checkoutShippingGeneration;++checkoutPaymentRender;
+  checkoutAbierto=false;enviandoPedido=false;
+  medioPagoSeleccionado='';modalidadContadoSeleccionada='';frecuenciaSeleccionada='';tipoPagoSeleccionado='contado';
+  comprobanteCompraSeleccionado=null;
+  resetCheckoutDeliveryInputs();
+  window.apShipping?.reset();
+  // These nodes can contain draft addresses or an object URL for a proof.
+  document.getElementById('customerCartModal')?.remove();
+  document.getElementById('customerCartFab')?.remove();
+  document.getElementById('customerCartStyles')?.remove();
+  bonoCheckout={available:0,use:false,credit:null};
+}
+function prepareCustomerCart(owner){
+  owner=cartIdPattern.test(owner||'')?owner:null;
+  if(cartOwner===owner)return;
+  clearCustomerCartSession();
+  cartOwner=owner;
+  if(!owner)return;
+  const generation=cartSession;
+  cartReady=(async()=>{
+    try{
+      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ap-cart-v1:'+owner));
+      if(generation!==cartSession||owner!==cartOwner)return;
+      const encoded=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+      cartStorageKey='ap-cart-v1:'+encoded;
+      const raw=localStorage.getItem(cartStorageKey);
+      if(!raw||raw.length>12000)return;
+      const lines=JSON.parse(raw);
+      if(!Array.isArray(lines))return;
+      for(const line of lines.slice(0,CART_PRODUCT_LIMIT)){
+        if(Array.isArray(line)&&line.length===2&&typeof line[0]==='string'&&cartIdPattern.test(line[0])
+          &&Number.isSafeInteger(line[1])&&line[1]>0&&line[1]<=CART_QUANTITY_LIMIT)cartPending.set(line[0],line[1]);
+      }
+    }catch{/* Private mode or unavailable storage cannot affect checkout. */}
+  })();
+}
+function storeCustomerCart(){
+  if(!cartStorageKey||!cartOwner||customerSection?.hidden)return;
+  try{
+    const lines=new Map(cartPending);
+    for(const [id,item] of carrito)if(cartIdPattern.test(id))lines.set(id,item.quantity);
+    if(lines.size)localStorage.setItem(cartStorageKey,JSON.stringify(Array.from(lines).slice(0,CART_PRODUCT_LIMIT)));
+    else localStorage.removeItem(cartStorageKey);
+  }catch{/* Checkout keeps the current cart in memory. */}
+}
+function reconcileCustomerCart(products,complete=false){
+  const byId=new Map(products.map(product=>[product.id,product]));
+  for(const [id,item] of carrito){
+    if(byId.has(id))item.product=byId.get(id);
+    else if(complete)carrito.delete(id);
+  }
+  for(const [id,quantity] of cartPending){
+    if(byId.has(id)){
+      if(!carrito.has(id))carrito.set(id,{product:byId.get(id),quantity});
+      cartPending.delete(id);
+    }else if(complete)cartPending.delete(id);
+  }
+  if(complete)storeCustomerCart();
+}
+function focusNewCustomerOrder(){
+  if(!orderToFocus||customerSection?.hidden||customerOrdersView?.hidden)return;
+  const card=customerOrdersList?.querySelector(`[data-ap-customer-order="${orderToFocus}"]`);
+  if(!card)return;
+  orderToFocus=null;
+  card.focus({preventScroll:true});
+  card.scrollIntoView({block:'nearest'});
+}
+function showCustomerOrderResult(id){
+  document.getElementById('customerOrderResult')?.remove();
+  if(!customerCatalogView||customerSection?.hidden)return;
+  const result=document.createElement('section');
+  result.id='customerOrderResult';result.className='metric';
+  const notice=document.createElement('p');notice.setAttribute('role','status');
+  notice.textContent='¡Pedido registrado! Ya puedes consultar su estado.';
+  const view=document.createElement('button');view.type='button';view.className='secondary-btn';view.textContent='Ver pedido';
+  const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='secondary-btn';dismiss.textContent='Cerrar aviso';
+  view.addEventListener('click',()=>{
+    orderToFocus=typeof id==='string'&&cartIdPattern.test(id)?id:null;
+    mostrarVistaCliente('orders');
+    focusNewCustomerOrder();
+    if(orderToFocus)customerOrdersView?.querySelector('h2')?.scrollIntoView({block:'nearest'});
+  });
+  dismiss.addEventListener('click',()=>result.remove());
+  const actions=document.createElement('div');actions.className='ap-profile-buttons';actions.append(view,dismiss);
+  result.append(notice,actions);customerCatalogView.before(result);
+  view.focus({preventScroll:true});
+  result.scrollIntoView({block:'nearest'});
+}
+
 
 let adminOrders = [];
 let filtroPedidosAdmin = 'pending';
@@ -522,6 +627,7 @@ function ocultarTodasLasPantallas() {
 }
 
 function showLogin(message = '') {
+  if(cartOwner||catalogOwner)clearCustomerCartSession();
   ocultarTodasLasPantallas();
   if (loginSection) loginSection.hidden = false;
   if (loginMessage) loginMessage.textContent = message;
@@ -583,6 +689,7 @@ function mostrarVistaAdmin(nombre) {
 }
 
 function showAdmin() {
+  if(cartOwner||catalogOwner)clearCustomerCartSession();
   ocultarTodasLasPantallas();
   if (adminSection) adminSection.hidden = false;
 
@@ -1487,6 +1594,7 @@ if (elementoValor) {
 
 function showCustomer(profile,userId) {
   if(catalogOwner!==userId){customerProducts=[];catalogRequest++;}
+  prepareCustomerCart(userId);
   catalogOwner=userId;
   ocultarTodasLasPantallas();
   if (customerSection) customerSection.hidden = false;
@@ -1752,8 +1860,14 @@ if (loginForm) {
 
       if (error) {
         if (loginMessage) {
-          loginMessage.textContent =
-            'No se pudo iniciar sesión. Verifica tu correo y contraseña. Si acabas de registrarte, confirma primero tu correo.';
+          const code=error.code||'';
+          loginMessage.textContent=code==='email_not_confirmed'
+            ?'Revisa tu correo y confirma tu cuenta antes de entrar.'
+            :code==='invalid_credentials'
+            ?'El correo o la contraseña no coinciden. Puedes intentar de nuevo o recuperar tu contraseña.'
+            :code==='over_request_rate_limit'||error.status===429
+            ?'Hiciste varios intentos seguidos. Espera un momento y vuelve a probar.'
+            :'No pudimos conectar con el servicio de ingreso. Revisa tu conexión y vuelve a intentar.';
         }
         return;
       }
@@ -1968,10 +2082,7 @@ apeopleSesionActual++;
 
   });
 
-  checkoutAbierto = false;
-
-  enviandoPedido = false;
-
+  clearCustomerCartSession();
   showLogin('Sesión cerrada correctamente.');
 }
 
@@ -3373,7 +3484,9 @@ document.getElementById('showAllOrdersBtn')?.addEventListener('click', () => {
 // ==================================================
 
 async function cargarPedidosCliente() {
-  if (cargandoPedidosCliente) return;
+  if (cargandoPedidosCliente||customerSection?.hidden) return;
+  const ordersSession=cartSession;
+  const ordersLive=()=>ordersSession===cartSession&&!customerSection?.hidden;
 
   cargandoPedidosCliente = true;
 
@@ -3391,6 +3504,7 @@ async function cargarPedidosCliente() {
     const { data: userData, error: userError } =
       await supabaseClient.auth.getUser();
 
+    if(!ordersLive())return;
     if (userError) throw userError;
 
     const user = userData.user;
@@ -3408,6 +3522,7 @@ async function cargarPedidosCliente() {
         .eq('user_id', user.id)
         .single();
 
+    if(!ordersLive())return;
     if (customerError) {
       if (customerError.code === 'PGRST116') {
         throw new Error(
@@ -3457,13 +3572,35 @@ async function cargarPedidosCliente() {
       .eq('customer_id', customer.id)
       .order('sale_date', { ascending: false });
 
+    if(!ordersLive())return;
     if (error) throw error;
 
-    customerOrders = data || [];
-    await Promise.all([cargarDestinatariosPedidos(customerOrders), window.apShipping?.loadDeliveryDetails(customerOrders),
-      cargarBonosPedidosCliente(customerOrders)]);
-
+    const orders = data || [];
+    await Promise.all([cargarDestinatariosPedidos(orders), window.apShipping?.loadDeliveryDetails(orders),
+      cargarBonosPedidosCliente(orders)]);
+    if(!ordersLive())return;
+    customerOrders=orders;
     mostrarPedidosCliente();
+    document.getElementById('apOrdersNextAction')?.remove();
+    const first=orders.find(row=>['pending','confirmed','preparing','shipped'].includes(row.status));
+    if(first && customerOrdersList){
+      const next=document.createElement('section');
+      next.id='apOrdersNextAction';
+      next.className='ap-orders-next';
+      const title=document.createElement('h3');
+      title.textContent='Tu pedido en curso';
+      const label=document.createElement('p');
+      const note={pending:'Puedes consultar el avance del pedido y del pago.',confirmed:'Confirmamos tu pedido. Te avisaremos cuando avance.',preparing:'Estamos gestionando el envío.',shipped:'Tu pedido está en camino. Confirma la recepción cuando ya lo tengas.'};
+      label.textContent=note[first.status];
+      const act=document.createElement('button');
+      act.type='button';act.className='secondary-btn';act.textContent='Ver pedido #'+String(first.id).slice(0,8);
+      act.addEventListener('click',()=>{
+        const target=[...customerOrdersList.querySelectorAll('[data-ap-customer-order]')].find(card=>card.dataset.apCustomerOrder===first.id);
+        target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});
+      });
+      next.append(title,label,act);
+      customerOrdersList.prepend(next);
+    }
 
     if (customerOrdersMessage) {
       customerOrdersMessage.textContent =
@@ -3471,6 +3608,7 @@ async function cargarPedidosCliente() {
     }
 
   } catch (error) {
+    if(!ordersLive())return;
     console.error(
       'Error consultando pedidos del cliente:',
       error
@@ -3499,7 +3637,7 @@ async function cargarPedidosCliente() {
     }
 
   } finally {
-    cargandoPedidosCliente = false;
+    if(ordersLive())cargandoPedidosCliente = false;
   }
 }
 
@@ -3541,6 +3679,7 @@ function mostrarPedidosCliente() {
       crearTarjetaPedidoCliente(order)
     );
   });
+  focusNewCustomerOrder();
 }
 
 
@@ -4285,6 +4424,10 @@ async function cargarBonosPedidosCliente(orders) {
 function crearTarjetaPedidoCliente(order) {
   const card = document.createElement('article');
   card.className = 'customer-order-card';
+  if(typeof order.id==='string'&&cartIdPattern.test(order.id)){
+    card.dataset.apCustomerOrder=order.id;
+    card.tabIndex=-1;
+  }
 
   const title = document.createElement('h3');
   title.textContent =
@@ -4839,7 +4982,14 @@ function manejarEscapeCarrito(event) {
 // ==================================================
 
 function agregarAlCarrito(product) {
+  if(customerSection?.hidden||enviandoPedido)return;
   const existente = carrito.get(product.id);
+  if(!existente&&carrito.size>=CART_PRODUCT_LIMIT){
+    notify('El carrito admite hasta 100 productos diferentes.');return;
+  }
+  if(existente?.quantity>=CART_QUANTITY_LIMIT){
+    notify('Llegaste al máximo de unidades por producto.');return;
+  }
 
   if (existente) {
     existente.quantity += 1;
@@ -4856,6 +5006,7 @@ function agregarAlCarrito(product) {
 
   if (checkoutArea) checkoutArea.hidden = true;
 
+  storeCustomerCart();
   renderizarCarrito();
 
   notify('Producto agregado al carrito');
@@ -4866,15 +5017,19 @@ function agregarAlCarrito(product) {
 // ==================================================
 
 function cambiarCantidad(productId, cambio) {
+  if(customerSection?.hidden||enviandoPedido)return;
   const item = carrito.get(productId);
   if (!item) return;
-
+  if(cambio>0&&item.quantity>=CART_QUANTITY_LIMIT){
+    notify('Llegaste al máximo de unidades por producto.');return;
+  }
   item.quantity += cambio;
 
   if (item.quantity <= 0) {
     carrito.delete(productId);
   }
 
+  storeCustomerCart();
   renderizarCarrito();
 }
 
@@ -4883,7 +5038,10 @@ function cambiarCantidad(productId, cambio) {
 // ==================================================
 
 function quitarDelCarrito(productId) {
+  if(customerSection?.hidden||enviandoPedido)return;
   carrito.delete(productId);
+  cartPending.delete(productId);
+  storeCustomerCart();
 
   renderizarCarrito();
 
@@ -5926,8 +6084,54 @@ function validarCheckout() {
 // CONFIRMAR PEDIDO
 // ==================================================
 
+function mostrarConfirmacionCredito(quote,delivery,recipient,frequency){
+  const dialog=document.createElement('dialog');
+  dialog.className='ap-profile-dialog ap-credit-checkout-dialog';
+  dialog.setAttribute('aria-labelledby','apCreditCheckoutTitle');
+  const title=document.createElement('h2');
+  title.id='apCreditCheckoutTitle';title.textContent='Revisa tu compra a crédito';
+  const list=document.createElement('dl');
+  const format=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',minimumFractionDigits:0,maximumFractionDigits:2});
+  const amount=v=>format.format(Number(v));
+  const date=v=>v.split('-').reverse().join('/');
+  [
+    ['Productos',amount(quote.gross)],
+    ...(Number(quote.discount)>0?[['Bono de referidos','−'+amount(quote.discount)]]:[]),
+    ['Capital',amount(quote.principal)],['Intereses y cargos',amount(quote.charges)],['Total a pagar',amount(quote.total)]
+  ].forEach(([label,value])=>{
+    const dt=document.createElement('dt');const dd=document.createElement('dd');
+    dt.textContent=label;dd.textContent=value;list.append(dt,dd);
+  });
+  const description=document.createElement('p');
+  description.textContent=(frequency==='weekly'?'Semanal. ':'Quincenal. ')+
+    'Si el pedido se aprueba el '+date(quote.reference_date)+', las cuotas quedarían así. Las fechas definitivas se cuentan desde la aprobación.';
+  const rows=document.createElement('ol');
+  quote.installments.forEach(row=>{
+    const li=document.createElement('li');
+    li.textContent=amount(row.amount)+' · '+date(row.example_due_date)+' ('+row.days_after_approval+' días después)';
+    rows.append(li);
+  });
+  const destination=document.createElement('p');
+  destination.textContent='Entrega: '+delivery.address+', '+delivery.barrio+', '+delivery.city+'. Recibe: '+
+    (recipient.name||'Cualquier persona en la dirección')+'.';
+  const form=document.createElement('form');
+  form.method='dialog';form.className='checkout-actions';
+  const back=document.createElement('button');back.value='back';back.className='secondary-btn';back.textContent='Volver';back.autofocus=true;
+  const proceed=document.createElement('button');proceed.value='confirm';proceed.className='primary-btn';proceed.textContent='Confirmar compra a crédito';
+  form.append(back,proceed);
+  dialog.append(title,list,description,rows,destination,form);
+  document.body.append(dialog);
+  return new Promise((resolve,reject)=>{
+    dialog.addEventListener('close',()=>{const ok=dialog.returnValue==='confirm';dialog.remove();resolve(ok);},{once:true});
+    try{dialog.showModal();}catch(error){dialog.remove();reject(error);}
+  });
+}
+
 async function confirmarPedido() {
-  if (enviandoPedido || carrito.size === 0) return;
+  if (enviandoPedido || carrito.size === 0 || customerSection?.hidden) return;
+  const buyerSession=cartSession;
+  const checkoutLive=()=>buyerSession===cartSession&&!customerSection?.hidden;
+  const transferOrder=tipoPagoSeleccionado==='contado'&&modalidadContadoSeleccionada==='transferencia';
 
   const confirmButton =
     document.getElementById('checkoutSubmitBtn');
@@ -5938,11 +6142,14 @@ async function confirmarPedido() {
   if (!confirmButton || !message) return;
 
   try {
+    enviandoPedido=true;
+    confirmButton.disabled=true;
     // VERIFICAR SESIÓN
 
     const { data: sessionData, error: sessionError } =
       await supabaseClient.auth.getSession();
 
+    if (!checkoutLive()) return;
     if (sessionError) throw sessionError;
 
     if (!sessionData.session) {
@@ -5992,6 +6199,26 @@ async function confirmarPedido() {
     );
     const {gross,off,net}=totalBonoCheckout();
     const totalEstimado = useReferralCoupon ? net : gross;
+    const esCredito=tipoPagoSeleccionado==='credito';
+    const frecuenciaCotizada=frecuenciaSeleccionada;
+    let cotizacion=null;
+    if(esCredito){
+      message.textContent='Calculando tus cuotas…';
+      const out=await supabaseClient.rpc('ap_cotizar_compra_credito',{
+        p_productos:productosParaEnviar,p_frequency:frecuenciaCotizada,p_coupon:useReferralCoupon
+      });
+      if(out.error)throw out.error;
+      const q=out.data;
+      const expectedCount=frecuenciaCotizada==='weekly'?4:2;
+      if(q?.currency!=='COP'||!/^\d{4}-\d{2}-\d{2}$/.test(q.reference_date)||
+          q.installments?.length!==expectedCount||
+          ![q.gross,q.discount,q.principal,q.charges,q.total].every(v=>v!==null&&Number.isFinite(Number(v)))||
+          !q.installments.every(row=>row.amount!==null&&Number.isFinite(Number(row.amount))&&/^\d{4}-\d{2}-\d{2}$/.test(row.example_due_date))){
+        throw new Error('No pudimos obtener un plan de cuotas válido. No se ha registrado tu pedido.');
+      }
+      cotizacion=q;
+    }
+
 
     // IDENTIFICAR MEDIO DE PAGO
 
@@ -6040,7 +6267,10 @@ async function confirmarPedido() {
       `Recibe: ${destinatario.name || 'Cualquier persona en la dirección de entrega'}.\n\n` +
       `El pedido será enviado al administrador para su gestión.`;
 
-    if (!confirm(mensajeConfirmacion)) return;
+    if(esCredito){
+      if(!await mostrarConfirmacionCredito(cotizacion,delivery,destinatario,frecuenciaCotizada))return;
+      if(!checkoutLive())return;
+    }else if(!confirm(mensajeConfirmacion))return;
 
     // BLOQUEAR ENVÍO DUPLICADO
 
@@ -6106,11 +6336,17 @@ async function confirmarPedido() {
     // REGISTRAR PEDIDO EN SUPABASE
     // ==================================================
 
+    if(!checkoutLive())return;
     message.textContent = 'Registrando tu pedido...';
 
     const { data, error } = await supabaseClient.rpc(
-      useReferralCoupon ? 'confirmar_pedido_cliente_v6' : 'confirmar_pedido_cliente_v5',
-      {
+      esCredito ? 'ap_confirmar_compra_credito' : useReferralCoupon ? 'confirmar_pedido_cliente_v6' : 'confirmar_pedido_cliente_v5',
+      esCredito ? {
+        p_products:productosParaEnviar,p_frequency:frecuenciaCotizada,p_coupon:useReferralCoupon,
+        p_expected_gross:cotizacion.gross,p_expected_total:cotizacion.total,
+        p_recipient_mode:destinatario.mode,p_recipient_name:destinatario.name,
+        p_delivery:delivery,p_confirm_delivery:true
+      } : {
         ...(useReferralCoupon ? {p_expected_merchandise:gross} : {}),
         p_productos: productosParaEnviar,
 
@@ -6140,6 +6376,7 @@ async function confirmarPedido() {
       }
     );
 
+    if(!checkoutLive())return;
     if (error) throw error;
 
     if (!data) {
@@ -6153,6 +6390,8 @@ async function confirmarPedido() {
     // ==================================================
 
     carrito.clear();
+    cartPending.clear();
+    storeCustomerCart();
     window.apShipping?.reset();
     resetCheckoutDeliveryInputs();
 
@@ -6194,10 +6433,16 @@ tipoPagoSeleccionado = 'contado';
 
     notify('¡Pedido registrado correctamente!');
 
+    if(!transferOrder){
+      cerrarCarrito();
+      showCustomerOrderResult(data);
+      void cargarCatalogoClientes();
+      return;
+    }
     await cargarCatalogoClientes();
+    if(!checkoutLive())return;
     await cargarPedidosCliente();
-
-    message.textContent =
+    if(checkoutLive())message.textContent =
       '¡Tu pedido fue registrado correctamente! Ya puedes consultar su estado en Mis pedidos.';
 
   } catch (error) {
@@ -6206,6 +6451,7 @@ tipoPagoSeleccionado = 'contado';
     // MANEJO DE ERRORES
     // ==================================================
 
+    if(!checkoutLive())return;
     console.error('Error confirmando pedido:', error);
 
     let mensajeError =
@@ -6270,14 +6516,16 @@ tipoPagoSeleccionado = 'contado';
     // RESTABLECER BOTÓN DE CONFIRMACIÓN
     // ==================================================
 
-    enviandoPedido = false;
+    if(checkoutLive()){
+      enviandoPedido = false;
 
-    if (confirmButton) {
-      confirmButton.disabled = false;
-      confirmButton.textContent = 'Confirmar pedido';
+      if (confirmButton) {
+        confirmButton.disabled = false;
+        confirmButton.textContent = 'Confirmar pedido';
+      }
+
+      renderizarCarrito();
     }
-
-    renderizarCarrito();
   }
 }
 
@@ -6290,9 +6538,13 @@ async function cargarCatalogoClientes() {
 
   const generation=++catalogRequest;
   const owner=catalogOwner;
+  await cartReady;
+  if(generation!==catalogRequest||owner!==catalogOwner||customerSection?.hidden)return;
   const snapshot=owner?cachedCatalog(owner):null;
   if(snapshot?.length){
     customerProducts=snapshot;
+    reconcileCustomerCart(snapshot);
+    renderizarCarrito();
     cargarCategoriasClientes();
     mostrarProductosClientes();
     customerMessage.textContent=snapshot.length+' producto(s) en nuestro catálogo.';
@@ -6338,15 +6590,8 @@ async function cargarCatalogoClientes() {
 
   // VERIFICAR PRODUCTOS DISPONIBLES
 
-  const disponibles = new Set(
-    customerProducts.map(product => product.id)
-  );
-
-  for (const productId of carrito.keys()) {
-    if (!disponibles.has(productId)) {
-      carrito.delete(productId);
-    }
-  }
+  // Do not permanently remove a saved item on a potentially truncated page.
+  reconcileCustomerCart(customerProducts,fresh.length<1000);
 
   if(!catalogSame){
     cargarCategoriasClientes();
@@ -6363,6 +6608,10 @@ async function cargarCatalogoClientes() {
 // CATEGORÍAS DEL CATÁLOGO DE CLIENTES
 // ==================================================
 
+function catalogText(value){
+  return String(value??'').normalize('NFD').replace(/\p{M}/gu,'')
+    .toLocaleLowerCase('es').trim().replace(/\s+/g,' ');
+}
 function cargarCategoriasClientes() {
   if (!customerCategory) return;
 
@@ -6378,13 +6627,12 @@ function cargarCategoriasClientes() {
 
   customerCategory.appendChild(todas);
 
-  const categorias = [
-    ...new Set(
-      customerProducts
-        .map(product => product.category)
-        .filter(category => category && category.trim())
-    )
-  ].sort((a, b) => a.localeCompare(b, 'es'));
+  const labels=new Map();
+  for(const product of customerProducts){
+    const key=catalogText(product.category);
+    if(key&&!labels.has(key))labels.set(key,product.category.trim());
+  }
+  const categorias=[...labels.values()].sort((a,b)=>a.localeCompare(b,'es'));
 
   categorias.forEach(category => {
     const option = document.createElement('option');
@@ -6396,9 +6644,8 @@ function cargarCategoriasClientes() {
     customerCategory.appendChild(option);
   });
 
-  if (categorias.includes(categoriaActual)) {
-    customerCategory.value = categoriaActual;
-  }
+  const recuperada=labels.get(catalogText(categoriaActual));
+  if(recuperada)customerCategory.value=recuperada;
 }
 
 // ==================================================
@@ -6517,49 +6764,38 @@ function mostrarProductosClientes() {
   catalogMoreObserver?.disconnect();
   catalogMoreObserver=null;
 
-  const search =
-    (customerSearch?.value || '')
-      .trim()
-      .toLowerCase();
-
-  const category =
-    customerCategory?.value || '';
-
-  const filtrados = customerProducts.filter(product => {
-
-    const name =
-      (product.name || '').toLowerCase();
-
-    const description =
-      (product.description || '').toLowerCase();
-
-    const productCategory =
-      product.category || '';
-
-    const coincideTexto =
-      name.includes(search) ||
-      description.includes(search);
-
-    const coincideCategoria =
-      !category ||
-      productCategory === category;
-
-    return coincideTexto && coincideCategoria;
+  const search=catalogText(customerSearch?.value);
+  const terms=search?search.split(' '):[];
+  const category=catalogText(customerCategory?.value);
+  const filtrados=customerProducts.filter(product=>{
+    const productCategory=catalogText(product.category);
+    const text=catalogText([product.name,product.description,product.category].filter(Boolean).join(' '));
+    return (!category||productCategory===category)&&terms.every(term=>text.includes(term));
   });
 
   customerCatalog.replaceChildren();
 
   if (!filtrados.length) {
-
-    const empty = document.createElement('p');
-
-    empty.className = 'customer-empty';
-
-    empty.textContent =
-      'No encontramos productos con esa búsqueda.';
-
-    customerCatalog.appendChild(empty);
-
+    const empty=document.createElement('div');
+    empty.className='customer-empty';
+    empty.style.gridColumn='1 / -1';
+    const message=document.createElement('p');
+    message.textContent=search||category
+      ?'No encontramos productos con esos filtros.'
+      :'Todavía no hay productos disponibles.';
+    empty.append(message);
+    if(search||category){
+      const reset=document.createElement('button');
+      reset.type='button';reset.className='secondary-btn';reset.textContent='Limpiar filtros';
+      reset.addEventListener('click',()=>{
+        if(customerSearch)customerSearch.value='';
+        if(customerCategory)customerCategory.value='';
+        mostrarProductosClientes();
+        customerSearch?.focus({preventScroll:true});
+      });
+      empty.append(reset);
+    }
+    customerCatalog.append(empty);
     return;
   }
 
@@ -6638,6 +6874,7 @@ supabaseClient.auth.onAuthStateChange((event) => {
   if (event === 'PASSWORD_RECOVERY') {
     showResetPassword();
   }
+  if(event==='SIGNED_OUT'&&(cartOwner||catalogOwner))showLogin('Sesión cerrada.');
 });
 
 // ==================================================

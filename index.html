@@ -59,8 +59,8 @@
   <link rel="preconnect" href="https://edazffbsoslkwprogdiv.supabase.co" crossorigin>
   <script defer src="vendor/supabase-2.120.1.js?v=2.120.1" onerror="apBoot.error()"></script>
   <script defer src="product-gallery.js?v=3-catalogo-rapido"></script>
-  <script defer src="app.js?v=29-recorrido" onerror="apBoot.error()"></script>
-  <link rel="stylesheet" href="styles.css?v=20-recorrido" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
+  <script defer src="app.js?v=30-cuotas" onerror="apBoot.error()"></script>
+  <link rel="stylesheet" href="styles.css?v=21-cuotas" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
   <link rel="stylesheet" href="ap-loan-pilot.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-catalog-drafts.css?v=2-archivar" media="print" onload="this.media='all'">
@@ -119,7 +119,7 @@
     }
   </style>
   <link rel="stylesheet" href="admin-stats.css?v=1" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="ap-support.css?v=6-botones-alineados" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ap-support.css?v=7-contexto" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="shipping-ui.css?v=3" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="product-gallery.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-profile.css?v=1" media="print" onload="this.media='all'">
@@ -148,6 +148,7 @@
       #apSuggestionCustomer .aps-choice .aps-choice-display { display: none; }
     }
   </style>
+  <link rel="stylesheet" href="ap-public-catalog.css?v=1">
 </head>
 
 <body>
@@ -202,6 +203,8 @@
           </p>
         </div>
       </div>
+
+      <button id="apPublicCatalogOpen" class="primary-btn" type="button" aria-haspopup="dialog">Ver catálogo sin cuenta</button>
 
       <form id="loginForm" class="metric">
 
@@ -2106,7 +2109,7 @@
 <script defer src="credit-payments.js?v=3"></script>
 <script defer src="admin-stats.js?v=1"></script>
 <script defer src="ap-push.js?v=7-guia"></script>
-<script defer src="ap-support.js?v=6-cierre-inactivo"></script>
+<script defer src="ap-support.js?v=7-contexto"></script>
 <script defer src="shipping-ui.js?v=3"></script>
 <script defer src="ap-profile.js?v=2-reintentar"></script>
 <script defer src="ap-notices.js?v=3-limpiar"></script>
@@ -2292,6 +2295,42 @@
 </dialog>
 <script defer src="ap-referrals.js?v=4-compartir"></script>
 <script defer src="ap-cod.js?v=2-bonos"></script>
+<dialog id="apPublicCatalog" class="ap-public-dialog" aria-labelledby="apPublicTitle">
+  <header>
+    <h2 id="apPublicTitle">Catálogo AP ACCESORIOS</h2>
+    <button type="button" class="secondary-btn" data-ap-public-close aria-label="Cerrar catálogo">Cerrar</button>
+  </header>
+  <p class="muted">Explora los productos sin cuenta. Si quieres comprar a crédito, crea una cuenta y solicita tu cupo.</p>
+  <div class="ap-public-actions">
+    <button type="button" class="secondary-btn" id="apPublicCartCount" aria-haspopup="dialog">Carrito (0)</button>
+    <button type="button" class="secondary-btn" id="apPublicCredit">Solicitar crédito</button>
+    <button type="button" class="secondary-btn" id="apPublicLogin">Iniciar sesión</button>
+  </div>
+  <div class="ap-public-controls">
+    <label>Buscar <input id="apPublicQuery" type="search" maxlength="100" placeholder="Nombre o descripción"></label>
+    <label>Categoría <select id="apPublicCategory"><option value="">Todas</option></select></label>
+  </div>
+  <p id="apPublicMessage" role="status"></p>
+  <div id="apPublicResults" class="ap-public-grid"></div>
+  <footer class="ap-public-footer"><button type="button" class="secondary-btn" id="apPublicMore" hidden>Ver más productos</button></footer>
+</dialog>
+<dialog id="apPublicCart" class="ap-public-dialog" aria-labelledby="apPublicCartTitle">
+  <header><h2 id="apPublicCartTitle">Tu carrito</h2><button type="button" class="secondary-btn" data-ap-public-close>Seguir explorando</button></header>
+  <ul id="apPublicCartRows"></ul>
+  <p><strong id="apPublicSubtotal"></strong></p>
+  <p id="apPublicCartStatus" class="muted" role="status"></p>
+  <button type="button" class="primary-btn" id="apGuestBeginCheckout" hidden>Comprar sin cuenta</button>
+</dialog>
+<dialog id="apPublicGallery" class="ap-public-dialog ap-public-gallery" aria-labelledby="apPublicGalleryTitle">
+  <header><h2 id="apPublicGalleryTitle">Fotos</h2><button type="button" class="secondary-btn" data-ap-public-close>Cerrar fotos</button></header>
+  <div id="apPublicGalleryImage"></div>
+  <footer class="ap-public-footer">
+    <button type="button" class="secondary-btn" id="apPublicPrevPhoto" aria-label="Foto anterior" hidden>Anterior</button>
+    <span id="apPublicGalleryCount" role="status"></span>
+    <button type="button" class="secondary-btn" id="apPublicNextPhoto" aria-label="Foto siguiente" hidden>Siguiente</button>
+  </footer>
+</dialog>
+<script defer src="ap-public-catalog.js?v=1"></script>
 </body>
 </html>
 

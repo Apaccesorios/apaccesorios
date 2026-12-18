@@ -3042,3 +3042,14 @@ dialog.ap-viewer-full-overlay::backdrop { background: transparent; }
 #customerOrdersView .ap-order-payment-status { color:var(--text); border-inline-start:3px solid var(--gold); padding-inline-start:.65rem; }
 #customerOrdersView .customer-view { scroll-margin-top:6rem; }
 #registerDataUse { margin:0 0 .9rem; line-height:1.45; }
+
+.ap-credit-checkout-dialog { width:min(34rem,calc(100% - 1.5rem)); max-height:85dvh; overflow:auto; }
+.ap-credit-checkout-dialog::backdrop { background:rgba(0,0,0,.74); }
+.ap-credit-checkout-dialog dl { display:grid;grid-template-columns:1fr auto;gap:.4rem; }
+.ap-credit-checkout-dialog dd { margin:0;font-weight:700; }
+.ap-credit-checkout-dialog li { margin-block:.25rem; }
+.ap-credit-checkout-dialog button { min-height:44px; }
+
+.ap-orders-next { padding:.85rem 1rem;margin:.6rem 0 1rem;border:1px solid var(--gold);border-radius:.85rem;background:var(--panel); }
+.ap-orders-next h3,.ap-orders-next p { margin:0 0 .45rem; }
+.ap-orders-next button { min-height:44px; }

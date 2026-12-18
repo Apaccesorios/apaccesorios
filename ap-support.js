@@ -53,17 +53,35 @@
     ['Dónde va mi pedido','¿Dónde está mi pedido?'],
     ['Cómo pagar','¿Cómo pago y envío mi comprobante?']
   ];
+  function contextualQuestions(){
+    if(document.querySelector('#customerOrdersView:not([hidden])'))return [
+      quickQuestions[3],quickQuestions[4],
+      ['No recibí mi pedido','Mi pedido no me llegó']
+    ];
+    if(document.querySelector('#customerCreditsView:not([hidden])'))return quickQuestions.slice(0,3);
+    if(document.querySelector('#customerAPeopleView:not([hidden])'))return [
+      ['Publicar una reseña','¿Cómo publico mi reseña en APeople?'],
+      ['Cambiar mis datos','¿Cómo cambio mi teléfono, mi correo o mi dirección en la app?']
+    ];
+    return quickQuestions;
+  }
   function addQuickQuestions(parent){
     const chips=element('div','aps-choices');
     chips.setAttribute('role','group');
-    chips.setAttribute('aria-label','Opciones de ayuda');
-    for(const [label,question] of quickQuestions){
+    chips.setAttribute('aria-label','Preguntas rápidas');
+    for(const [label,question] of contextualQuestions()){
       const b=element('button','aps-choice',label);
-      b.type='button';
-      b.addEventListener('click',()=>fillQuickQuestion(question));
+      b.type='button'; b.disabled=busy||!ready;
+      b.addEventListener('click',()=>submitText(question,true));
       chips.append(b);
     }
     parent.append(chips);
+  }
+  const usableOption=item=>Number.isInteger(item?.number)&&item.number>=0&&item.number<=9&&typeof item.label==='string';
+  function guidedDisplay(text,options){
+    if(!Array.isArray(options)||!options.some(usableOption))return text;
+    const exact=new Set(options.filter(usableOption).map(o=>o.number+'. '+o.label.trim()));
+    return text.split('\n').filter(line=>!exact.has(line.trim())&&line.trim()!=='Responde con el número de tu opción.').join('\n').trim();
   }
 
   function addMenuChoices(parent, options){
@@ -72,11 +90,10 @@
     chips.setAttribute('role','group');
     chips.setAttribute('aria-label','Respuestas del menú');
     for(const item of options){
-      if(!Number.isInteger(item?.number)||item.number<0||item.number>9||typeof item.label!=='string')continue;
-      const option=element('button','aps-choice',String(item.number));
+      if(!usableOption(item))continue;
+      const option=element('button','aps-choice',item.label);
       option.type='button';
       option.disabled=busy||!ready;
-      option.setAttribute('aria-label',item.number+'. '+item.label);
       option.addEventListener('click',()=>submitText(String(item.number),true));
       chips.append(option);
     }
@@ -103,17 +120,6 @@
     if(input.clientWidth)input.style.height=Math.max(44,Math.min(116,input.scrollHeight+2))+'px';
   }
   function setDraft(){input.value=drafts.get(draftKey())||'';fitDraft()}
-  function fillQuickQuestion(question){
-    if(!ready||busy)return;
-    const current=input.value;
-    if(current.trim()!==question){
-      const next=current.trim()?current.trimEnd()+'\n'+question:question;
-      if(next.length>input.maxLength){warn('El borrador ya está cerca del límite de 800 caracteres.');return;}
-      input.value=next;rememberDraft();fitDraft();
-    }
-    input.focus();
-    input.setSelectionRange(input.value.length,input.value.length);
-  }
   function sizeNav(){
     const nav=document.querySelector(role==='admin'?'#adminBottomNav':'.customer-bottom-nav');
     const height=nav?.getBoundingClientRect().height||0;
@@ -157,11 +163,12 @@
     const guide=selfHelp&&!snapshot.offer ? snapshot.guide : null;
     title.textContent=list?'Chats de soporte':role==='admin'?selectedName||'Cliente':'Ayuda AP';
     status.textContent=list?'Solo conversaciones sin resolver':stateName[snapshot.status]||'Servicio al cliente';
+    if(role==='customer'&&snapshot.status==='pending') status.textContent='Esperando asesor · La respuesta aparecerá aquí';
     back.hidden=!thread||role!=='admin';
     form.hidden=list||closed;
     input.disabled=busy||!ready;
     send.disabled=busy||!ready;
-    escalate.hidden=role!=='customer'||!snapshot.offer||snapshot.status!=='self_service';
+    escalate.hidden=!selfHelp||!ready||!snapshot.offer;
     resolve.hidden=role!=='admin'||!thread||closed||!ready;
     escalate.disabled=resolve.disabled=busy||!ready;
     menu.hidden=!selfHelp||!ready;
@@ -189,12 +196,13 @@
         const welcome=element('div','aps-msg');
         welcome.append(element('span','aps-from','Asistente AP'),
           element('div','aps-body',typeof guide?.text==='string'
-            ? '¡Hola! Soy el Asistente AP.\n\n'+guide.text
+            ? '¡Hola! Soy el Asistente AP.\n\n'+guidedDisplay(guide.text,guide.options)
             : '¡Hola! ¿Cómo estás? Espero que estés muy bien. ¿En qué te puedo ayudar hoy? Puedes escribirme o elegir una opción de abajo.'));
         log.append(welcome);
       }else log.append(element('p','aps-empty',!ready?'Cargando chat…':'Aún no hay mensajes.'));
     }
     const fragment=document.createDocumentFragment();
+    const last=snapshot.messages[snapshot.messages.length-1];
     for(const m of snapshot.messages){
       const mine=role==='admin'?m.kind==='agent':m.kind==='customer';
       const note=m.kind==='system';
@@ -203,14 +211,17 @@
         const sender=({assistant:'Asistente AP',agent:'Equipo AP',customer:'Cliente'})[m.kind];
         if(sender)b.append(element('span','aps-from',sender));
       }
-      b.append(element('div','aps-body',m.body||''));
+      b.append(element('div','aps-body',guide&&m===last&&m.kind==='assistant'
+        ? guidedDisplay(m.body||'',guide.options) : (m.body||'')));
       const stamp=new Date(m.created_at);
       if(!note&&Number.isFinite(stamp.getTime()))b.append(element('time','aps-time',clock.format(stamp)));
       fragment.append(b);
     }
     log.append(fragment);
-    const last=snapshot.messages[snapshot.messages.length-1];
-    if(ready&&guide)addMenuChoices(log,guide.options);
+    if(ready&&guide){
+      addMenuChoices(log,guide.options);
+      if(!last&&role==='customer')addQuickQuestions(log);
+    }
     else if(ready&&role==='customer'&&snapshot.status==='self_service'&&!snapshot.offer&&(
        !last||(last.kind==='assistant'&&/^(¡Hola!|¡Me alegra!)/u.test(last.body||''))
     ))addQuickQuestions(log);
@@ -278,6 +289,7 @@
     setDraft();warn();drawer.showModal();render(true);fitDraft();void refresh(true);
   }
   fab.onclick=openPanel;moreButton.onclick=openPanel;
+  window.apSupport={openCustomer(){if(roleVisible()==='customer')openPanel();}};
   q('close').onclick=()=>drawer.close();
   drawer.addEventListener('click',e=>{if(e.target===drawer)drawer.close()});
   drawer.addEventListener('close',()=>{
