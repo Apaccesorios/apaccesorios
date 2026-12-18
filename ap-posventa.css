@@ -1,0 +1,18 @@
+.ap-post-dialog{width:min(100% - 1.5rem,39rem);max-height:calc(100dvh - 2rem);box-sizing:border-box;border:1px solid var(--line);border-radius:1rem;background:var(--panel);color:var(--text);padding:1rem;overflow:auto;overscroll-behavior:contain}
+.ap-post-dialog::backdrop{background:rgba(0,0,0,.65)}
+.ap-post-dialog header{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line);padding-bottom:.85rem}
+.ap-post-dialog :is(h2,h3,p){margin:0;overflow-wrap:anywhere}
+.ap-post-dialog h2{font-size:clamp(1.05rem,4.4vw,1.45rem);line-height:1.25}
+.ap-post-dialog>p{margin:.85rem 0}.ap-post-dialog>p:empty{display:none}
+.ap-post-content,.ap-post-form,.ap-post-case,.ap-post-card{display:grid;gap:.8rem;min-width:0}
+.ap-post-content{padding-top:.85rem}.ap-post-content details>*+*{margin-top:.75rem}
+.ap-post-card{border:1px solid var(--line);padding:.85rem;border-radius:.75rem;background:var(--bg)}
+.ap-post-case p{white-space:pre-wrap}
+.ap-post-controls{display:flex;gap:.65rem;flex-wrap:wrap}
+.ap-post-dialog :is(button,summary){min-height:44px}
+.ap-post-dialog button{max-width:100%;white-space:normal}
+.ap-post-dialog label{display:grid;gap:.4rem;min-width:0}
+.ap-post-dialog :is(select,textarea,input){box-sizing:border-box;min-width:0;width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);padding:.65rem;border-radius:.6rem}
+.ap-post-dialog :is(input,select,textarea):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.ap-post-dialog textarea{resize:vertical}.ap-post-dialog img{max-width:100%;max-height:55vh;object-fit:contain}
+.ap-post-entry{align-self:start;min-height:44px;margin-top:.45rem}

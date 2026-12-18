@@ -86,13 +86,16 @@
   <script defer src="ap-transfer.js?v=2-foto"></script>
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=44-cupo-manual" onerror="apBoot.error()"></script>
+  <script defer src="app.js?v=45-posventa" onerror="apBoot.error()"></script>
   <script defer src="ap-product-share.js?v=2-compra-ficha"></script>
   <script defer src="ap-public-catalog.js?v=15-reintentar"></script>
   <script defer src="ap-guest-review.js?v=2-fotos"></script>
   <script defer src="ap-guest-support.js?v=1"></script>
   <script defer src="ap-guest-checkout.js?v=17-confirmacion"></script>
   <script defer src="ap-share.js?v=1"></script>
+  <script defer src="ap-posventa.js?v=1"></script>
+  <script defer src="ap-customer-inbox.js?v=1"></script>
+  <link rel="stylesheet" href="ap-posventa.css?v=1">
   <link rel="stylesheet" href="styles.css?v=30-tema-compacto" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
   <link rel="stylesheet" href="ap-loan-pilot.css?v=1" media="print" onload="this.media='all'">
@@ -157,7 +160,7 @@
   <link rel="stylesheet" href="product-gallery.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-profile.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-referrals.css?v=3-usados" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="ap-notices.css?v=1" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ap-notices.css?v=2-cliente" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-suggestions.css?v=2-tema" media="print" onload="this.media='all'">
   <style>
     #apSuggestionCustomer .aps-choice { position: relative; }
@@ -216,6 +219,10 @@
       <button type="button" class="icon-btn ap-notice-bell" id="apNoticeBell" aria-label="Notificaciones" aria-haspopup="dialog" hidden>
         <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
         <span id="apNoticeCount" aria-hidden="true" hidden></span>
+      </button>
+      <button type="button" class="icon-btn ap-notice-bell" id="apCustomerInboxBell" aria-label="Mis notificaciones" aria-haspopup="dialog" hidden>
+        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
+        <span id="apCustomerInboxCount" aria-hidden="true" hidden></span>
       </button>
       <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema">◐</button>
     </div>
@@ -1049,6 +1056,15 @@
             <b>Créditos</b>
             <small>Solicitudes, cupos y cuotas</small>
             <em>Ver módulo</em>
+          </button>
+
+          <button type="button" class="more-card" id="apAdminPosventa">
+            <span class="more-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a8 8 0 0 1-8 8H5l1.3-3.3A8 8 0 1 1 20 11.5Z"/><path d="m9 12 2 2 4-4"/></svg>
+            </span>
+            <b>Seguimiento posventa</b>
+            <small>Atiende novedades de pedidos entregados</small>
+            <em>Ver bandeja</em>
           </button>
 
           <button type="button" class="more-card" id="apReferralsAdmin">
@@ -2214,6 +2230,14 @@
   </div>
 </dialog>
 
+<dialog id="apCustomerInboxDialog" aria-labelledby="apCustomerInboxTitle">
+  <div class="ap-notice-sheet">
+    <header><h2 id="apCustomerInboxTitle">Mis notificaciones</h2><button type="button" class="secondary-btn" data-close>Cerrar</button></header>
+    <div class="ap-notice-tools"><button type="button" class="secondary-btn" data-update>Actualizar</button></div>
+    <p class="ap-notice-status" role="status"></p>
+    <ul class="ap-notice-list"></ul>
+  </div>
+</dialog>
 <dialog id="apNoticeDialog" aria-labelledby="apNoticeTitle">
   <div class="ap-notice-sheet">
     <header><h2 id="apNoticeTitle">Notificaciones</h2><button type="button" class="icon-btn" data-apn-close aria-label="Cerrar notificaciones" autofocus>×</button></header>
@@ -2235,7 +2259,7 @@
 <script defer src="ap-support.js?v=7-contexto"></script>
 <script defer src="shipping-ui.js?v=4-guia-texto"></script>
 <script defer src="ap-profile.js?v=2-reintentar"></script>
-<script defer src="ap-notices.js?v=4-abrir-aviso"></script>
+<script defer src="ap-notices.js?v=5-posventa"></script>
 <script defer src="ap-review-photos.js?v=1"></script>
 <dialog id="apLoanPilot" aria-labelledby="apLoanPilotTitle">
   <div class="ap-loan-shell">

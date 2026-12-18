@@ -183,6 +183,7 @@ function focusNewCustomerOrder(){
   orderToFocus=null;
   card.focus({preventScroll:true});
   card.scrollIntoView({block:'nearest'});
+  window.apCustomerInbox?.onOrderFocused(card);
 }
 function showCustomerOrderResult(id){
   document.getElementById('customerOrderResult')?.remove();
@@ -635,6 +636,8 @@ function instalarEstilosCheckout() {
 // ==================================================
 
 function ocultarTodasLasPantallas() {
+  window.apPosventa?.reset();
+  window.apCustomerInbox?.reset();
   window.apAdminStats?.reset();
   window.apCreditPayments?.stop();
   if (loginSection) loginSection.hidden = true;
@@ -4830,6 +4833,7 @@ if (order.status === 'delivered' && order.delivered_at) {
 // DEVOLVER TARJETA DEL PEDIDO
 // ==================================================
 
+window.apPosventa?.mount(card,order);
 return card;
 
 }
