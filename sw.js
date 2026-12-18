@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v45-selector-buzon';
+const CACHE = 'ap-accesorios-v46-limpiar-avisos';
 
 const FILES = [
   './',
@@ -17,7 +17,7 @@ const FILES = [
   './product-gallery.css?v=1',
   './ap-profile.js?v=1',
   './ap-profile.css?v=1',
-  './ap-notices.js?v=2-sugerencias',
+  './ap-notices.js?v=3-limpiar',
   './ap-suggestions.js?v=2-selector',
   './ap-suggestions.css?v=2-tema',
   './ap-notices.css?v=1',

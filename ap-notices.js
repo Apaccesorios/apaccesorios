@@ -5,6 +5,7 @@
   if(!bell||!pane||!admin||!badge||typeof supabaseClient==='undefined')return;
   const status=pane.querySelector('.ap-notice-status'), list=pane.querySelector('.ap-notice-list');
   const markAll=pane.querySelector('[data-apn-all]');
+  const clearAll=pane.querySelector('[data-apn-clear]');
   const kinds={
     like:['♥','Le dieron me gusta a una publicación','APeople','apeople'],
     comment:['💬','Nuevo comentario en APeople','APeople','apeople'],
@@ -30,6 +31,7 @@
     badge.textContent=count||'';
     bell.setAttribute('aria-label',count?'Notificaciones, '+count+' sin leer':'Notificaciones');
     markAll.disabled=!count||marking;
+    clearAll.disabled=!rows.length||marking||failure;
     const focused=document.activeElement?.dataset?.apNoticeId;
     list.replaceChildren();
     for(const r of rows){
@@ -52,7 +54,7 @@
     }
     if(focused&&pane.open)list.querySelector('[data-ap-notice-id="'+focused+'"]')?.focus({preventScroll:true});
     status.textContent=failure?'No se pudieron actualizar los avisos. Toca Actualizar para reintentar.':
-      marking?'Guardando…':!loaded?'Cargando avisos…':!rows.length?'Aún no tienes avisos nuevos.':'';
+      marking?'Guardando…':!loaded?'Cargando avisos…':!rows.length?'No tienes notificaciones.':'';
   }
   async function refresh(){
     if(!active||checking||marking||document.visibilityState==='hidden')return;
@@ -82,6 +84,26 @@
     }catch { if(seq===token&&active)failure=true;return false; }
     finally {if(seq===token&&active){marking=false;render();}}
   }
+  async function clear(){
+    if(!active||marking||!rows.length)return;
+    const through=rows[0].id;
+    if(!window.confirm('¿Limpiar las notificaciones de esta bandeja? Tus pedidos, pagos y demás pendientes no cambian.'))return;
+    const seq=++token;marking=true;checking=false;failure=false;render();
+    let saved=false;
+    try{
+      const {error}=await supabaseClient.rpc('ap_admin_notices_clear',{p_through:through});
+      if(seq!==token||!active)return;
+      if(error)throw new Error();
+      rows=[];saved=true;
+    }catch{if(seq===token&&active)failure=true;}
+    finally{
+      if(seq===token&&active){
+        marking=false;render();
+        if(pane.open)pane.querySelector('[data-apn-refresh]').focus({preventScroll:true});
+        if(saved)void refresh();
+      }
+    }
+  }
   function sync(){
     const adminShown=!admin.hidden;
     if(active===adminShown)return;
@@ -94,6 +116,7 @@
   bell.addEventListener('click',()=>{if(!active||pane.open)return;render();pane.showModal();void refresh();});
   pane.querySelector('[data-apn-close]').addEventListener('click',()=>pane.close());
   pane.querySelector('[data-apn-refresh]').addEventListener('click',()=>void refresh());
+  clearAll.addEventListener('click',()=>void clear());
   markAll.addEventListener('click',()=>void read(rows.filter(r=>!r.seen).map(r=>r.id)));
   new MutationObserver(sync).observe(admin,{attributes:true,attributeFilter:['hidden']});
   document.addEventListener('visibilitychange',()=>void refresh());
