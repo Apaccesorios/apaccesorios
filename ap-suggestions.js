@@ -17,7 +17,18 @@
   const node=(tag,content,cls)=>{const el=document.createElement(tag);if(content!==undefined)el.textContent=String(content);if(cls)el.className=cls;return el;};
   const visible=(section,box)=>!section.hidden&&box.open;
   let request=null, sending=false, customerEpoch=0, adminEpoch=0, filter='pending', offset=0, reviewing=false, adminFocus=null;
+  const choice=kind.closest('.aps-choice'), display=choice?.querySelector('.aps-choice-display'), selectedLabel=choice?.querySelector('[data-aps-selected]');
+  function syncKind(){if(selectedLabel)selectedLabel.textContent=kind.selectedOptions[0]?.textContent.trim()||'';}
+  if(choice&&display&&selectedLabel){
+    syncKind();
+    display.hidden=false;
+    choice.dataset.ready='';
+    kind.addEventListener('input',syncKind);
+    kind.addEventListener('change',syncKind);
+    form.addEventListener('reset',()=>queueMicrotask(syncKind));
+  }
   function clientOpen(){
+    syncKind();
     if(customer.hidden||clientBox.open)return;
     clientStatus.textContent='';
     clientBox.showModal();

@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v44-canje-referidos';
+const CACHE = 'ap-accesorios-v45-selector-buzon';
 
 const FILES = [
   './',
@@ -18,7 +18,7 @@ const FILES = [
   './ap-profile.js?v=1',
   './ap-profile.css?v=1',
   './ap-notices.js?v=2-sugerencias',
-  './ap-suggestions.js?v=1',
+  './ap-suggestions.js?v=2-selector',
   './ap-suggestions.css?v=2-tema',
   './ap-notices.css?v=1',
   './ap-referrals.js?v=3-bonos',

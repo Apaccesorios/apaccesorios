@@ -125,7 +125,29 @@
   <link rel="stylesheet" href="ap-profile.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-referrals.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-notices.css?v=1" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="ap-suggestions.css?v=2-tema" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ap-suggestions.css?v=2-tema">
+  <style>
+    #apSuggestionCustomer .aps-choice { position: relative; }
+    #apSuggestionCustomer .aps-choice[data-ready] { margin-top: .35rem; }
+    #apSuggestionCustomer .aps-choice-display {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      min-height: 46px; padding: 10px 12px;
+      background: var(--bg,#090909); color: var(--text,#f5f5f5);
+      border: 1px solid var(--line,#292929); border-radius: 10px; font-weight: 600;
+      pointer-events: none;
+    }
+    #apSuggestionCustomer .aps-choice-display svg { flex: none; color: var(--gold,#d6ad55); }
+    #apSuggestionCustomer .aps-choice[data-ready] #apSuggestionKind {
+      position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer;
+    }
+    #apSuggestionCustomer .aps-choice:focus-within .aps-choice-display {
+      outline: 2px solid var(--gold,#d6ad55); outline-offset: 2px;
+    }
+    @media (forced-colors: active) {
+      #apSuggestionCustomer .aps-choice[data-ready] #apSuggestionKind { position: static; opacity: 1; }
+      #apSuggestionCustomer .aps-choice .aps-choice-display { display: none; }
+    }
+  </style>
 </head>
 
 <body>
@@ -2192,11 +2214,17 @@
   <p class="muted">¿Qué te ha gustado o qué podríamos mejorar? Tu mensaje lo lee el administrador; no se publica en APeople.</p>
   <form>
     <label for="apSuggestionKind">Tipo de sugerencia</label>
-    <select id="apSuggestionKind" required>
+    <div class="aps-choice">
+      <span class="aps-choice-display" aria-hidden="true" hidden>
+        <span data-aps-selected>Una idea nueva</span>
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="m4 7 5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <select id="apSuggestionKind" required>
       <option value="idea">Una idea nueva</option>
       <option value="mejora">Algo que podemos mejorar</option>
       <option value="opinion">Mi experiencia en la app</option>
     </select>
+    </div>
     <label for="apSuggestionBody">Cuéntanos</label>
     <textarea id="apSuggestionBody" rows="5" minlength="10" maxlength="1200" required placeholder="Escribe tu sugerencia aquí…"></textarea>
     <p class="muted">No incluyas contraseñas, documentos ni datos bancarios.</p>
@@ -2222,7 +2250,7 @@
     <button type="button" class="secondary-btn" data-aps-next hidden>Siguiente</button>
   </div>
 </dialog>
-<script defer src="ap-suggestions.js?v=1"></script>
+<script defer src="ap-suggestions.js?v=2-selector"></script>
 <dialog id="apReferralsDialog" class="ap-referrals-dialog" aria-labelledby="apReferralsTitle">
   <header class="ap-referrals-head">
     <h2 id="apReferralsTitle">Referidos</h2>
