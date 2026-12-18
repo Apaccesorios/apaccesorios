@@ -11,10 +11,57 @@
   <link rel="apple-touch-icon" sizes="180x180" href="ap-icon-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
   <link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=18-barra-contraste">
+  <style>
+    html:has([data-ap-boot]:not([hidden])) { background: #090909; }
+    [data-ap-boot][hidden] { display: none; }
+    [data-ap-boot]:not([hidden]) + .app { display: none; }
+    [data-ap-boot] { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; display: grid;
+      place-items: center; padding: 24px; background: #090909; color: #f5f5f5;
+      text-align: center; font: 16px system-ui, sans-serif; }
+    body { margin: 0; }
+    .ap-boot-logo { font-size: 42px; font-weight: 800; line-height: 1; }
+    .ap-boot-logo b { color: #d6ad55; }
+    [data-ap-boot] button { font: inherit; color: #f1d58c; background: transparent; border: 1px solid #d6ad55; border-radius: 8px; padding: 8px 14px; }
+  </style>
+  <script>
+    (() => {
+      let styled = false;
+      let started = false;
+      let failed = false;
+      const reveal = () => {
+        const panel = document.querySelector('[data-ap-boot]');
+        if (panel && styled && started && !failed) panel.hidden = true;
+      };
+      const status = (message) => {
+        const panel = document.querySelector('[data-ap-boot]');
+        if (!panel || panel.hidden) return;
+        panel.querySelector('[role=status]').textContent = message;
+        panel.querySelector('[data-ap-boot-retry]').hidden = false;
+      };
+      window.apBoot = {
+        styles() { styled = true; reveal(); },
+        ready() { started = true; reveal(); },
+        error() {
+          failed = true;
+          status('No se pudo abrir la app. Revisa tu conexión y vuelve a intentar.');
+        }
+      };
+      window.addEventListener('DOMContentLoaded', () => {
+        reveal();
+        if (failed) window.apBoot.error();
+      }, { once: true });
+      setTimeout(() => {
+        if (!failed) status('La app está tardando más de lo normal en abrir.');
+      }, 8000);
+    })();
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="apBoot.error()"></script>
+  <script defer src="product-gallery.js?v=1"></script>
+  <script defer src="app.js?v=22-inicio" onerror="apBoot.error()"></script>
+  <link rel="stylesheet" href="styles.css?v=18-barra-contraste" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
-  <link rel="stylesheet" href="ap-loan-pilot.css?v=1">
-  <link rel="stylesheet" href="ap-catalog-drafts.css?v=1">
+  <link rel="stylesheet" href="ap-loan-pilot.css?v=1" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ap-catalog-drafts.css?v=1" media="print" onload="this.media='all'">
 
   <title>AP ACCESORIOS</title>
 
@@ -69,16 +116,24 @@
       stroke-linejoin: round;
     }
   </style>
-  <link rel="stylesheet" href="admin-stats.css?v=1">
-  <link rel="stylesheet" href="ap-support.css?v=6-botones-alineados">
-  <link rel="stylesheet" href="shipping-ui.css?v=3">
-  <link rel="stylesheet" href="product-gallery.css?v=1">
-  <link rel="stylesheet" href="ap-profile.css?v=1">
-  <link rel="stylesheet" href="ap-notices.css?v=1">
+  <link rel="stylesheet" href="admin-stats.css?v=1" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ap-support.css?v=6-botones-alineados" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="shipping-ui.css?v=3" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="product-gallery.css?v=1" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ap-profile.css?v=1" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ap-notices.css?v=1" media="print" onload="this.media='all'">
 </head>
 
 <body>
 
+<div data-ap-boot>
+  <div>
+    <div class="ap-boot-logo" aria-label="AP Accesorios">A<b>P</b></div>
+    <p role="status">Abriendo AP Accesorios…</p>
+    <button data-ap-boot-retry type="button" onclick="location.reload()" hidden>Volver a intentar</button>
+    <noscript><p>Activa JavaScript para abrir la aplicación.</p></noscript>
+  </div>
+</div>
 <div class="app">
 
   <!-- ENCABEZADO GENERAL -->
@@ -1880,46 +1935,6 @@
 ></div>
 
 <!-- =========================================== -->
-<!-- CONEXIÓN CON SUPABASE -->
-<!-- =========================================== -->
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-
-<!-- =========================================== -->
-<!-- DETECTOR TEMPORAL DE ERRORES -->
-<!-- =========================================== -->
-
-<script>
-  window.addEventListener('error', function(event) {
-    if (event.message) {
-      alert(
-        'ERROR JAVASCRIPT: ' + event.message +
-        '\nArchivo: ' + event.filename +
-        '\nLínea: ' + event.lineno
-      );
-    }
-  });
-
-  window.addEventListener('unhandledrejection', function(event) {
-    alert(
-      'ERROR ASÍNCRONO: ' +
-      (event.reason?.message || String(event.reason))
-    );
-  });
-</script>
-
-<!-- =========================================== -->
-<!-- ARCHIVO PRINCIPAL DE AP ACCESORIOS -->
-<!-- =========================================== -->
-
-<script src="product-gallery.js?v=1"></script>
-<script
-  src="app.js?v=21-cerrar-foto"
-  onerror="alert('No se pudo cargar app.js')">
-</script>
-
-<!-- =========================================== -->
 <!-- MOSTRAR U OCULTAR CONTRASEÑAS -->
 <!-- =========================================== -->
 
@@ -2005,13 +2020,13 @@
   </div>
 </dialog>
 
-<script src="credit-payments.js?v=3"></script>
-<script src="admin-stats.js?v=1"></script>
-<script src="ap-push.js?v=5"></script>
-<script src="ap-support.js?v=6-cierre-inactivo"></script>
-<script src="shipping-ui.js?v=3"></script>
-<script src="ap-profile.js?v=1"></script>
-<script src="ap-notices.js?v=1"></script>
+<script defer src="credit-payments.js?v=3"></script>
+<script defer src="admin-stats.js?v=1"></script>
+<script defer src="ap-push.js?v=5"></script>
+<script defer src="ap-support.js?v=6-cierre-inactivo"></script>
+<script defer src="shipping-ui.js?v=3"></script>
+<script defer src="ap-profile.js?v=1"></script>
+<script defer src="ap-notices.js?v=1"></script>
 <dialog id="apLoanPilot" aria-labelledby="apLoanPilotTitle">
   <div class="ap-loan-shell">
     <header>
@@ -2025,7 +2040,7 @@
     <div id="apLoanFrameSlot"></div>
   </div>
 </dialog>
-<script src="ap-loan-pilot.js?v=1"></script>
+<script defer src="ap-loan-pilot.js?v=1"></script>
 <dialog id="apCatalogDrafts" aria-labelledby="apCatalogDraftTitle">
   <header class="ap-draft-heading">
     <div>
@@ -2092,7 +2107,7 @@
     <p class="ap-draft-feedback" data-draft-result role="status"></p>
   </section>
 </dialog>
-<script src="ap-catalog-drafts.js?v=1"></script>
+<script defer src="ap-catalog-drafts.js?v=1"></script>
 </body>
 </html>
 

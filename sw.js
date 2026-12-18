@@ -1,11 +1,11 @@
 
-const CACHE = 'ap-accesorios-v32-icono-ap';
+const CACHE = 'ap-accesorios-v33-inicio';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=18-barra-contraste',
-  './app.js?v=21-cerrar-foto',
+  './app.js?v=22-inicio',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
   './ap-support.js?v=6-cierre-inactivo',
@@ -79,6 +79,12 @@ self.addEventListener('activate', event => {
 // CARGAR ARCHIVOS ACTUALIZADOS
 // ==================================================
 
+// Only the versioned, already precached application files are cache-first.
+const VERSIONED_FILES = new Set(FILES.filter(file => file.includes('?v='))
+  .map(file => new URL(file, self.registration.scope).href));
+const START_PAGES = new Set(['./', './index.html']
+  .map(file => new URL(file, self.registration.scope).href));
+
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
@@ -86,46 +92,58 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    (async () => {
-      try {
-        const response = await fetch(
-          event.request,
-          { cache: 'no-store' }
-        );
+  const request = event.request;
+  const isStart = request.mode === 'navigate' && START_PAGES.has(url.href);
 
-        if (response.ok) {
-          const cache = await caches.open(CACHE);
+  if (VERSIONED_FILES.has(url.href)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      return await cache.match(request) || fetch(request);
+    })());
+    return;
+  }
 
-          await cache.put(
-            event.request,
-            response.clone()
-          );
-        }
-
-        return response;
-
-      } catch (error) {
-        const cache = await caches.open(CACHE);
-
-        const cachedResponse = await cache.match(
-          event.request
-        );
-
-        if (cachedResponse) {
-          return cachedResponse;
-        }
-
-        if (event.request.mode === 'navigate') {
-          const index = await cache.match('./index.html');
-
-          if (index) return index;
-        }
-
-        return Response.error();
+  if (isStart) {
+    const cache = caches.open(CACHE);
+    const cached = cache.then(c => c.match(request));
+    const network = fetch(request, { cache: 'no-store' }).then(response => {
+      if (response.ok) {
+        const copy = response.clone();
+        event.waitUntil(cache.then(c => c.put(request, copy)).catch(() => {}));
       }
-    })()
-  );
+      return response;
+    });
+    event.waitUntil(network.catch(() => {}));
+    event.respondWith((async () => {
+      const fallback = await cached.catch(() => undefined);
+      if (!fallback) return network;
+      let timer;
+      try {
+        return await Promise.race([
+          network.then(response => response.status >= 500 ? fallback : response),
+          new Promise(resolve => { timer = setTimeout(() => resolve(fallback), 900); })
+        ]);
+      } catch {
+        return fallback;
+      } finally {
+        clearTimeout(timer);
+      }
+    })());
+    return;
+  }
+
+  // Auth redirects and other URLs use normal browser networking.
+  // Do not cache responses for sign-in links or query strings.
+  if (request.mode === 'navigate') return;
+
+  event.respondWith((async () => {
+    try {
+      return await fetch(request);
+    } catch {
+      const cache = await caches.open(CACHE);
+      return await cache.match(request) || Response.error();
+    }
+  })());
 });
 
 // Payload and click destinations are intentionally limited to this app.

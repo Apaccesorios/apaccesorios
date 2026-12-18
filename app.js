@@ -11273,7 +11273,7 @@ iniciarAplicacion().catch(error => {
     'No se pudo iniciar la aplicación. Intenta nuevamente.'
   );
 
-});
+}).finally(() => window.apBoot?.ready());
 
 // ==================================================
 // SERVICE WORKER
