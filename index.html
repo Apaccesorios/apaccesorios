@@ -124,6 +124,7 @@
   <link rel="stylesheet" href="product-gallery.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-profile.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-notices.css?v=1" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ap-suggestions.css?v=1" media="print" onload="this.media='all'">
 </head>
 
 <body>
@@ -934,6 +935,12 @@
             <em>Ver módulo</em>
           </button>
 
+          <button type="button" class="more-card" id="apSuggestionAdminOpen" aria-haspopup="dialog">
+            <span class="more-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 10h8m-8 3h5"/></svg></span>
+            <strong>Buzón de sugerencias</strong>
+            <small>Revisa las ideas de los clientes</small>
+          </button>
+
           <button type="button" class="more-card" id="apCatalogDraftEntry" aria-haspopup="dialog">
             <span class="more-icon" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -1580,6 +1587,13 @@
     <small>APeople</small>
   </button>
 
+  <button type="button" class="customer-tab" id="apSuggestionCustomerOpen" aria-label="Buzón de sugerencias" aria-haspopup="dialog">
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
+    </span>
+    <small>Buzón</small>
+  </button>
+
 </nav>
 
       <!-- ======================================= -->
@@ -2038,7 +2052,7 @@
 <script defer src="ap-support.js?v=6-cierre-inactivo"></script>
 <script defer src="shipping-ui.js?v=3"></script>
 <script defer src="ap-profile.js?v=1"></script>
-<script defer src="ap-notices.js?v=1"></script>
+<script defer src="ap-notices.js?v=2-sugerencias"></script>
 <dialog id="apLoanPilot" aria-labelledby="apLoanPilotTitle">
   <div class="ap-loan-shell">
     <header>
@@ -2146,6 +2160,45 @@
   </div>
 </dialog>
 <script defer src="ap-share.js?v=1"></script>
+<dialog id="apSuggestionCustomer" class="ap-profile-dialog ap-suggestions" aria-labelledby="apSuggestionCustomerTitle">
+  <header class="ap-profile-head">
+    <h2 id="apSuggestionCustomerTitle">Buzón de sugerencias</h2>
+    <button type="button" class="secondary-btn ap-profile-close" data-aps-close aria-label="Cerrar">×</button>
+  </header>
+  <p class="muted">¿Qué te ha gustado o qué podríamos mejorar? Tu mensaje lo lee el administrador; no se publica en APeople.</p>
+  <form>
+    <label for="apSuggestionKind">Tipo de sugerencia</label>
+    <select id="apSuggestionKind" required>
+      <option value="idea">Una idea nueva</option>
+      <option value="mejora">Algo que podemos mejorar</option>
+      <option value="opinion">Mi experiencia en la app</option>
+    </select>
+    <label for="apSuggestionBody">Cuéntanos</label>
+    <textarea id="apSuggestionBody" rows="5" minlength="10" maxlength="1200" required placeholder="Escribe tu sugerencia aquí…"></textarea>
+    <p class="muted">No incluyas contraseñas, documentos ni datos bancarios.</p>
+    <button class="primary-btn" type="submit">Enviar sugerencia</button>
+    <p class="message" data-aps-customer-status role="status"></p>
+  </form>
+</dialog>
+
+<dialog id="apSuggestionAdmin" class="ap-profile-dialog ap-suggestions" aria-labelledby="apSuggestionAdminTitle">
+  <header class="ap-profile-head">
+    <h2 id="apSuggestionAdminTitle">Buzón de sugerencias</h2>
+    <button type="button" class="secondary-btn ap-profile-close" data-aps-close aria-label="Cerrar">×</button>
+  </header>
+  <div class="ap-suggestion-filters" aria-label="Estado de la sugerencia">
+    <button type="button" class="secondary-btn" data-aps-filter="pending" aria-pressed="true">Pendientes</button>
+    <button type="button" class="secondary-btn" data-aps-filter="applied" aria-pressed="false">Aplicadas</button>
+    <button type="button" class="secondary-btn" data-aps-filter="discarded" aria-pressed="false">Descartadas</button>
+  </div>
+  <p class="message" data-aps-admin-status role="status"></p>
+  <div data-aps-items></div>
+  <div class="ap-suggestion-filters">
+    <button type="button" class="secondary-btn" data-aps-prev hidden>Anterior</button>
+    <button type="button" class="secondary-btn" data-aps-next hidden>Siguiente</button>
+  </div>
+</dialog>
+<script defer src="ap-suggestions.js?v=1"></script>
 </body>
 </html>
 

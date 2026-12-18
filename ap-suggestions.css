@@ -1,0 +1,15 @@
+.ap-suggestions{width:min(40rem,calc(100% - 1.5rem))}
+.ap-suggestions .ap-suggestion-filters{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.85rem 0}
+.ap-suggestions [data-aps-filter][aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+.ap-suggestions textarea,.ap-suggestions select{width:100%;margin-top:.35rem;line-height:1.4}
+.ap-suggestions .ap-suggestion-entry{padding:.9rem;margin:0 0 .65rem;border:1px solid var(--line);border-radius:.7rem}
+.ap-suggestions .ap-suggestion-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.ap-suggestions button{min-height:44px}
+
+@media (max-width: 420px) {
+  #customerSection .customer-bottom-nav .customer-tab small {
+    font-size:clamp(9px,2.65vw,11px);
+    letter-spacing:0;
+    white-space:nowrap;
+  }
+}

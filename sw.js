@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v40-avisos-estables';
+const CACHE = 'ap-accesorios-v41-buzon-sugerencias';
 
 const FILES = [
   './',
@@ -17,7 +17,9 @@ const FILES = [
   './product-gallery.css?v=1',
   './ap-profile.js?v=1',
   './ap-profile.css?v=1',
-  './ap-notices.js?v=1',
+  './ap-notices.js?v=2-sugerencias',
+  './ap-suggestions.js?v=1',
+  './ap-suggestions.css?v=1',
   './ap-notices.css?v=1',
   './ap-loan-pilot.css?v=1',
   './ap-loan-pilot.js?v=1',

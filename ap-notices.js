@@ -17,7 +17,8 @@
     credit_update:['▤','Una solicitud de crédito volvió a revisión','Créditos','credits'],
     purchase_proof:['▤','Comprobante de compra por revisar','Pedidos','orders'],
     credit_proof:['▤','Comprobante de cuota por revisar','Pagos','payments'],
-    support:['💬','Un chat necesita respuesta','Ayuda AP','support']
+    support:['💬','Un chat necesita respuesta','Ayuda AP','support'],
+    suggestion:['💡','Nueva sugerencia de un cliente','Buzón de sugerencias','suggestion']
   };
   const uuid=/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
   const fmt=new Intl.DateTimeFormat('es-CO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Bogota'});
@@ -45,6 +46,7 @@
         if(!active)return;
         pane.close();
         if(dest==='support')document.getElementById('apSupportFab')?.click();
+        else if(dest==='suggestion')window.apSuggestions?.openAdmin();
         else if(typeof mostrarVistaAdmin==='function')mostrarVistaAdmin(dest);
       });
     }
