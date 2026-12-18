@@ -73,6 +73,20 @@ const toast = document.getElementById('toast');
 // ==================================================
 
 let customerProducts = [];
+const AP_CATALOG_SNAPSHOT='ap-catalog-cover-v1';
+let catalogOwner=null,catalogRequest=0,catalogMoreObserver=null;
+function cachedCatalog(owner){
+  try{
+    const data=JSON.parse(localStorage.getItem(AP_CATALOG_SNAPSHOT));
+    if(data?.owner!==owner||!Number.isFinite(data.at)||data.at>Date.now()||
+        Date.now()-data.at>5*60*1000||!Array.isArray(data.rows)||data.rows.length>1000)return null;
+    return data.rows;
+  }catch{return null;}
+}
+function saveCatalog(owner,rows){
+  if(!owner||rows.length>1000)return;
+  try{localStorage.setItem(AP_CATALOG_SNAPSHOT,JSON.stringify({owner,at:Date.now(),rows}));}catch{}
+}
 let adminProducts = [];
 let adminInventoryLoad = null;
 let adminInventoryState = 'loading';
@@ -1468,7 +1482,9 @@ if (elementoValor) {
 // NAVEGACIÓN DEL CLIENTE
 // ==================================================
 
-function showCustomer(profile) {
+function showCustomer(profile,userId) {
+  if(catalogOwner!==userId){customerProducts=[];catalogRequest++;}
+  catalogOwner=userId;
   ocultarTodasLasPantallas();
   if (customerSection) customerSection.hidden = false;
 
@@ -1701,7 +1717,7 @@ async function dirigirSegunRol(user) {
 
   if (profile.role === 'customer') {
     notify('Bienvenido a AP ACCESORIOS');
-    showCustomer(profile);
+    showCustomer(profile,user.id);
     return;
   }
 
@@ -1876,6 +1892,8 @@ async function cerrarSesion() {
   limpiarFormulario();
 
   customerProducts = [];
+  catalogOwner=null;catalogRequest++;catalogMoreObserver?.disconnect();
+  try{localStorage.removeItem(AP_CATALOG_SNAPSHOT);}catch{}
   adminProducts = [];
   adminInventoryLoad = null;
   adminInventoryState = 'loading';
@@ -6241,9 +6259,18 @@ tipoPagoSeleccionado = 'contado';
 async function cargarCatalogoClientes() {
   if (!customerMessage || !customerCatalog) return;
 
-  customerMessage.textContent = 'Cargando catálogo...';
-
-  customerCatalog.replaceChildren();
+  const generation=++catalogRequest;
+  const owner=catalogOwner;
+  const snapshot=owner?cachedCatalog(owner):null;
+  if(snapshot?.length){
+    customerProducts=snapshot;
+    cargarCategoriasClientes();
+    mostrarProductosClientes();
+    customerMessage.textContent=snapshot.length+' producto(s) en nuestro catálogo.';
+  }else if(!customerProducts.length){
+    customerMessage.textContent='Cargando catálogo...';
+    customerCatalog.replaceChildren();
+  }
 
   const { data, error } = await supabaseClient
     .from('catalogo_clientes')
@@ -6255,9 +6282,15 @@ async function cargarCatalogoClientes() {
       sale_price,
       image_url
     `)
-    .order('name', { ascending: true });
+    .order('name', { ascending: true })
+    .order('id', { ascending: true });
 
+  if(generation!==catalogRequest||owner!==catalogOwner||customerSection?.hidden)return;
   if (error) {
+    if(customerProducts.length){
+      customerMessage.textContent='Mostrando el catálogo guardado. No se pudo actualizar.';
+      return;
+    }
     console.error('Error cargando catálogo:', error);
 
     customerMessage.textContent =
@@ -6269,7 +6302,10 @@ async function cargarCatalogoClientes() {
     return;
   }
 
-  customerProducts = data || [];
+  const fresh=data||[];
+  const catalogSame=!!snapshot?.length&&JSON.stringify(snapshot)===JSON.stringify(fresh);
+  if(!catalogSame)customerProducts=fresh;
+  saveCatalog(owner,fresh);
 
   // VERIFICAR PRODUCTOS DISPONIBLES
 
@@ -6283,9 +6319,10 @@ async function cargarCatalogoClientes() {
     }
   }
 
-  cargarCategoriasClientes();
-
-  mostrarProductosClientes();
+  if(!catalogSame){
+    cargarCategoriasClientes();
+    mostrarProductosClientes();
+  }
 
   renderizarCarrito();
 
@@ -6448,6 +6485,8 @@ function crearTarjetaCliente(product, priority = false) {
 
 function mostrarProductosClientes() {
   if (!customerCatalog) return;
+  catalogMoreObserver?.disconnect();
+  catalogMoreObserver=null;
 
   const search =
     (customerSearch?.value || '')
@@ -6495,11 +6534,32 @@ function mostrarProductosClientes() {
     return;
   }
 
-  const cards = document.createDocumentFragment();
-  filtrados.forEach((product, index) => {
-    cards.appendChild(crearTarjetaCliente(product, index < 4));
-  });
-  customerCatalog.appendChild(cards);
+  const more=document.createElement('button');
+  more.type='button';more.className='secondary-btn';
+  more.style.gridColumn='1 / -1';
+  more.textContent='Ver más productos';
+  let rendered=0;
+  function nextPage(){
+    if(!more.isConnected)return;
+    const end=Math.min(rendered+16,filtrados.length);
+    const cards=document.createDocumentFragment();
+    for(;rendered<end;rendered++)cards.append(crearTarjetaCliente(filtrados[rendered],rendered<4));
+    more.before(cards);
+    if(rendered===filtrados.length){
+      catalogMoreObserver?.disconnect();
+      catalogMoreObserver=null;
+      more.remove();
+    }
+  }
+  more.addEventListener('click',nextPage);
+  customerCatalog.append(more);
+  nextPage();
+  if(more.isConnected&&'IntersectionObserver' in window){
+    catalogMoreObserver=new IntersectionObserver(records=>{
+      if(records.some(r=>r.isIntersecting))nextPage();
+    },{rootMargin:'350px 0px'});
+    catalogMoreObserver.observe(more);
+  }
 }
 
 // ==================================================

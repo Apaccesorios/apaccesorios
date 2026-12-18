@@ -1,11 +1,11 @@
 
-const CACHE = 'ap-accesorios-v46-limpiar-avisos';
+const CACHE = 'ap-accesorios-v47-catalogo-rapido';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=19-fondo-visor',
-  './app.js?v=27-avisos-estables-referidos1-cod1-bonos1',
+  './app.js?v=28-catalogo-rapido',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=6-reconexion',
@@ -13,7 +13,7 @@ const FILES = [
   './ap-support.css?v=6-botones-alineados',
   './shipping-ui.js?v=3',
   './shipping-ui.css?v=3',
-  './product-gallery.js?v=2-previas',
+  './product-gallery.js?v=3-catalogo-rapido',
   './product-gallery.css?v=1',
   './ap-profile.js?v=1',
   './ap-profile.css?v=1',
@@ -93,11 +93,46 @@ const VERSIONED_FILES = new Set(FILES.filter(file => file.includes('?v='))
 const START_PAGES = new Set(['./', './index.html']
   .map(file => new URL(file, self.registration.scope).href));
 
+// Only immutable, public product thumbnails. Keep this bounded cache across app releases.
+const PRODUCT_PHOTOS='ap-public-product-previews-v1';
+const PRODUCT_CDN='https://edazffbsoslkwprogdiv.supabase.co';
+function publicThumbnail(request,url){
+  if(request.destination!=='image'||url.search||url.hash)return false;
+  if(url.origin===PRODUCT_CDN)
+    return request.mode==='cors'&&request.credentials!=='include'&&/^\/storage\/v1\/object\/public\/productos\/[a-z0-9_-]+-apw440v1\.webp$/i.test(url.pathname);
+  const assets=new URL('./catalog-previews/',self.registration.scope);
+  return url.origin===assets.origin&&url.pathname.startsWith(assets.pathname)&&/^[a-z0-9_-]+\.(?:png|jpe?g|webp)-v1\.webp$/i.test(url.pathname.slice(assets.pathname.length));
+}
+function servePublicThumb(event){
+  const req=event.request;
+  const result=(async()=>{
+    let cache;
+    try{
+      cache=await caches.open(PRODUCT_PHOTOS);
+      const hit=await cache.match(req);
+      if(hit)return {response:hit};
+    }catch{}
+    const response=await fetch(req);
+    const bytes=Number(response.headers.get('Content-Length'));
+    if(!cache||response.status!==200||response.redirected||
+      !response.headers.get('Content-Type')?.startsWith('image/webp')||bytes<1||bytes>200000)
+      return {response};
+    const copy=response.clone();
+    const write=cache.put(req,copy).then(async()=>{
+      const keys=await cache.keys();
+      await Promise.all(keys.slice(0,Math.max(0,keys.length-120)).map(key=>cache.delete(key)));
+    }).catch(()=>{});
+    return {response,write};
+  })();
+  event.respondWith(result.then(x=>x.response));
+  event.waitUntil(result.then(x=>x.write).catch(()=>{}));
+}
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
 
+  if(publicThumbnail(event.request,url)){servePublicThumb(event);return;}
   if (url.origin !== self.location.origin) return;
 
   const request = event.request;
