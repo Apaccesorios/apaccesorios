@@ -157,8 +157,10 @@
     ++request;clearTimeout(debounce);debounce=setTimeout(()=>void load(true),250);
   });
   category.addEventListener('change',()=>{clearTimeout(debounce);void load(true);});
+  const guestHistory=el('apPublicGuestHistory');
+  guestHistory?.addEventListener('click',()=>{if(enabled)document.dispatchEvent(new CustomEvent('ap:guest-orders'));});
   el('apPublicCredit').addEventListener('click',()=>{catalog.close();el('showRegisterBtn')?.click();});
   el('apPublicLogin').addEventListener('click',()=>{catalog.close();el('email')?.focus();});
-  window.apPublicCatalog={getCart,clearCart,showCart,enableCheckout(){enabled=true;renderCart();}};
+  window.apPublicCatalog={getCart,clearCart,showCart,enableCheckout(){enabled=true;if(guestHistory)guestHistory.hidden=false;renderCart();}};
   void restore();
 })();

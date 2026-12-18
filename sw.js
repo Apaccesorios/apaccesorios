@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v50-reserva';
+const CACHE = 'ap-accesorios-v51-comprainvitado';
 
 const FILES = [
   './',
@@ -7,8 +7,12 @@ const FILES = [
   './styles.css?v=22-reserva',
   './ap-transfer.js?v=1',
   './app.js?v=31-reserva',
+  './ap-captcha-config.js?v=1',
+  './ap-guest-challenge.js?v=1',
+  './ap-guest-checkout.js?v=1',
+  './ap-guest-checkout.css?v=1',
   './ap-public-catalog.css?v=1',
-  './ap-public-catalog.js?v=1',
+  './ap-public-catalog.js?v=2',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=7-guia',

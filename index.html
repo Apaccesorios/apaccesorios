@@ -60,6 +60,8 @@
   <script defer src="vendor/supabase-2.120.1.js?v=2.120.1" onerror="apBoot.error()"></script>
   <script defer src="product-gallery.js?v=3-catalogo-rapido"></script>
   <script defer src="ap-transfer.js?v=1"></script>
+  <script defer src="ap-captcha-config.js?v=1"></script>
+  <script defer src="ap-guest-challenge.js?v=1"></script>
   <script defer src="app.js?v=31-reserva" onerror="apBoot.error()"></script>
   <link rel="stylesheet" href="styles.css?v=22-reserva" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
@@ -150,6 +152,7 @@
     }
   </style>
   <link rel="stylesheet" href="ap-public-catalog.css?v=1">
+  <link rel="stylesheet" href="ap-guest-checkout.css?v=1">
 </head>
 
 <body>
@@ -2305,6 +2308,7 @@
   <p class="muted">Explora los productos sin cuenta. Si quieres comprar a crédito, crea una cuenta y solicita tu cupo.</p>
   <div class="ap-public-actions">
     <button type="button" class="secondary-btn" id="apPublicCartCount" aria-haspopup="dialog">Carrito (0)</button>
+    <button type="button" class="secondary-btn" id="apPublicGuestHistory" hidden>Mis pedidos sin cuenta</button>
     <button type="button" class="secondary-btn" id="apPublicCredit">Solicitar crédito</button>
     <button type="button" class="secondary-btn" id="apPublicLogin">Iniciar sesión</button>
   </div>
@@ -2332,7 +2336,8 @@
     <button type="button" class="secondary-btn" id="apPublicNextPhoto" aria-label="Foto siguiente" hidden>Siguiente</button>
   </footer>
 </dialog>
-<script defer src="ap-public-catalog.js?v=1"></script>
+<script defer src="ap-public-catalog.js?v=2"></script>
+<script defer src="ap-guest-checkout.js?v=1"></script>
 </body>
 </html>
 
