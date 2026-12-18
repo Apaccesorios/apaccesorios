@@ -1,13 +1,13 @@
 
-const CACHE = 'ap-accesorios-ayuda-tema-v39';
+const CACHE = 'ap-accesorios-directorio-inventario-v40';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=30-tema-compacto',
+  './styles.css?v=31-filtros-admin',
   './ap-purchase-proof.js?v=1',
   './ap-transfer.js?v=2-foto',
-  './app.js?v=45-posventa',
+  './app.js?v=46-directorio-inventario',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',
@@ -45,6 +45,8 @@ const FILES = [
   './ap-share.js?v=1',
   './ap-posventa.js?v=1',
   './ap-customer-inbox.js?v=1',
+  './ap-customer-directory.js?v=1',
+  './ap-customer-directory.css?v=1',
   './ap-guest-inbox.js?v=1',
   './ap-posventa.css?v=1',
   './ap-install.js?v=5-confirmar',

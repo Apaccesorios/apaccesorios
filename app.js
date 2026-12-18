@@ -49,6 +49,9 @@ const productForm = document.getElementById('productForm');
 const productList = document.getElementById('productList');
 const adminProductSearch = document.getElementById('adminProductSearch');
 const clearAdminProductSearch = document.getElementById('clearAdminProductSearch');
+const adminInventorySort = document.getElementById('adminInventorySort');
+const adminInventoryStock = document.getElementById('adminInventoryStock');
+const inventoryCollator = new Intl.Collator('es-CO',{sensitivity:'base',numeric:true});
 let adminProductSearchTimer;
 
 const productMessage = document.getElementById('productMessage');
@@ -636,6 +639,7 @@ function instalarEstilosCheckout() {
 // ==================================================
 
 function ocultarTodasLasPantallas() {
+  window.apCustomerDirectory?.reset();
   window.apPosventa?.reset();
   window.apCustomerInbox?.reset();
   window.apAdminStats?.reset();
@@ -1311,6 +1315,7 @@ function abrirFichaCliente(customerId) {
         </div>
       </div>
       ${apIdentityPanel()}
+      <div data-ap-directory-admin></div>
     </section>
 
     <section
@@ -1351,6 +1356,9 @@ function abrirFichaCliente(customerId) {
     </section>
   `;
 
+  window.apCustomerDirectory?.mount(detalle.querySelector('[data-ap-directory-admin]'),cliente,()=>{
+    detalle.hidden=true;detalle.replaceChildren();lista.hidden=false;mostrarClientesAdmin();
+  });
   const identityPanel = detalle.querySelector('[data-ap-identity]');
   identityPanel?.querySelector('[data-ap-identity-retry]')
     ?.addEventListener('click', () => { void apIdentityShow(identityPanel, cliente); });
@@ -2070,6 +2078,8 @@ async function cerrarSesion() {
   clearTimeout(adminProductSearchTimer);
   selectedAdminCategory = '';
   if(adminProductSearch)adminProductSearch.value='';
+  if(adminInventorySort)adminInventorySort.value='recent';
+  if(adminInventoryStock)adminInventoryStock.value='all';
   if(clearAdminProductSearch)clearAdminProductSearch.hidden=true;
 
   actualizarSelectorCategoria('');
@@ -2498,13 +2508,22 @@ function cargarCategoriasAdmin() {
 // MOSTRAR PRODUCTOS ADMINISTRATIVOS
 // ==================================================
 
+function inventoryNumber(value){
+  return value===null||value===undefined||value===''?null:Number.isFinite(Number(value))?Number(value):null;
+}
+function updateInventoryReset(){
+  if(clearAdminProductSearch)clearAdminProductSearch.hidden=!(catalogText(adminProductSearch?.value)||
+    selectedAdminCategory||(adminInventorySort?.value||'recent')!=='recent'||(adminInventoryStock?.value||'all')!=='all');
+}
 function mostrarProductosAdmin() {
   clearTimeout(adminProductSearchTimer);
   if (!productList) return;
   productList.replaceChildren();
   const query=catalogText(adminProductSearch?.value);
   const terms=query?query.split(' '):[];
-  if(clearAdminProductSearch)clearAdminProductSearch.hidden=!query&&!selectedAdminCategory;
+  const sort=adminInventorySort?.value||'recent';
+  const stockFilter=adminInventoryStock?.value||'all';
+  updateInventoryReset();
 
   document.querySelectorAll('#adminCategoryTabs button')
     .forEach(button => {
@@ -2515,18 +2534,36 @@ function mostrarProductosAdmin() {
 
   const filtrados=adminProducts.filter(product=>{
     if(selectedAdminCategory&&product.category!==selectedAdminCategory)return false;
+    const stock=inventoryNumber(product.stock);
+    if(stockFilter==='in'&&(stock===null||stock<=0))return false;
+    if(stockFilter==='out'&&(stock===null||stock>0))return false;
     if(!terms.length)return true;
     const text=catalogText([product.name,product.category,product.description,product.id].filter(Boolean).join(' '));
     return terms.every(term=>text.includes(term));
   });
 
+  if(sort!=='recent'){
+    const [field,direction]=sort.split('-');
+    const compareName=(a,b)=>inventoryCollator.compare(a.name||'',b.name||'');
+    const factor=direction==='desc'?-1:1;
+    if(field==='name')filtrados.sort((a,b)=>factor*compareName(a,b));
+    else if(field==='price'||field==='stock'){
+      const key=field==='price'?'sale_price':'stock';
+      filtrados.sort((a,b)=>{
+        const x=inventoryNumber(a[key]),y=inventoryNumber(b[key]);
+        if(x===null||y===null)return x===y?compareName(a,b):x===null?1:-1;
+        return factor*(x-y)||compareName(a,b);
+      });
+    }
+  }
   const message = document.getElementById('adminProductsMessage');
   if(message)message.textContent=filtrados.length+' '+(filtrados.length===1?'producto':'productos');
 
   if (!filtrados.length) {
     const empty = document.createElement('p');
     empty.className = 'empty';
-    empty.textContent = query ? 'No encontramos productos con esa búsqueda.' :
+    empty.textContent = stockFilter!=='all' ? 'No encontramos productos que coincidan con esos filtros.' :
+      query ? 'No encontramos productos con esa búsqueda.' :
       selectedAdminCategory ? 'No hay productos en esta categoría.' : 'Todavía no tienes productos registrados.';
 
     productList.appendChild(empty);
@@ -2544,15 +2581,22 @@ function mostrarProductosAdmin() {
 
 adminProductSearch?.addEventListener('input',()=>{
   clearTimeout(adminProductSearchTimer);
-  if(clearAdminProductSearch)clearAdminProductSearch.hidden=!catalogText(adminProductSearch.value)&&!selectedAdminCategory;
+  updateInventoryReset();
   adminProductSearchTimer=setTimeout(()=>{
     if(!adminSection?.hidden&&!adminViews.products?.hidden&&adminInventoryState==='ready')mostrarProductosAdmin();
   },150);
+});
+for(const control of [adminInventorySort,adminInventoryStock])control?.addEventListener('change',()=>{
+  if(adminSection?.hidden||adminViews.products?.hidden)return;
+  updateInventoryReset();
+  if(adminInventoryState==='ready')mostrarProductosAdmin();
 });
 clearAdminProductSearch?.addEventListener('click',()=>{
   if(adminSection?.hidden||adminViews.products?.hidden)return;
   if(adminProductSearch){adminProductSearch.value='';adminProductSearch.focus({preventScroll:true});}
   selectedAdminCategory='';
+  if(adminInventorySort)adminInventorySort.value='recent';
+  if(adminInventoryStock)adminInventoryStock.value='all';
   clearAdminProductSearch.hidden=true;
   if(adminInventoryState==='ready')mostrarProductosAdmin();
 });
@@ -2602,40 +2646,30 @@ function cargarProductos() {
 // ==================================================
 
 async function cargarClientes() {
-  const lista = document.getElementById('adminCustomersList');
-  if (!lista) return;
-
-  lista.textContent = 'Cargando clientes...';
-
-  try {
-    const { data, error } = await supabaseClient
-      .from('customers')
-      .select(`
-        id,
-        user_id,
-        full_name,
-        cedula,
-        phone,
-        email,
-        address,
-        barrio,
-        city,
-        notes,
-        created_at
-      `)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      lista.textContent = 'Error: ' + error.message;
-      return;
-    }
-
-    adminCustomers = data || [];
+  const lista=document.getElementById('adminCustomersList');
+  const detalle=document.getElementById('adminCustomerDetail');
+  if(!lista||adminSection?.hidden||adminViews.customers?.hidden)return;
+  const directory=window.apCustomerDirectory;
+  const token=directory?.begin();
+  const active=()=>directory?directory.isCurrent(token):!adminSection?.hidden&&!adminViews.customers?.hidden;
+  if(detalle){detalle.hidden=true;detalle.replaceChildren();}
+  lista.hidden=false;lista.textContent='Cargando clientes…';
+  try{
+    const [{data,error},{data:flags,error:flagError}]=await Promise.all([
+      supabaseClient.from('customers').select('id,user_id,full_name,cedula,phone,email,address,barrio,city,notes,created_at')
+        .order('created_at',{ascending:false}),
+      directory?supabaseClient.rpc('ap_admin_customer_directory_flags'):Promise.resolve({data:[]})
+    ]);
+    if(!active())return;
+    if(error||flagError)throw error||flagError;
+    directory?.complete(token,flags);
+    adminCustomers=Array.isArray(data)?data:[];
     mostrarClientesAdmin();
-
-  } catch (error) {
-    console.error('ERROR GENERAL CLIENTES:', error);
-    lista.textContent = 'Error inesperado: ' + error.message;
+  }catch{
+    if(!active())return;
+    directory?.complete(token,null);
+    adminCustomers=[];
+    lista.textContent='No pudimos cargar el directorio. Toca Actualizar lista para reintentar.';
   }
 }
 
@@ -2669,7 +2703,8 @@ function mostrarClientesAdmin() {
     document.getElementById('adminCustomerSearch')?.value || ''
   ).trim().toLowerCase();
 
-  const filtrados = adminCustomers.filter(cliente => {
+  const source=window.apCustomerDirectory?.select(adminCustomers)??adminCustomers;
+  const filtrados = source.filter(cliente => {
     return [
       cliente.full_name,
       cliente.cedula,
@@ -2685,7 +2720,7 @@ function mostrarClientesAdmin() {
       <p class="muted">
         ${busqueda
           ? 'No se encontraron clientes.'
-          : 'Todavía no hay clientes registrados.'}
+          : (window.apCustomerDirectory?.empty()||'Todavía no hay clientes registrados.')}
       </p>
     `;
     return;

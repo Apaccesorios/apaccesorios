@@ -1,0 +1,15 @@
+.ap-dir-controls {display:flex;flex-wrap:wrap;align-items:end;gap:.7rem;margin:.8rem 0}
+.ap-dir-view {display:grid;gap:.35rem;font-size:.88rem;font-weight:750;flex:1 1 13rem;min-width:0}
+.ap-dir-select {position:relative;display:block}
+.ap-dir-select select,.ap-dir-manage textarea{display:block;box-sizing:border-box;width:100%;min-height:44px;min-width:0;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:.7rem;padding:.55rem .7rem;color-scheme:dark}
+body.light :is(.ap-dir-select select,.ap-dir-manage textarea){color-scheme:light;color:var(--text);background:var(--bg)}
+.ap-dir-select select{-webkit-appearance:none;appearance:none;padding-inline-end:2rem}
+.ap-dir-select::after{content:'';position:absolute;pointer-events:none;right:.85rem;top:44%;width:.45rem;height:.45rem;border:solid var(--gold);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ap-dir-controls button,.ap-dir-actions button{min-height:44px}
+#apDirectoryMessage:empty,.ap-dir-manage [role=status]:empty{display:none}
+.ap-dir-manage{margin-top:.9rem;border:1px solid var(--line);border-radius:.75rem;background:var(--bg);padding:.65rem .85rem}
+.ap-dir-manage form{display:grid;gap:.55rem}
+.ap-dir-manage summary{color:var(--gold2);font-weight:750;cursor:pointer;min-height:38px;line-height:38px}
+.ap-dir-manage textarea{resize:vertical}
+.ap-dir-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.ap-dir-manage :focus-visible,.ap-dir-controls :focus-visible{outline:2px solid var(--gold);outline-offset:2px}

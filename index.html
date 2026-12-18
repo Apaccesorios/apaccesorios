@@ -86,7 +86,7 @@
   <script defer src="ap-transfer.js?v=2-foto"></script>
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=45-posventa" onerror="apBoot.error()"></script>
+  <script defer src="app.js?v=46-directorio-inventario" onerror="apBoot.error()"></script>
   <script defer src="ap-product-share.js?v=2-compra-ficha"></script>
   <script defer src="ap-public-catalog.js?v=15-reintentar"></script>
   <script defer src="ap-guest-review.js?v=2-fotos"></script>
@@ -96,9 +96,11 @@
   <script defer src="ap-share.js?v=1"></script>
   <script defer src="ap-posventa.js?v=1"></script>
   <script defer src="ap-customer-inbox.js?v=1"></script>
+  <script defer src="ap-customer-directory.js?v=1"></script>
+  <link rel="stylesheet" href="ap-customer-directory.css?v=1">
   <script defer src="ap-guest-inbox.js?v=1"></script>
   <link rel="stylesheet" href="ap-posventa.css?v=1">
-  <link rel="stylesheet" href="styles.css?v=30-tema-compacto" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
+  <link rel="stylesheet" href="styles.css?v=31-filtros-admin" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
   <link rel="stylesheet" href="ap-loan-pilot.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-catalog-drafts.css?v=2-archivar" media="print" onload="this.media='all'">
@@ -747,7 +749,7 @@
             <p class="eyebrow">INVENTARIO</p>
             <h1>Productos</h1>
             <p class="muted">
-              Busca en tu inventario o filtra por categoría.
+              Busca, filtra y ordena tu inventario.
             </p>
           </div>
 
@@ -770,6 +772,27 @@
             <input id="adminProductSearch" type="search" placeholder="Nombre, categoría o descripción" maxlength="100" autocomplete="off" aria-controls="productList">
             <button type="button" id="clearAdminProductSearch" class="secondary-btn" hidden>Limpiar filtros</button>
           </div>
+        </div>
+
+        <div class="ap-admin-inventory-filters">
+          <label for="adminInventorySort">Ordenar por
+            <select id="adminInventorySort" aria-controls="productList">
+              <option value="recent">Más recientes</option>
+              <option value="name-asc">Nombre: A–Z</option>
+              <option value="name-desc">Nombre: Z–A</option>
+              <option value="price-asc">Precio de venta: menor a mayor</option>
+              <option value="price-desc">Precio de venta: mayor a menor</option>
+              <option value="stock-asc">Stock: menor a mayor</option>
+              <option value="stock-desc">Stock: mayor a menor</option>
+            </select>
+          </label>
+          <label for="adminInventoryStock">Stock
+            <select id="adminInventoryStock" aria-controls="productList">
+              <option value="all">Todo el stock</option>
+              <option value="in">Con stock</option>
+              <option value="out">Sin stock</option>
+            </select>
+          </label>
         </div>
 
         <div id="adminCategoryTabs" class="category-tabs">
@@ -1494,6 +1517,22 @@
           >
 
         </div>
+
+        <div class="ap-dir-controls">
+          <label class="ap-dir-view" for="apDirectoryFilter">Mostrar en el directorio
+            <span class="ap-dir-select">
+              <select id="apDirectoryFilter" disabled>
+                <option value="registered">Cuentas registradas</option>
+                <option value="credit">Cupo aprobado</option>
+                <option value="guest">Compras de invitado</option>
+                <option value="other">Otros registros</option>
+                <option value="hidden">Quitados del directorio</option>
+              </select>
+            </span>
+          </label>
+          <button type="button" class="secondary-btn" id="apDirectoryReload">Actualizar lista</button>
+        </div>
+        <p id="apDirectoryMessage" class="muted" role="status"></p>
 
         <div id="adminCustomersList">
           <p class="muted">Cargando clientes...</p>
