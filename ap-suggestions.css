@@ -13,3 +13,34 @@
     white-space:nowrap;
   }
 }
+
+/* Match the app's fields without the bright native iOS select styling. */
+.ap-suggestions #apSuggestionKind {
+  -webkit-appearance: none;
+  appearance: none;
+  color-scheme: dark;
+  display: block;
+  min-height: 46px;
+  padding: 11px 42px 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23d6ad55' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 18px;
+  color: var(--text);
+  font-weight: 600;
+}
+.ap-suggestions #apSuggestionKind:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+html.light .ap-suggestions #apSuggestionKind,
+body.light .ap-suggestions #apSuggestionKind {
+  color-scheme: light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23825d1d' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+@media (forced-colors: active) {
+  .ap-suggestions #apSuggestionKind {
+    appearance: auto;
+    background-image: none;
+    padding-inline-end: 12px;
+  }
+}
