@@ -194,3 +194,23 @@ body.light .ap-public-count { background: var(--light-fill); color: var(--light-
 .ap-product-share-sheet input { width:100%;min-width:0;margin:.4rem 0 .65rem;font-size:16px; }
 .ap-product-share-actions { display:flex;flex-wrap:wrap;gap:.6rem; }
 .ap-product-share-actions > * { display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-align:center; }
+
+.ap-guest-share-app {
+  min-height:44px;
+  margin-block:0 .45rem;
+  padding:.45rem .85rem;
+  font-size:.85rem;
+}
+.ap-cart-clear { margin-block:.6rem 0; }
+.ap-cart-clear button { min-height:44px; }
+.ap-cart-clear-question {
+  margin-top:.55rem;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:.7rem;
+  color:var(--text);
+  background:var(--bg);
+}
+.ap-cart-clear-question p { margin:0 0 .55rem; }
+.ap-cart-clear-actions { display:flex;flex-wrap:wrap;gap:.5rem; }
+.ap-cart-clear-actions button { min-width:0;flex:1 1 9rem; }

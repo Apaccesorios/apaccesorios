@@ -59,7 +59,14 @@
     if(cart.open){renderCart();const row=el('apPublicCartRows').querySelector('[data-product-id="'+id+'"]');row?.querySelector(delta>0?'[data-more]':'[data-less]')?.focus();}
     else message.textContent=products.get(id)?.name+' agregado al carrito.';
   }
+  const clearUI=typeof montarLimpiezaCarrito==='function'?montarLimpiezaCarrito(el('apPublicCartTools'),{
+    canClear:()=>items.size>0,
+    clear:()=>{clearCart();return true;},
+    focusAfter:()=>cart.querySelector('[data-ap-public-close]')
+  }):null;
+  cart.addEventListener('close',()=>clearUI?.reset());
   function renderCart(){
+    clearUI?.update();
     const list=el('apPublicCartRows');list.replaceChildren();
     const lines=getCart();
     for(const p of lines){
@@ -78,7 +85,7 @@
     refreshBtn.hidden=!lines.length||enabled;
     if(lines.length&&!enabled)status.textContent='La compra sin cuenta no está disponible en esta versión. Actualiza la app para reintentar sin perder tu carrito.';
   }
-  function clearCart(){items.clear();persist();renderCart();}
+  function clearCart(){items.clear();settled=true;persist();renderCart();}
   function showCart(){if(!showing()||cart.open)return;renderCart();cart.showModal();}
   async function restore(){
     let raw=[];

@@ -4686,6 +4686,75 @@ return card;
 // CARRITO FLOTANTE DEL CLIENTE
 // ==================================================
 
+// Shared local-cart action. It never cancels, creates or updates an order.
+function montarLimpiezaCarrito(target, options) {
+  if (!target) return null;
+  const makeButton = (text, className) => {
+    const button=document.createElement('button');
+    button.type='button';
+    button.className=className;
+    button.textContent=text;
+    return button;
+  };
+  const open=makeButton('Limpiar carrito','secondary-btn');
+  const box=document.createElement('div');
+  box.id=target.id+'Question';
+  box.className='ap-cart-clear-question';
+  box.hidden=true;
+  open.setAttribute('aria-expanded','false');
+  open.setAttribute('aria-controls',box.id);
+  const question=document.createElement('p');
+  question.textContent='¿Quitar todos los productos del carrito?';
+  const actions=document.createElement('div');
+  actions.className='ap-cart-clear-actions';
+  const keep=makeButton('Conservar productos','secondary-btn');
+  const remove=makeButton('Sí, limpiar carrito','primary-btn');
+  actions.append(keep,remove);
+  box.append(question,actions);
+  target.classList.add('ap-cart-clear');
+  target.append(open,box);
+  let pending=false;
+  function reset() {
+    box.hidden=true;
+    open.setAttribute('aria-expanded','false');
+  }
+  function update() {
+    target.hidden=!options.canClear();
+    if(target.hidden)reset();
+  }
+  open.addEventListener('click',()=>{
+    if(pending||!options.canClear())return;
+    box.hidden=false;
+    open.setAttribute('aria-expanded','true');
+    keep.focus();
+  });
+  keep.addEventListener('click',()=>{
+    if(pending)return;
+    reset();
+    open.focus({preventScroll:true});
+  });
+  remove.addEventListener('click',async()=>{
+    if(pending||box.hidden||!options.canClear())return;
+    pending=true;
+    remove.disabled=keep.disabled=true;
+    try{
+      if(await options.clear()){
+        reset();
+        const focus=options.focusAfter?.();
+        if(focus?.isConnected&&!focus.closest('dialog:not([open]), [hidden]'))focus.focus({preventScroll:true});
+      }
+    }finally{
+      pending=false;
+      remove.disabled=keep.disabled=false;
+      update();
+    }
+  });
+  update();
+  return {update,reset};
+}
+
+let limpiarCarritoClienteUI=null;
+
 function prepararInterfazCarrito() {
   if (document.getElementById('customerCartModal')) {
     const fabExisting = document.getElementById('customerCartFab');
@@ -4780,6 +4849,8 @@ function prepararInterfazCarrito() {
       >
         Continuar con la entrega
       </button>
+
+      <div id="customerCartClearTools"></div>
 
       <div id="checkoutArea" hidden>
 
@@ -4896,12 +4967,29 @@ function prepararInterfazCarrito() {
 
       </div>
 
-      <p id="cartMessage"></p>
+      <p id="cartMessage" role="status"></p>
 
     </section>
   `;
 
   document.body.appendChild(modal);
+
+  limpiarCarritoClienteUI=montarLimpiezaCarrito(document.getElementById('customerCartClearTools'),{
+    canClear:()=>!checkoutAbierto&&!enviandoPedido&&(carrito.size>0||cartPending.size>0),
+    clear:async()=>{
+      const session=cartSession;
+      await cartReady;
+      if(session!==cartSession||modal.hidden||checkoutAbierto||enviandoPedido)return false;
+      carrito.clear();
+      cartPending.clear();
+      storeCustomerCart();
+      renderizarCarrito();
+      const message=document.getElementById('cartMessage');
+      if(message)message.textContent='Carrito limpio.';
+      return true;
+    },
+    focusAfter:()=>document.getElementById('closeCustomerCart')
+  });
 
   // ==================================================
   // EVENTOS DEL CARRITO
@@ -4981,6 +5069,7 @@ function cerrarCarrito() {
   const modal = document.getElementById('customerCartModal');
 
   if (modal) modal.hidden = true;
+  limpiarCarritoClienteUI?.reset();
 }
 
 function manejarEscapeCarrito(event) {
@@ -5098,6 +5187,7 @@ function renderizarCarrito() {
   }
 
   if (!cartItems || !cartTotal || !confirmButton) return;
+  limpiarCarritoClienteUI?.update();
 
   cartItems.replaceChildren();
 
@@ -5211,6 +5301,7 @@ async function abrirCheckout() {
   if (carrito.size === 0 || enviandoPedido) return;
 
   checkoutAbierto = true;
+  limpiarCarritoClienteUI?.update();
   checkoutShippingGeneration++;
 
   tipoPagoSeleccionado = 'contado';
@@ -5460,6 +5551,7 @@ async function prepararPagoConDestino(){
 
 function volverAlCarrito() {
   checkoutAbierto = false;
+  limpiarCarritoClienteUI?.update();
   checkoutShippingGeneration++;
   window.apShipping?.reset();
   resetCheckoutDeliveryInputs();

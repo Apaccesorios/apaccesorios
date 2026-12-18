@@ -62,10 +62,11 @@
   <script defer src="ap-transfer.js?v=1"></script>
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=35-compartir" onerror="apBoot.error()"></script>
+  <script defer src="app.js?v=36-carrito" onerror="apBoot.error()"></script>
   <script defer src="ap-product-share.js?v=1"></script>
-  <script defer src="ap-public-catalog.js?v=10-compartir"></script>
+  <script defer src="ap-public-catalog.js?v=11-carrito"></script>
   <script defer src="ap-guest-checkout.js?v=4"></script>
+  <script defer src="ap-share.js?v=1"></script>
   <link rel="stylesheet" href="styles.css?v=25-espacios" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
   <link rel="stylesheet" href="ap-loan-pilot.css?v=1" media="print" onload="this.media='all'">
@@ -154,7 +155,7 @@
       #apSuggestionCustomer .aps-choice .aps-choice-display { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="ap-public-catalog.css?v=10-compartir">
+  <link rel="stylesheet" href="ap-public-catalog.css?v=11-carrito">
   <link rel="stylesheet" href="ap-guest-checkout.css?v=2-spacing" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-customer-spacing.css?v=1" media="print" onload="this.media='all'">
 </head>
@@ -210,6 +211,7 @@
             <p class="muted">Explora y compra sin crear una cuenta.</p>
           </div>
         </div>
+        <button type="button" class="secondary-btn ap-guest-share-app" data-ap-share>Compartir aplicación</button>
         <p id="apPublicHomeNotice" class="muted" role="status" hidden></p>
         <div class="ap-public-controls">
           <label>Buscar <input id="apPublicQuery" type="search" maxlength="100" placeholder="Nombre o descripción"></label>
@@ -2282,7 +2284,6 @@
     <p class="message" data-ap-share-status role="status"></p>
   </div>
 </dialog>
-<script defer fetchpriority="low" src="ap-share.js?v=1"></script>
 <dialog id="apSuggestionCustomer" class="ap-profile-dialog ap-suggestions" aria-labelledby="apSuggestionCustomerTitle">
   <header class="ap-profile-head">
     <h2 id="apSuggestionCustomerTitle">Buzón de sugerencias</h2>
@@ -2386,6 +2387,7 @@
   <p><strong id="apPublicSubtotal"></strong></p>
   <p id="apPublicCartStatus" class="muted" role="status"></p>
   <button type="button" class="primary-btn" id="apGuestBeginCheckout" disabled>Continuar con mi pedido</button>
+  <div id="apPublicCartTools"></div>
   <button type="button" class="secondary-btn" id="apPublicCheckoutRefresh" hidden>Actualizar app</button>
 </dialog>
 <dialog id="apPublicGallery" class="ap-public-dialog ap-public-gallery" aria-labelledby="apPublicGalleryTitle">
