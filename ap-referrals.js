@@ -19,6 +19,15 @@
     urlMatch.test(invite ?? '') && invitationOptIn.checked ? invite : undefined;
 
   const labels = {
+    guest_in_progress: 'Compra de invitado en proceso',
+    guest_cash_pending: 'Compra de invitado entregada · Falta verificar el cobro',
+    guest_payment_pending: 'Compra de invitado entregada · Falta verificar la transferencia',
+    guest_below_minimum: 'Compra de invitado menor a $100.000 en productos',
+    guest_credited: 'Compra de invitado · Generó un bono del 10%',
+    guest_cap_reached: 'Compra de invitado · Límite de 10 bonos alcanzado',
+    guest_identity_review: 'Compra de invitado pagada · Identidad pendiente de verificar; bono no aplicado',
+    guest_cancelled: 'Compra de invitado cancelada',
+    guest_declined: 'Compra de invitado no válida para bono',
     not_registered: 'Aún no se registra',
     account_unavailable: 'Cuenta no disponible',
     unconfirmed: 'Registrado · Falta confirmar el correo',
@@ -112,12 +121,61 @@
         count.textContent = data.coupons + (data.coupons === 1 ? ' bono acumulado' : ' bonos acumulados');
         meter.value = data.coupons;
       }
+      let guestItems=[];
+      if(data.items.length){
+        try{
+          const pending=await rpc('ap_guest_referral_status',{p_invites:data.items.map(i=>i.id)});
+          if(Array.isArray(pending))guestItems=pending;
+        }catch{/* Keep registered referrals available while the extension recovers. */}
+      }
+      if (token !== epoch || !dialog.open) return;
+      const guestById = new Map(guestItems.map(g => [g.invite_id,g]));
       for (const item of data.items) {
+        const guest = guestById.get(item.id);
+        if (guest) item.state = guest.state;
         const card = node('li', '');
         card.append(node('strong', item.label), node('p', labels[item.state] || 'Estado no disponible'));
         if (isAdmin) {
           const identity = [item.inviter_name, item.invitee_name].filter(Boolean).join(' → ');
           if (identity) card.append(node('small', identity));
+          if (guest?.order_id) card.append(node('p','Pedido de invitado #' + guest.order_id.slice(0,8)));
+          if (item.state === 'guest_identity_review') {
+            const checks = node('fieldset','');
+            checks.append(node('legend','Verificación de compra como invitado'));
+            const attest = [
+              ['p_corroborated','Corroboré de forma independiente quién hizo y pagó la compra; no me basé solamente en el teléfono o en quien recibió el pedido.'],
+              ['p_distinct','Confirmé que la persona compradora no es quien compartió la invitación.'],
+              ['p_first_unrewarded','Revisé que es su primera compra y no ha recibido otro bono por otra cuenta o un pedido invitado.']
+            ];
+            const approve = action('Aprobar bono del 10%', async () => {
+              const params = {p_invite:item.id};
+              for (const [key] of attest) params[key] = checks.querySelector('input[name="'+key+'"]').checked;
+              if (!attest.every(([key]) => params[key])) return;
+              if (!confirm('¿Aplicar un solo bono del 10% tras completar las verificaciones?')) return;
+              await rpc('ap_guest_referral_approve', params);
+              if (epoch === token && dialog.open) await load();
+            });
+            approve.disabled = true;
+            for (const [key,copy] of attest) {
+              const label = node('label','');
+              label.style.display = 'block';
+              const input = node('input','');
+              input.type = 'checkbox'; input.name = key;
+              input.style.width = 'auto';
+              input.addEventListener('change', () => {
+                approve.disabled = !Array.from(checks.querySelectorAll('input')).every(i => i.checked);
+              });
+              label.append(input, document.createTextNode(' ' + copy));
+              checks.append(label);
+            }
+            checks.append(approve);
+            card.append(checks);
+            card.append(action('Descartar solicitud de bono', async () => {
+              if (!confirm('¿Descartar este referido de invitado? El pedido no se modificará.')) return;
+              await rpc('ap_guest_referral_decline', { p_invite: item.id });
+              if (epoch === token && dialog.open) await load();
+            }));
+          }
           if (item.state === 'reward_review') {
             card.append(action('Revisar primera compra', async () => {
               await rpc('ap_referrals_review', { p_invite: item.id });

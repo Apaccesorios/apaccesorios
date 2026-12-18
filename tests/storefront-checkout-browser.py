@@ -74,6 +74,8 @@ with sync_playwright() as pw:
         back=p.locator('#registerSection').get_by_role('button',name='Volver al catálogo',exact=True)
         expect(back).to_have_count(2)
         back.last.click()
+        title=p.get_by_role('heading',name='Nuestro catálogo')
+        assert title.evaluate("e=>document.activeElement===e && getComputedStyle(e).outlineStyle==='none'")
         expect(p.get_by_role('heading',name='Nuestro catálogo')).to_be_visible()
         expect(p.locator('#loginForm')).to_be_hidden()
         expect(nav.get_by_role('button',name='Realizar pedido, 1 producto',exact=True)).to_be_visible()

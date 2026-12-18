@@ -151,7 +151,7 @@
       #apSuggestionCustomer .aps-choice .aps-choice-display { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="ap-public-catalog.css?v=5">
+  <link rel="stylesheet" href="ap-public-catalog.css?v=6">
   <link rel="stylesheet" href="ap-guest-checkout.css?v=1">
 </head>
 
@@ -2328,7 +2328,7 @@
   <section id="apReferralsSummary">
     <p id="apReferralsCount" role="status">Consultando bonos…</p>
     <progress id="apReferralsMeter" max="10" value="0" aria-label="Bonos acumulados de un máximo de 10"></progress>
-    <p class="muted">Gana un bono del 10% por cada persona que confirme su cuenta y complete su primera compra de $100.000 o más en productos. Máximo 10 bonos acumulados, uno por pedido y sin descuento sobre el envío. Puedes usar un bono al pagar contra entrega en Cartago o a crédito. Todavía no aplica a transferencias.</p>
+    <p class="muted">Gana un bono del 10% cuando una persona que invites complete su primera compra de al menos $100.000 en productos, con o sin cuenta. El pedido debe estar entregado y pagado. Si compra sin cuenta, el bono se revisa antes de aplicarse. Máximo 10 bonos acumulados, uno por pedido y sin descuento sobre el envío. Puedes usar un bono al pagar contra entrega en Cartago o a crédito. Todavía no aplica a transferencias.</p>
     <button type="button" class="secondary-btn" id="apReferralsShareNew" hidden>Compartir la nueva invitación</button>
     <input id="apReferralsCopy" type="url" aria-label="Enlace para copiar" readonly hidden>
   </section>
@@ -2346,7 +2346,7 @@
     <button id="apReferralsNext" type="button" class="secondary-btn">Siguiente</button>
   </footer>
 </dialog>
-<script defer src="ap-referrals.js?v=4-compartir"></script>
+<script defer src="ap-referrals.js?v=5-invitados"></script>
 <script defer src="ap-cod.js?v=2-bonos"></script>
 <dialog id="apPublicCart" class="ap-public-dialog" aria-labelledby="apPublicCartTitle">
   <header><h2 id="apPublicCartTitle">Tu carrito</h2><button type="button" class="secondary-btn" data-ap-public-close>Seguir explorando</button></header>
@@ -2366,7 +2366,7 @@
   </footer>
 </dialog>
 <script defer src="ap-public-catalog.js?v=6"></script>
-<script defer src="ap-guest-checkout.js?v=3"></script>
+<script defer src="ap-guest-checkout.js?v=4"></script>
 </body>
 </html>
 

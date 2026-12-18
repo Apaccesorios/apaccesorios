@@ -53,7 +53,7 @@ window.supabase={createClient:(url,key,options)=>{
     }};}},
     rpc:async(name,args)=>{
       if(name.startsWith('ap_guest_'))GC.calls.push([name,args]);
-      if(name==='ap_guest_order_create'){
+      if(name==='ap_guest_order_create'||name==='ap_guest_order_create_referred'){
         if(GC.decline)return {error:{code:'22023',message:'El total cambió'}};
         mode=args.p_payment_mode;state=mode==='transferencia'?'awaiting_payment':'pending';counter++;
         return {data:result()};
@@ -165,6 +165,29 @@ with sync_playwright() as pw:
         calls=page.evaluate('GC.calls.map(x=>x[0])')
         assert 'edge' in calls and 'ap_guest_order_create' not in calls,calls
         assert ('auth' in calls)==(denial=='badRole'),calls
+        ctx.close()
+    for opted in (False, True):
+        ctx=browser.new_context(viewport={'width':390,'height':800},service_workers='block')
+        ctx.route('**/vendor/supabase-2.120.1.js*',lambda r:r.fulfill(content_type='application/javascript',body=stub))
+        ctx.route('https://edazffbsoslkwprogdiv.supabase.co/**',lambda r:r.abort())
+        ctx.route('**/ap-public-catalog.js*',lambda r:r.fulfill(content_type='application/javascript',body=''))
+        fake_mode(ctx)
+        page=ctx.new_page()
+        invitation='f0000000-0000-4000-8000-000000000001'
+        page.goto(url+'/?referido='+invitation)
+        page.evaluate('guestOpen()')
+        d=page.get_by_role('dialog',name='Comprar sin cuenta')
+        fill(d,'Cartago')
+        consent=d.get_by_label('Usar el enlace de invitación',exact=False)
+        expect(consent).to_be_visible();expect(consent).not_to_be_checked()
+        if opted: consent.check()
+        d.get_by_label('Pago contra entrega',exact=True).check()
+        d.get_by_role('button',name='Confirmar pedido').click()
+        expect(d.get_by_text('Pedido registrado',exact=True)).to_be_visible()
+        calls=page.evaluate("GC.calls.filter(x=>x[0].startsWith('ap_guest_order_create'))")
+        assert len(calls)==1,calls
+        assert calls[0][0]==('ap_guest_order_create_referred' if opted else 'ap_guest_order_create')
+        assert calls[0][1].get('p_referral')==(invitation if opted else None)
         ctx.close()
     browser.close()
 print('OK: compra anónima aislada, contra entrega Cartago, transferencia reservada y comprobante, bandera desactivada por defecto (320/390/1024 px).')

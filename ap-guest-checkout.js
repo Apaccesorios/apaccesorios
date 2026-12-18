@@ -39,6 +39,9 @@
     </form>
     <form data-gc-payment hidden>
       <h3>Forma de pago</h3>
+      <label data-gc-referral class="ap-gc-check" hidden><input name="use_referral" type="checkbox">
+        Usar el enlace de invitación para esta compra. Esto no cambia lo que pagas.
+      </label>
       <p class="muted" data-gc-shipping></p>
       <label class="ap-gc-mode" data-gc-cod><input type="radio" name="mode" value="contra_entrega" required>Pago contra entrega</label>
       <label class="ap-gc-mode" data-gc-wire><input type="radio" name="mode" value="transferencia" required>Transferencia o consignación</label>
@@ -89,6 +92,10 @@
   const guestOnly=()=>!login.hidden && (!home || !home.hidden);
   const live=token=>token===epoch&&dialog.open&&guestOnly();
   const transferEnabled=()=>config()?.allowTransfer===true;
+  function guestInvite(){
+    const token=new URL(location.href).searchParams.get('referido');
+    return token&&uuid.test(token)?token.toLowerCase():null;
+  }
   let epoch=0,busy=false,opening=null,client=null,items=[],draft=null,method='',order=null,requestId=null,proof=null,stage='',expiryTimer=null;
   const say=t=>q('status').textContent=t;
   const el=(tag,t)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;return n;};
@@ -197,6 +204,7 @@
     const local=localCities.has(city.toLowerCase().replace(/[^a-z]+/g,' ').trim());
     const cod=q('cod').querySelector('input');
     q('payment').reset();q('cod').hidden=!local;cod.disabled=!local;
+    q('referral').hidden=!guestInvite();
     q('wire').hidden=!transferEnabled();q('wire').querySelector('input').disabled=!transferEnabled();
     if(!local&&!transferEnabled()){
       say('La compra sin cuenta fuera de Cartago no está habilitada todavía. No realices pagos.');return;
@@ -271,10 +279,11 @@
       const api=getApi();
       const session=await getGuestSession(api,token,true);
       if(!session||!live(token))return;
-      const {data,error}=await api.rpc('ap_guest_order_create',{
+      const referral=new FormData(q('payment')).has('use_referral')&&guestInvite();
+      const {data,error}=await api.rpc(referral?'ap_guest_order_create_referred':'ap_guest_order_create',{
         p_request_id:requestId,p_products:items.map(r=>({product_id:r.product_id,quantity:r.quantity})),
         p_delivery:draft.delivery,p_recipient_name:draft.name,p_payment_mode:method,
-        p_expected_total:estimated(),p_payment_method_id:null
+        p_expected_total:estimated(),p_payment_method_id:null,...(referral?{p_referral:referral}:{})
       });
       if(!live(token))return;
       if(error)throw error;

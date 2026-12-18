@@ -50,3 +50,6 @@
   accent-color:var(--gold);width:1.15rem;height:1.15rem;margin:0;flex:none;appearance:auto;
 }
 #customerAvailableHint{grid-column:1/-1}
+
+/* Announce navigation to assistive technology without drawing a ring on text. */
+#apPublicTitle:focus { outline: none; }

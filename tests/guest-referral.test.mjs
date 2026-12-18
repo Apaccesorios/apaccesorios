@@ -1,0 +1,96 @@
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+const {PGlite}=createRequire(resolve(process.env.AP_TEST_DEPS||'.','package.json'))('@electric-sql/pglite');
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const db = new PGlite();
+try {
+const ids=Array.from({length:13},(_,i)=>'00000000-0000-0000-0000-'+String(i+1).padStart(12,'0'));
+const [buyer,buyer2,other,inviter,admin,invite,invite2,invite3,req,req2,req3,wireInvite,wireRequest]=ids;
+await db.exec(`
+create role anon;create role authenticated;create role ap_guest;
+create schema auth;
+create schema vault; create schema extensions; create schema ap_shipping_private;
+create table vault.secrets(name text,decrypted_secret text);
+create view vault.decrypted_secrets as select * from vault.secrets;
+create function vault.create_secret(p text,n text,d text) returns uuid language plpgsql as $$begin insert into vault.secrets values(n,p);return gen_random_uuid();end$$;
+create function extensions.hmac(t text,k text,m text) returns bytea language sql as $$select sha256(convert_to(t||':'||k,'utf8'))$$;
+create table ap_shipping_private.delivery_checkout_details(sale_id uuid,delivery_phone text);
+create table public.customers(id uuid primary key,user_id uuid,phone text);create schema ap_referrals;create schema ap_guest_private;
+create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql as $$select current_setting('fixture.actor',true)::uuid$$;
+create function public.is_admin() returns boolean language sql as $$select auth.uid()='${admin}'$$;
+create function ap_guest_private.actor() returns uuid language sql as $$select auth.uid()$$;
+create table public.sales(id uuid primary key,status text,payment_type text,payment_mode text,total numeric,customer_id uuid,sale_date timestamptz default now());
+create table public.sale_items(sale_id uuid,subtotal numeric);
+create table public.sale_payment_proofs(sale_id uuid,customer_id uuid,status text);
+create table ap_referrals.cod_receipts(sale_id uuid,amount numeric);
+create table ap_referrals.invites(id uuid primary key,claimed_at timestamptz,referred_id uuid,verdict text,inviter_id uuid, first_sale_id uuid,decided_at timestamptz,reviewed_by uuid);
+create table ap_referrals.wallets(inviter_id uuid,coupons int);
+create table ap_guest_private.orders(user_id uuid,request_id uuid,sale_id uuid unique,created_at timestamptz default now(),unique(user_id,request_id));
+create function public.ap_guest_order_create(uuid,jsonb,jsonb,text,text,numeric,uuid) returns jsonb language plpgsql as $$
+declare id uuid;
+begin
+select sale_id into id from ap_guest_private.orders where user_id=auth.uid() and request_id=$1;
+if id is null then
+ id:=gen_random_uuid();
+ insert into public.sales values(id,'pending','contado',$5,$6,auth.uid());
+ insert into public.sale_items values(id,$6);
+ insert into ap_guest_private.orders values(auth.uid(),$1,id,now());
+end if;
+return jsonb_build_object('sale_id',id);
+end $$;
+insert into auth.users select unnest(array['${buyer}','${buyer2}','${other}','${inviter}','${admin}']::uuid[]);
+insert into ap_referrals.invites(id,claimed_at,referred_id,verdict,inviter_id) values('${invite}',null,null,null,'${inviter}'),('${invite2}',null,null,null,'${inviter}'),('${invite3}',null,null,null,'${buyer2}'),('${wireInvite}',null,null,null,'${inviter}');
+insert into ap_referrals.wallets values('${inviter}',0);
+`);
+await db.exec(await readFile(new URL('../supabase/sql/ap-guest-referral-review.sql',import.meta.url),'utf8'));
+await db.exec(await readFile(new URL('../supabase/sql/ap-guest-referral-manual-award.sql',import.meta.url),'utf8'));
+const as=async(role,actor)=>{await db.exec('reset role');await db.query("select set_config('fixture.actor',$1,false)",[actor]);await db.exec('set role '+role)};
+const order=async(request,ref,mode='contra_entrega',amount=100000)=>(await db.query("select public.ap_guest_order_create_referred($1,'[]','{}','Fixture',$3,$4,null,$2) as row",[request,ref,mode,amount])).rows[0].row.sale_id;
+const status=async(list)=>(await db.query("select * from public.ap_guest_referral_status($1)",[list])).rows;
+await as('ap_guest',buyer);const sale=await order(req,invite);assert.equal(await order(req,invite2),sale);await order(req2,invite2);
+await assert.rejects(status([invite]),/permission denied/);
+await as('ap_guest',buyer2);await order(req3,invite3,'transferencia'); // self actor refused
+await as('ap_guest',other);const wireSale=await order(wireRequest,wireInvite,'transferencia',100000);
+await as('authenticated',other);assert.deepEqual(await status([invite]),[]);
+await as('authenticated',inviter);assert.deepEqual((await status([invite,invite2,invite3])).map(r=>[r.state,r.order_id]),[['guest_in_progress',null]]);
+await assert.rejects(db.query('select public.ap_guest_referral_decline($1)',[invite]),/Sin acceso/);
+await db.exec('reset role');await db.query("update public.sales set status='delivered' where id=$1",[sale]);
+await as('authenticated',admin);assert.equal((await status([invite]))[0].state,'guest_cash_pending');
+await db.exec('reset role');await db.query("insert into ap_referrals.cod_receipts values($1,100000)",[sale]);
+await as('authenticated',admin);assert.deepEqual((await status([invite])).map(r=>[r.state,r.order_id]),[['guest_identity_review',sale]]);
+const approve=(id,flags=[true,true,true])=>db.query('select public.ap_guest_referral_approve($1,$2,$3,$4) award',[id,...flags]);
+await assert.rejects(approve(invite,[true,false,true]),/Completa/);
+await assert.rejects(approve(invite),/autorreferido/);
+await db.exec('reset role');
+await db.query("insert into public.customers values($1,$1,'+57 310 000 0001')",[inviter]);
+await db.query("insert into ap_shipping_private.delivery_checkout_details values($1,'310 000 0001')",[sale]);
+await as('authenticated',admin);await assert.rejects(approve(invite),/autorreferido/);
+await db.exec('reset role');await db.query("update ap_shipping_private.delivery_checkout_details set delivery_phone='(+57) 311-000-0002' where sale_id=$1",[sale]);
+await as('authenticated',inviter);await assert.rejects(approve(invite),/Sin acceso/);
+await as('authenticated',admin);
+assert.equal((await approve(invite)).rows[0].award,'guest_credited');
+assert.equal((await approve(invite)).rows[0].award,'guest_credited');
+assert.equal((await status([invite]))[0].state,'guest_credited');
+assert.equal((await db.query('select public.ap_guest_referral_decline($1) result',[invite])).rows[0].result,false);
+await db.exec('reset role');await db.query("update public.sales set status='delivered' where id=$1",[wireSale]);
+await as('authenticated',admin);assert.equal((await status([wireInvite]))[0].state,'guest_payment_pending');
+await db.exec('reset role');await db.query("insert into public.sale_payment_proofs values($1,$2,'approved')",[wireSale,other]);
+await db.query("update public.sale_items set subtotal=99999.99 where sale_id=$1",[wireSale]);
+await as('authenticated',admin);assert.equal((await status([wireInvite]))[0].state,'guest_below_minimum');
+await db.exec('reset role');assert.equal((await db.query('select coupons from ap_referrals.wallets')).rows[0].coupons,1);
+assert.equal((await db.query('select count(*)::int n from ap_referrals.guest_awards')).rows[0].n,1);
+await db.query('update public.sale_items set subtotal=100000 where sale_id=$1',[wireSale]);
+await db.query("insert into ap_shipping_private.delivery_checkout_details values($1,'3110000002')",[wireSale]);
+await as('authenticated',admin);
+await assert.rejects(approve(wireInvite),/compra anterior|asociado a un bono/);
+await db.exec('reset role');
+await db.query("update ap_shipping_private.delivery_checkout_details set delivery_phone='3120000002' where sale_id=$1",[wireSale]);
+await db.query("update ap_referrals.wallets set coupons=10 where inviter_id=$1",[inviter]);
+await as('authenticated',admin);assert.equal((await approve(wireInvite)).rows[0].award,'guest_cap_reached');
+await db.exec('reset role');assert.equal((await db.query('select coupons from ap_referrals.wallets')).rows[0].coupons,10);
+assert.equal((await db.query('select count(*)::int n from ap_referrals.guest_awards')).rows[0].n,1);
+
+console.log('PASS guest referral: one initial attribution, no replay/cross-role/self-actor claim, wait delivery and exact COD, approved transfer, 100k threshold, manual attestations, inviter contact block, role disclosure protection, idempotent exactly-one coupon, cross-channel contact veto, cap 10');
+} catch(e) { console.error(e.message,e.code,e.where);process.exitCode=1 } finally {await db.close()}
