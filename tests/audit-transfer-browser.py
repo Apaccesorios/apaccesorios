@@ -32,6 +32,7 @@ window.supabase={createClient:()=>({
    return q;
  },
  rpc:async(name,p)=>{
+   if(name==='ap_public_catalogue_v2')return {data:catalog.map(p=>({...p,available:true}))};
    APCase.calls.push(name);
    const reservation={sale_id:id(501),state:'awaiting_payment',total:30000,expires_at:new Date(Date.now()+600000).toISOString(),payment_method:{name:'Transferencia Demo',account_number:'1122334455'}};
    if(name==='ap_transfer_methods')return {data:[{id:id(700),name:'Transferencia Demo'}]};

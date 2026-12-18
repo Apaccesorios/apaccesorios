@@ -71,6 +71,12 @@ with sync_playwright() as pw:
         guest.get_by_role('button',name='Cerrar compra sin cuenta').click()
         nav.get_by_role('button',name='Solicitar crédito').click()
         expect(p.locator('#registerSection')).to_be_visible()
+        back=p.locator('#registerSection').get_by_role('button',name='Volver al catálogo',exact=True)
+        expect(back).to_have_count(2)
+        back.last.click()
+        expect(p.get_by_role('heading',name='Nuestro catálogo')).to_be_visible()
+        expect(p.locator('#loginForm')).to_be_hidden()
+        expect(nav.get_by_role('button',name='Realizar pedido, 1 producto',exact=True)).to_be_visible()
         assert not errors,errors
         ctx.close()
         print('PASS catalogue-first, bottom navigation, cart and checkout',width)

@@ -31,3 +31,22 @@
 .ap-public-bottom svg{width:22px;height:22px}
 .ap-public-bottom .ap-public-order{background:#d6ad55;color:#151515}
 .ap-public-count{position:absolute;top:.22rem;right:.3rem;border-radius:2rem;padding:.13em .42em;background:#151515;color:white;line-height:1.1}
+
+/* Shared public and signed-in catalogue controls. */
+#apPublicCatalog .ap-public-controls,
+#customerCatalogView .customer-toolbar{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:.6rem;
+}
+#apPublicCatalog .ap-public-controls input[type="search"],
+#customerCatalogView .customer-toolbar input[type="search"],
+#customerCatalogView .customer-toolbar select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px}
+#apPublicCatalog .ap-public-controls select{min-height:44px}
+#apPublicCatalog .ap-public-controls .ap-sort-check,
+#customerCatalogView .customer-toolbar .ap-sort-check{
+  display:flex;align-items:center;justify-content:flex-start;gap:.5rem;min-width:0;min-height:44px;color:var(--text);
+}
+#apPublicCatalog .ap-public-controls input[type="checkbox"],
+#customerCatalogView .customer-toolbar input[type="checkbox"]{
+  accent-color:var(--gold);width:1.15rem;height:1.15rem;margin:0;flex:none;appearance:auto;
+}
+#customerAvailableHint{grid-column:1/-1}

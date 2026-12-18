@@ -1,18 +1,18 @@
 
-const CACHE = 'ap-accesorios-v56-mis-pedidos';
+const CACHE = 'ap-accesorios-catalogo-orden-v1';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=23-foco-dorado',
   './ap-transfer.js?v=1',
-  './app.js?v=32-catalogo-inicio',
+  './app.js?v=33-catalogo-orden',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-checkout.js?v=3',
   './ap-guest-checkout.css?v=1',
-  './ap-public-catalog.css?v=4',
-  './ap-public-catalog.js?v=5',
+  './ap-public-catalog.css?v=5',
+  './ap-public-catalog.js?v=6',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=7-guia',

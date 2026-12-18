@@ -62,7 +62,7 @@
   <script defer src="ap-transfer.js?v=1"></script>
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=32-catalogo-inicio" onerror="apBoot.error()"></script>
+  <script defer src="app.js?v=33-catalogo-orden" onerror="apBoot.error()"></script>
   <link rel="stylesheet" href="styles.css?v=23-foco-dorado" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
   <link rel="stylesheet" href="ap-loan-pilot.css?v=1" media="print" onload="this.media='all'">
@@ -151,7 +151,7 @@
       #apSuggestionCustomer .aps-choice .aps-choice-display { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="ap-public-catalog.css?v=4">
+  <link rel="stylesheet" href="ap-public-catalog.css?v=5">
   <link rel="stylesheet" href="ap-guest-checkout.css?v=1">
 </head>
 
@@ -210,6 +210,8 @@
         <div class="ap-public-controls">
           <label>Buscar <input id="apPublicQuery" type="search" maxlength="100" placeholder="Nombre o descripción"></label>
           <label>Categoría <select id="apPublicCategory"><option value="">Todas</option></select></label>
+          <label>Ordenar <select id="apPublicSort"><option value="name_asc">Nombre A a Z</option><option value="name_desc">Nombre Z a A</option><option value="price_asc">Precio: menor a mayor</option><option value="price_desc">Precio: mayor a menor</option></select></label>
+          <label class="ap-sort-check"><input type="checkbox" id="apPublicAvailable"> Solo disponibles</label>
         </div>
         <p id="apPublicMessage" class="muted" role="status">Cargando productos…</p>
         <div id="apPublicResults" class="ap-public-grid"></div>
@@ -414,6 +416,7 @@
         </div>
       </aside>
 
+      <button type="button" class="auth-switch ap-back-catalog" data-ap-register-back>Volver al catálogo</button>
       <form id="registerForm" class="metric" aria-describedby="registerDataUse">
         <p id="registerDataUse" class="muted">Usamos tu correo para activar la cuenta y tus datos de contacto y dirección para gestionar tus compras y entregas. Si solicitas crédito, te indicaremos qué documentos debes enviar desde Créditos.</p>
         <aside class="ap-referral-consent" id="apReferralSignupNotice" hidden>
@@ -551,6 +554,8 @@
       >
         Ya tengo una cuenta · Iniciar sesión
       </button>
+      <button type="button" class="auth-switch ap-back-catalog" data-ap-register-back>Volver al catálogo</button>
+
 
     </section>
 
@@ -1731,6 +1736,9 @@
               Todas las categorías
             </option>
           </select>
+          <select id="customerSort" aria-label="Ordenar productos"><option value="name_asc">Nombre A a Z</option><option value="name_desc">Nombre Z a A</option><option value="price_asc">Precio: menor a mayor</option><option value="price_desc">Precio: mayor a menor</option></select>
+          <label class="ap-sort-check"><input type="checkbox" id="customerAvailable" aria-describedby="customerAvailableHint"> Solo disponibles</label>
+          <small id="customerAvailableHint" class="muted" hidden>Disponibilidad por verificar.</small>
 
         </div>
 
@@ -2357,7 +2365,7 @@
     <button type="button" class="secondary-btn" id="apPublicNextPhoto" aria-label="Foto siguiente" hidden>Siguiente</button>
   </footer>
 </dialog>
-<script defer src="ap-public-catalog.js?v=5"></script>
+<script defer src="ap-public-catalog.js?v=6"></script>
 <script defer src="ap-guest-checkout.js?v=3"></script>
 </body>
 </html>

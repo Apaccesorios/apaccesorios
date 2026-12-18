@@ -25,6 +25,7 @@ window.supabase={createClient:()=>({
  from(name){const q={select:()=>q,order:()=>q,eq:()=>q,limit:()=>q,maybeSingle:async()=>({data:null}),single:async()=>({data:{id:id(99)}}),then:(resolve,reject)=>Promise.resolve({data:name==='catalogo_clientes'?T.products:[]}).then(resolve,reject)};return q},
  channel(){const c={on:()=>c,subscribe:()=>c};return c},
  rpc:async(fn,args)=>{
+   if(fn==='ap_public_catalogue_v2')return {data:T.products.map(p=>({...p,available:true}))};
    T.calls.push({fn,args});
    if(fn==='admin_obtener_productos')return T.inventoryFail?{error:{message:'Temporal'}}:{data:T.products.slice()};
    if(fn==='ap_product_galleries')return {data:T.products.filter(p=>args.p_product_ids.includes(p.id)).map(p=>({product_id:p.id,image_urls:photos(p)}))};

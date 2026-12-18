@@ -31,6 +31,7 @@ window.supabase={createClient:()=>({
    return q;
  },
  rpc:async(name,p)=>{
+   if(name==='ap_public_catalogue_v2')return {data:catalog.map(p=>({...p,available:true}))};
    APCase.calls.push(name);
    if(name==='ap_cotizar_compra_credito') {
      APCase.quoteArgs=p;
