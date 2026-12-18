@@ -39,6 +39,9 @@ with sync_playwright() as pw:
         expect(install).to_be_visible()
         assert install.bounding_box()['y']<catalogue.locator('#apPublicQuery').bounding_box()['y']
         install.click()
+        if platform=='Android':
+            expect(catalogue.get_by_role('button',name='Cancelar')).to_be_focused()
+            catalogue.get_by_role('button',name='Confirmar').click()
         expect(catalogue.locator('[data-ap-install-text]')).to_contain_text('Safari' if platform!='Android' else 'Chrome')
         if platform!='Android':
             guide=catalogue.locator('[data-ap-install-text]')
@@ -63,6 +66,15 @@ with sync_playwright() as pw:
             assert page.evaluate('prompts')==0
         from_product.click()
         if platform=='Android':
+            expect(detail.get_by_role('button',name='Confirmar')).to_be_visible()
+            assert page.evaluate('prompts')==0
+            detail.get_by_role('button',name='Cancelar').click()
+            expect(from_product).to_be_focused()
+            expect(detail.get_by_role('button',name='Confirmar')).to_be_hidden()
+            assert page.evaluate('prompts')==0
+            assert 'producto='+pid in page.url and 'referido='+invite in page.url
+            from_product.click()
+            detail.get_by_role('button',name='Confirmar').click()
             page.wait_for_function('prompts===1')
             expect(from_product).to_be_hidden()
         else:

@@ -41,7 +41,25 @@
       (!panel.hasAttribute('data-ap-install-guest')||guest())&&
       (dialog?container.open:!container.hidden);
 
+    const doneLabel=hide.textContent;
+    let confirmButton=null;
+    if(android){
+      const buttons=document.createElement('div');
+      buttons.className='ap-install-choice';
+      confirmButton=document.createElement('button');
+      confirmButton.type='button';
+      confirmButton.className='primary-btn';
+      confirmButton.textContent='Confirmar';
+      confirmButton.hidden=true;
+      hide.before(buttons);
+      buttons.append(hide,confirmButton);
+    }
+
     function toggleHint(show){
+      if(!show&&confirmButton){
+        confirmButton.hidden=true;
+        hide.textContent=doneLabel;
+      }
       hint.hidden=!show;
       action.setAttribute('aria-expanded',String(show));
     }
@@ -50,6 +68,8 @@
       if(panel.hidden)toggleHint(false);
     }
     function guide(){
+      if(confirmButton)confirmButton.hidden=true;
+      hide.textContent=doneLabel;
       if(apple){
         const chrome='Chrome: toca Compartir junto a la barra de direcciones → Agregar a la pantalla principal → Agregar.';
         const safari='Safari: toca Compartir → Agregar a Inicio. Activa «Abrir como app web» si aparece y toca Agregar.';
@@ -61,9 +81,18 @@
       toggleHint(true);
     }
     render.push(refresh);
-    action.addEventListener('click',async()=>{
+    action.addEventListener('click',()=>{
       if(!canOffer()||panel.hidden)return;
-      if(!pending){guide();return;}
+      if(!confirmButton){guide();return;}
+      text.textContent='¿Quieres agregar AP Accesorios a tu pantalla de inicio?';
+      hide.textContent='Cancelar';
+      confirmButton.hidden=false;
+      toggleHint(true);
+      hide.focus({preventScroll:true});
+    });
+    confirmButton?.addEventListener('click',async()=>{
+      if(!canOffer()||panel.hidden||hint.hidden||confirmButton.hidden)return;
+      if(!pending){guide();hide.focus({preventScroll:true});return;}
       const prompt=pending;
       pending=null;
       toggleHint(false);
@@ -74,7 +103,10 @@
         if(choice?.outcome==='accepted'){installed=true;refreshAll();}
       }catch{
         if(canOffer())guide();
-      }finally{action.disabled=false;}
+      }finally{
+        action.disabled=false;
+        if(canOffer()&&!panel.hidden)(hint.hidden?action:hide).focus({preventScroll:true});
+      }
     });
     hide.addEventListener('click',()=>{toggleHint(false);action.focus();});
     new MutationObserver(refresh).observe(container,{attributes:true,attributeFilter:[dialog?'open':'hidden']});
