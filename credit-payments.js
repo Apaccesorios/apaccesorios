@@ -6,6 +6,7 @@ window.apCreditPayments = (() => {
   const adminBox = $('adminPaymentList');
   const allowedTypes = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
   const states = {pending:'Pendientes',verified:'Verificados',rejected:'Rechazados'};
+  const isCancelled = status => status==='cancelled'||status==='canceled';
   const exactMoney = value => {
     const amount = Number(value);
     if (!Number.isFinite(amount)) return 'No disponible';
@@ -124,15 +125,16 @@ window.apCreditPayments = (() => {
       trackedCustomer = current;
       const [account,credits,proofs] = await Promise.all([
         supabaseClient.from('credit_accounts').select('account_status,used_balance').eq('customer_id',current.id).maybeSingle(),
-        supabaseClient.from('credits').select('created_at,installments(id,installment_number,due_date,amount,paid_amount,status)').eq('customer_id',current.id),
+        supabaseClient.from('credits').select('created_at,status,installments(id,installment_number,due_date,amount,paid_amount,status)').eq('customer_id',current.id),
         supabaseClient.from('payment_submissions').select('id,amount,status,admin_observations,created_at').eq('customer_id',current.id).order('created_at',{ascending:false}).limit(8)
       ]);
       for (const r of [account,credits,proofs]) if (r.error) throw r.error;
       if (epoch!==userEpoch || !customerView() || formBusy) return;
       if (!account.data) { customerBox.hidden = true; return; }
-      const open = (credits.data || []).flatMap(c => (c.installments || []).map(i=>({
-        ...i, created:c.created_at, remaining:Math.round((Number(i.amount)-Number(i.paid_amount))*100)/100
-      }))).filter(i=>i.remaining>0).sort((a,b)=>
+      const open = (credits.data || []).filter(c=>!isCancelled(c.status))
+        .flatMap(c => (c.installments || []).filter(i=>!isCancelled(i.status)).map(i=>({
+          ...i, created:c.created_at, remaining:Math.round((Number(i.amount)-Number(i.paid_amount))*100)/100
+        }))).filter(i=>i.remaining>0).sort((a,b)=>
         String(a.due_date).localeCompare(String(b.due_date)) ||
         a.installment_number-b.installment_number || String(a.created).localeCompare(String(b.created)) ||
         String(a.id).localeCompare(String(b.id)));
@@ -142,6 +144,7 @@ window.apCreditPayments = (() => {
       const debt = Math.round(open.reduce((sum,i)=>sum+i.remaining,0)*100)/100;
       const usedBalance = Number(account.data.used_balance);
       const maximum = Math.min(debt, usedBalance);
+      const verifyBalance = !next && (!Number.isFinite(usedBalance) || usedBalance>0);
       const payable = next && !pending && account.data.account_status==='active' && next.remaining<=maximum;
       let methods=[];
       if (payable) {
@@ -157,9 +160,10 @@ window.apCreditPayments = (() => {
       const relative = next?.due_date < bogotaToday() ? 'Venció el' : 'Vence el';
       customerBox.innerHTML = `
         <p class="eyebrow">PAGOS DE CRÉDITO</p>
-        <h3>${next ? (relative==='Venció el' ? 'Cuota pendiente' : 'Próxima cuota') : 'Estás al día con tus cuotas'}</h3>
+        <h3>${next ? (relative==='Venció el' ? 'Cuota pendiente' : 'Próxima cuota') : (verifyBalance?'No pudimos verificar una cuota vigente':'Estás al día con tus cuotas')}</h3>
         ${next ? `<div class="ap-pay-due"><strong>${exactMoney(next.remaining)}</strong><span>${relative} ${escapeHTML(asDate(next.due_date))}</span></div>` : ''}
         <p class="ap-pay-balance">Saldo utilizado: <strong>${Number.isFinite(usedBalance) ? exactMoney(usedBalance) : 'No disponible'}</strong></p>
+        ${verifyBalance ? '<p class="ap-pay-callout">No transfieras por ahora. Pide a AP Accesorios que revise tu saldo y tus cuotas.</p>' : ''}
         ${pending ? `<p class="ap-pay-callout" role="status">Tu comprobante está en revisión${Number.isFinite(Number(pending.amount)) && Number(pending.amount)>0 ? ' por '+exactMoney(pending.amount) : ''}. No hagas otra transferencia mientras revisamos ese pago. El saldo y el cupo cambian cuando se apruebe.</p>` : ''}
         ${next && !pending && !payable ? '<p class="muted">Por ahora no puedes enviar un comprobante desde esta cuenta. Consulta con la tienda.</p>' : ''}
         ${payable && !methods.length ? '<p class="muted">No hay medios disponibles para transferir en este momento.</p>' : ''}

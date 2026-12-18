@@ -17,6 +17,7 @@ window.apAdminStats = (() => {
   const n = x => Number(x)||0;
   const sum = (rows, field) => rows.reduce((t,r)=>t+n(r[field]),0);
   const orderNames = {pending:'Pendientes',confirmed:'Aprobados',preparing:'En proceso de envío',shipped:'Despachados',delivered:'Entregados',cancelled:'Cancelados'};
+  const cancelled = new Set(['cancelled','canceled']);
   const good = new Set(['confirmed','preparing','shipped','delivered','completed']);
   function dateBounds(day) {
     const start = new Date(day+'T00:00:00-05:00');
@@ -135,11 +136,13 @@ window.apAdminStats = (() => {
         paged(dayQuery('payments','id,amount','payment_date')),
         paged(dayQuery('credit_applications','id,requested_limit,status','created_at')),
         paged(()=>supabaseClient.from('credit_accounts').select('id,used_balance').order('id',{ascending:true})),
-        paged(()=>supabaseClient.from('installments').select('id,amount,paid_amount,due_date').lte('due_date',today()).neq('status','paid').order('id',{ascending:true})),
+        paged(()=>supabaseClient.from('installments').select('id,amount,paid_amount,due_date,status,credits(status)').lte('due_date',today()).neq('status','paid').order('id',{ascending:true})),
         paged(()=>supabaseClient.rpc('admin_obtener_productos').order('id',{ascending:true}))
       ]);
       if(token!==run||!isVisible())return;
-      snapshot=compute({orders,payments,requests,accounts,inventory:products,dues},day);
+      const collectible=dues.filter(row=>row.credits&&!cancelled.has(row.status)&&
+        !cancelled.has(row.credits.status)&&n(row.amount)>n(row.paid_amount));
+      snapshot=compute({orders,payments,requests,accounts,inventory:products,dues:collectible},day);
       render(snapshot);download.disabled=false;status.textContent='';
     } catch(err){
       if(token!==run||!isVisible()) return;

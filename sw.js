@@ -1,12 +1,12 @@
 
-const CACHE = 'ap-accesorios-beneficios-cuotas-v26';
+const CACHE = 'ap-accesorios-cuotas-vigentes-v27';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=27-pagos-credito',
   './ap-transfer.js?v=1',
-  './app.js?v=38-primera-cuota',
+  './app.js?v=39-cuotas-vigentes',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',
@@ -18,7 +18,7 @@ const FILES = [
   './ap-public-catalog.js?v=12-filtros',
   './ap-product-share.js?v=1',
   './vendor/supabase-2.120.1.js?v=2.120.1',
-  './credit-payments.js?v=4-resumen',
+  './credit-payments.js?v=5-cuotas-vigentes',
   './ap-push.js?v=7-guia',
   './ap-support.js?v=7-contexto',
   './ap-support.css?v=7-contexto',
@@ -41,7 +41,7 @@ const FILES = [
   './ap-catalog-drafts.js?v=2-archivar',
   './ap-share.js?v=1',
   './ap-install.js?v=5-confirmar',
-  './admin-stats.js?v=1',
+  './admin-stats.js?v=2-cuotas-vigentes',
   './admin-stats.css?v=1',
   './manifest.webmanifest?v=2',
   './ap-icon-180.png',

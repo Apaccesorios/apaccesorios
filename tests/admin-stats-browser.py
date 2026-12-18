@@ -21,7 +21,11 @@ const rows={
   payments:[{id:'1',amount:25000}],
   credit_applications:[{id:'1',requested_limit:50000,status:'pending'}],
   credit_accounts:[{id:'1',used_balance:75000}],
-  installments:[{id:'1',amount:40000,paid_amount:20000,due_date:'2026-01-16'}],
+  installments:[
+    {id:'1',amount:40000,paid_amount:20000,due_date:'2026-01-16',status:'partial',credits:{status:'active'}},
+    {id:'2',amount:120000,paid_amount:0,due_date:'2026-01-13',status:'pending',credits:{status:'cancelled'}},
+    {id:'3',amount:99000,paid_amount:0,due_date:'2026-01-13',status:'cancelled',credits:{status:'active'}}
+  ],
   admin_obtener_productos:[{id:'p',name:'Producto bajo stock',active:true,stock:2}]
 };
 function chain(table) {
@@ -69,6 +73,8 @@ with sync_playwright() as p:
    assert wb['Productos vendidos']['C2'].value==100000
    assert wb['Abonos verificados']['B2'].value==25000
    assert ('Saldo cuota','Vencida',20000,'2026-01-16') in list(wb['Créditos y cuotas'].values)
+   assert len([row for row in wb['Créditos y cuotas'].values if row[0]=='Saldo cuota'])==1
+   assert ('Saldo de cuotas con vencimiento hasta hoy',20000) in [row[:2] for row in wb['Resumen'].values]
    assert wb['Inventario actual']['B2'].value==2
   assert page.evaluate("CALLS.some(r=>r.join('|')==='sales|gte|sale_date|2026-12-15T05:00:00.000Z')")
   assert page.evaluate("CALLS.some(r=>r.join('|')==='sales|lt|sale_date|2026-12-16T05:00:00.000Z')")

@@ -4242,17 +4242,19 @@ if (!listaCreditos.length) {
 
 html += listaCreditos.map(credito => {
   const cuotas = credito.installments || [];
-
-  const saldoCredito =
-    Number(credito.total_amount || 0) -
-    Number(credito.paid_amount || 0);
+  const anulado = status => status==='cancelled'||status==='canceled';
+  const creditoAnulado = anulado(credito.status);
+  const saldoCredito = creditoAnulado ? 0 : cuotas.length
+    ? cuotas.reduce((total,cuota)=>total+(anulado(cuota.status)?0:Math.max(0,
+        Number(cuota.amount || 0)-Number(cuota.paid_amount || 0))),0)
+    : Math.max(0,Number(credito.total_amount || 0)-Number(credito.paid_amount || 0));
 
   return `
     <article class="customer-credit-card">
 
       <div class="customer-credit-card-header">
         <strong>Crédito</strong>
-        <span>${escapeHTML(credito.status || 'Sin estado')}</span>
+        <span>${escapeHTML(creditoAnulado?'Anulado':credito.status || 'Sin estado')}</span>
       </div>
 
       <div class="customer-credit-data">
@@ -4268,7 +4270,7 @@ html += listaCreditos.map(credito => {
         <p>Intereses: ${money(credito.interest_amount)}</p>
         <p>Total: ${money(credito.total_amount)}</p>
         <p>Pagado: ${money(credito.paid_amount)}</p>
-        <p>Saldo pendiente: ${money(saldoCredito)}</p>
+        <p>${creditoAnulado?'Crédito anulado · no se cobra':'Saldo pendiente: '+money(saldoCredito)}</p>
 
         <p>
           Frecuencia:
@@ -4305,7 +4307,7 @@ html += listaCreditos.map(credito => {
                     </strong>
 
                     <span>
-                      Vence:
+                      ${creditoAnulado||anulado(cuota.status)?'Fecha original:':'Vence:'}
                       ${escapeHTML(
                         new Date(cuota.due_date+'T12:00:00Z')
                           .toLocaleDateString('es-CO', {timeZone:'UTC'})
@@ -4316,16 +4318,13 @@ html += listaCreditos.map(credito => {
                     <span>Pagado: ${money(cuota.paid_amount)}</span>
 
                     <span>
-                      Saldo:
-                      ${money(
-                        Number(cuota.amount || 0) -
-                        Number(cuota.paid_amount || 0)
-                      )}
+                      ${creditoAnulado||anulado(cuota.status)?'Cuota anulada · no se cobra':
+                        'Saldo: '+money(Math.max(0,Number(cuota.amount || 0)-Number(cuota.paid_amount || 0)))}
                     </span>
 
                     <span>
                       Estado:
-                      ${escapeHTML(cuota.status || 'Sin estado')}
+                      ${escapeHTML(creditoAnulado||anulado(cuota.status)?'Anulada':cuota.status || 'Sin estado')}
                     </span>
 
                   </div>

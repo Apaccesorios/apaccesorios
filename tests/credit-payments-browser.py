@@ -10,14 +10,23 @@ srv=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(Path(__file_
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{srv.server_port}'
 stub=r"""
-window.T={role:'customer',available:50000,paid:0,paidNext:0,submissions:[],rpc:[],listeners:[]};
+window.T={role:'customer',available:50000,paid:0,paidNext:0,submissions:[],rpc:[],listeners:[], onlyCancelled:false};
 window.supabase={createClient:()=>({
  auth:{getSession:async()=>({data:{session:null}}),getUser:async()=>({data:{user:{id:T.role==='customer'?'buyer-1':'admin-1'}}}),onAuthStateChange:()=>({})},
  from(name){
   const filters={}; const list=()=>{
    const datasets={customers:[{id:'customer-1',user_id:'buyer-1',full_name:'Cliente de prueba'}],
     credit_accounts:[{customer_id:'customer-1',approved_limit:100000,available_balance:T.available,used_balance:100000-T.available,account_status:'active'}],
-    credits:[{customer_id:'customer-1',created_at:'2026-12-16',installments:[{id:'installment-1',installment_number:1,due_date:'2027-01-01',amount:25000,paid_amount:T.paid,status:T.paid?'paid':'pending'},{id:'installment-2',installment_number:2,due_date:'2027-01-16',amount:25000,paid_amount:T.paidNext,status:T.paidNext>=25000?'paid':T.paidNext?'partial':'pending'}]}],
+    credits:[
+      {customer_id:'customer-1',created_at:'2026-12-16',status:'active',installments:[
+        {id:'annulled-child',installment_number:1,due_date:'2026-12-20',amount:30000,paid_amount:0,status:'canceled'},
+        ...(!T.onlyCancelled?[
+          {id:'installment-1',installment_number:1,due_date:'2027-01-01',amount:25000,paid_amount:T.paid,status:T.paid?'paid':'pending'},
+          {id:'installment-2',installment_number:2,due_date:'2027-01-16',amount:25000,paid_amount:T.paidNext,status:T.paidNext>=25000?'paid':T.paidNext?'partial':'pending'}]:[])
+      ]},
+      {customer_id:'customer-1',created_at:'2026-12-14',status:'cancelled',installments:[
+        {id:'annulled-parent',installment_number:1,due_date:'2026-12-18',amount:90000,paid_amount:0,status:'pending'}]}
+    ],
     payment_submissions:T.submissions};
    return (datasets[name]||[]).filter(x=>Object.entries(filters).every(([k,v])=>x[k]===v));
   };
@@ -73,6 +82,8 @@ with sync_playwright() as p:
   page.locator('[data-customer-view=credits]').first.click()
   panel=page.locator('#customerPaymentPanel')
   expect(panel).to_contain_text('1 de enero de 2027')
+  expect(panel).not_to_contain_text('30.000')
+  expect(panel).not_to_contain_text('90.000')
   expect(panel.locator('.ap-pay-balance')).to_contain_text('50.000')
   panel.get_by_text('Pagar cuota',exact=True).click()
   amount_field=panel.get_by_label('Monto a pagar')
@@ -135,5 +146,10 @@ with sync_playwright() as p:
   expect(page.locator('#customerCreditProgress')).to_have_attribute('style',__import__('re').compile(r'width: 100%'))
   assert errors == [], errors
   print(f'PASS {width}px {theme}: cuota y fecha; transferencia; evidencia; aprobación con confirmación; histórico; barra vía Realtime')
+  page.evaluate("()=>{T.available=60000; T.onlyCancelled=true; T.listeners.forEach(f=>f());}")
+  page.locator("[data-customer-view=credits]").first.click()
+  expect(panel).to_contain_text('No pudimos verificar una cuota vigente')
+  expect(panel).to_contain_text('No transfieras por ahora')
+  expect(panel.get_by_text('Pagar cuota',exact=True)).to_have_count(0)
   ctx.close()
  browser.close()
