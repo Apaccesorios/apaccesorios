@@ -65,6 +65,7 @@
       <h3>Transferencia del pedido</h3>
       <p data-gc-bank-note></p>
       <p class="muted" data-gc-switch-note hidden>Esta reserva quedó por transferencia. Si aún no has pagado y prefieres contraentrega en Cartago, cancela esta reserva y haz el pedido con esa forma de pago. Si ya pagaste, no la canceles.</p>
+      <div data-gc-transfer-status></div>
       <div data-gc-transfer-progress></div>
       <dl data-gc-account></dl>
       <p class="muted" data-gc-expiry></p>
@@ -78,6 +79,7 @@
     </section>
     <section data-gc-done hidden>
       <h3>Pedido registrado</h3><p data-gc-receipt></p>
+      <div data-gc-detail-status></div>
       <div data-gc-progress></div>
       <p class="ap-gc-dispatch-note" data-gc-dispatch-note hidden>Tu pedido va en camino. Estate pendiente para recibirlo y confirma la entrega solo cuando lo tengas.</p>
       <p class="muted">En esta pestaña, abre Mis pedidos para gestionar tu compra y confirmar la recepción. Si vas a cerrar la pestaña o cambiar de celular, guarda el enlace privado antes de salir.</p>
@@ -505,13 +507,66 @@
     return track;
   }
   const canSendProof=value=>value?.payment_mode==='transferencia'&&['awaiting_payment','proof_rejected','expired'].includes(value?.state);
+  function payableTransfer(value){
+    const expires=Date.parse(String(value.expires_at||''));
+    const bank=value.payment_method;
+    return value.state==='awaiting_payment'&&Number.isFinite(expires)&&expires>Date.now()&&bank&&
+      typeof bank.account_number==='string'&&bank.account_number.trim()&&
+      typeof bank.account_holder==='string'&&bank.account_holder.trim();
+  }
+  function orderOverview(value){
+    const phase=orderPhase(value), state=value.state;
+    let payment='Estado de pago no disponible';
+    let delivery={pending:'Pendiente de confirmación',confirmed:'Pedido confirmado',preparing:'En proceso de envío',
+      shipped:'En camino',delivered:'Recepción confirmada',cancelled:'Pedido cancelado',expired:'Reserva vencida'}[phase]||
+      'Estado de entrega no disponible';
+    let next={pending:'Consulta aquí si el negocio confirma tu pedido.',confirmed:'Consulta aquí el avance del envío.',
+      preparing:'Consulta aquí cuándo sale tu pedido.',shipped:'Confirma la recepción solo cuando tengas el pedido.',
+      delivered:'Si quieres, puedes dejar tu opinión en APeople.',cancelled:'No hagas pagos para este pedido.',
+      expired:'No hagas una nueva transferencia para esta reserva.'}[phase]||'Actualiza Mis pedidos para consultar el estado.';
+    if(value.payment_mode==='contra_entrega'){
+      payment=phase==='cancelled'?'Pago contra entrega · Pedido cancelado':phase==='delivered'?'Pago contra entrega · Cobro no verificado aquí':'Pagas al recibir';
+    }else if(value.payment_mode==='transferencia'){
+      const expires=Date.parse(String(value.expires_at||''));
+      const expired=phase==='expired'||(state==='awaiting_payment'&&Number.isFinite(expires)&&expires<=Date.now());
+      if(expired)delivery='Reserva vencida';
+      if(state==='approved')payment='Transferencia aprobada';
+      else if(state==='proof_pending'){
+        payment='Comprobante en revisión';
+        next='Espera la revisión. No vuelvas a transferir.';
+      }else if(state==='late_review'){
+        payment='Comprobante recibido fuera de plazo · En revisión';
+        next='Espera el resultado. Enviar el comprobante no reactiva la reserva.';
+      }else if(state==='late_resolved'){
+        payment='Revisión del comprobante finalizada';
+        next='No hagas una nueva transferencia. Si tienes dudas sobre el resultado, contacta con el negocio.';
+      }else if(phase==='cancelled')payment='Transferencia · Pedido cancelado';
+      else if(state==='proof_rejected'){
+        payment='Comprobante no aprobado';
+        next='Si ya pagaste, envía el comprobante correcto. No hagas un pago nuevo.';
+      }else if(expired){
+        payment='Plazo de transferencia vencido';
+        next='No transfieras. Si ya pagaste, envía el comprobante para revisión.';
+      }else if(state==='awaiting_payment'){
+        payment='Pendiente de transferencia';
+        next=payableTransfer(value)?'Transfiere el total indicado antes del vencimiento y envía el comprobante.':
+          'Consulta el detalle antes de transferir. Si no aparecen datos de pago vigentes, no transfieras.';
+      }else payment='Transferencia · Verificación no disponible';
+    }
+    if(phase==='shipped')next='Confirma la recepción solo cuando tengas el pedido.';
+    if(phase==='delivered')next=window.apGuestReview?.open?'Si quieres, deja tu opinión en APeople.':'No tienes pasos pendientes para la entrega.';
+    const list=el('dl');list.className='ap-gc-order-overview';
+    for(const [label,description] of [['Pago',payment],['Entrega',delivery],['Qué sigue',next]]){
+      const row=el('div');row.append(el('dt',label),el('dd',description));list.append(row);
+    }
+    return list;
+  }
   function showTransfer(value){
     const ending=value.sale_id.slice(0,8);
     const expires=Date.parse(String(value.expires_at||''));
     const bank=value.payment_method;
-    const canPay=value.state==='awaiting_payment'&&Number.isFinite(expires)&&expires>Date.now()&&bank&&
-      typeof bank.account_number==='string'&&bank.account_number.trim()&&
-      typeof bank.account_holder==='string'&&bank.account_holder.trim();
+    const canPay=payableTransfer(value);
+    q('transfer-status').replaceChildren(orderOverview(value));
     q('account').replaceChildren();
     q('bank-note').textContent=canPay?
       'Pedido #'+ending+'. Transfiere exactamente '+money(value.total)+' a estos datos y adjunta el comprobante.':
@@ -540,6 +595,7 @@
       showTransfer(value);showPart('transfer');return;
     }
     q('receipt').textContent='Pedido #'+ending+' · '+money(value.total)+'. '+statusText(value)+'.';
+    q('detail-status').replaceChildren(orderOverview(value));
     q('progress').replaceChildren(orderProgress(value));
     const shipped=value.order_status==='shipped';
     q('receive').hidden=!shipped;
@@ -698,7 +754,7 @@
       b.type='button';b.className=kind;b.dataset.gcOrderAction='';
       b.addEventListener('click',task);actions.append(b);
     };
-    card.append(status,orderProgress(r),total);
+    card.append(status,orderOverview(r),orderProgress(r),total);
     if(r.order_status==='shipped'){
       const note=el('p',dispatchNote);
       note.className='ap-gc-dispatch-note';

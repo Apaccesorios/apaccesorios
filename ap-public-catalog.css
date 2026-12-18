@@ -30,7 +30,10 @@
   padding-bottom: calc(var(--ap-public-dock-height) + var(--ap-public-fab-size) + var(--ap-public-fab-gap) + 8px);
   min-width: 0;
 }
-.ap-public-home #apPublicMessage{margin:.5rem 0;min-height:1.4em}
+.ap-public-search-status{display:flex;align-items:center;justify-content:space-between;gap:.5rem .8rem;flex-wrap:wrap;margin-block:.5rem}
+.ap-public-home #apPublicMessage{margin:.25rem 0;min-height:1.4em}
+.ap-public-search-status #apPublicResetFilters{min-height:44px;max-width:100%;font-size:.875rem}
+.ap-public-home #apPublicMessage:focus:not(:focus-visible){outline:none}
 .ap-public-home [data-ap-install]{margin-top:1rem}
 .ap-public-bottom {
   position: fixed;

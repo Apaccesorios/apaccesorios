@@ -237,7 +237,7 @@ with sync_playwright() as pw:
             assert page.evaluate("GC.calls.filter(x=>x[0]==='ap_guest_cancel_transfer').length")==0
             d.get_by_label('Foto del comprobante').set_input_files({'name':'prueba.jpg','mimeType':'image/jpeg','buffer':bytes([255,216,255,224])})
             d.get_by_role('button',name='Enviar comprobante').click()
-            expect(d.get_by_text('Comprobante en revisión',exact=False)).to_be_visible()
+            expect(d.get_by_text('Comprobante en revisión',exact=True)).to_be_visible()
             expect(d.get_by_text('TEST-4242')).to_have_count(0)
             events=page.evaluate("GC.calls.filter(c=>c[0]==='ap_guest_order_create')")
             assert len(events)==3 and len({e[1]['p_request_id'] for e in events})==1

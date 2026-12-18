@@ -11,7 +11,10 @@
   const showing=()=>!catalog.hidden&&!login.hidden;
   const cartBadge=el('apPublicCartBadge'), refreshBtn=el('apPublicCheckoutRefresh');
   const result=el('apPublicResults'), message=el('apPublicMessage'), query=el('apPublicQuery'), category=el('apPublicCategory');
-  const sort=el('apPublicSort'), availableOnly=el('apPublicAvailable');
+  const sort=el('apPublicSort'), availableOnly=el('apPublicAvailable'), resetFilters=el('apPublicResetFilters');
+  const hasFilters=()=>!!(query.value.trim()||category.value||availableOnly?.checked);
+  const changedOrder=()=>!!sort?.value&&sort.value!=='name_asc';
+  const syncReset=()=>{if(resetFilters)resetFilters.hidden=!hasFilters()&&!changedOrder();};
   const count=el('apPublicCartCount'), submit=el('apGuestBeginCheckout'), more=el('apPublicMore');
   const status=el('apPublicCartStatus'), items=new Map(), products=new Map(), size=30;
   const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i, storeKey='ap-public-cart-v1';
@@ -195,6 +198,7 @@
     return card;
   }
   async function load(reset){
+    syncReset();
     const token=++request;
     offset=reset?0:offset;
     const filters={p_query:query.value.trim(),p_category:category.value,p_offset:offset,
@@ -225,7 +229,9 @@
       }
       if(isHome)writeSnapshot(rows);
       offset+=data.length;more.hidden=data.length<size;
-      message.textContent=result.childElementCount?'Mostrando '+result.childElementCount+' productos.':'No encontramos productos.';
+      const visible=result.childElementCount;
+      message.textContent=visible===1?'Mostrando 1 producto.':visible?'Mostrando '+visible+' productos.':
+        hasFilters()?'No encontramos productos con esos filtros.':'Todavía no hay productos para mostrar.';
     }catch{
       if(token!==request||!showing())return;
       if(reset)more.hidden=true;
@@ -293,10 +299,18 @@
   more.addEventListener('click',()=>void load(false));
   query.addEventListener('input',()=>{
     // Invalidate old search responses immediately; don't wait for the debounce.
-    ++request;clearTimeout(debounce);debounce=setTimeout(()=>void load(true),250);
+    ++request;syncReset();clearTimeout(debounce);debounce=setTimeout(()=>void load(true),250);
   });
   category.addEventListener('change',()=>{clearTimeout(debounce);void load(true);});
   for(const input of [sort,availableOnly])input?.addEventListener('change',()=>{clearTimeout(debounce);void load(true);});
+  resetFilters?.addEventListener('click',()=>{
+    clearTimeout(debounce);
+    query.value='';category.value='';
+    if(sort)sort.value='name_asc';
+    if(availableOnly)availableOnly.checked=false;
+    void load(true);
+    message.focus({preventScroll:true});
+  });
   const guestHistory=el('apPublicGuestHistory');
   guestHistory?.addEventListener('click',()=>{
     if(typeof window.apGuestCheckout?.openOrders==='function')window.apGuestCheckout.openOrders();

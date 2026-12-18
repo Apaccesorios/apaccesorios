@@ -115,3 +115,8 @@
 #apGuestCheckout .ap-gc-tracking summary span { display: block; margin: .3rem 0 0 1rem; color: var(--muted); font-size: .88rem; }
 #apGuestCheckout .ap-gc-tracking > input { margin-top: .75rem; width: 100%; }
 #apGuestCheckout .ap-gc-tracking > p:empty { display: none; }
+
+#apGuestCheckout .ap-gc-order-overview { display:grid; gap:.65rem; margin:.75rem 0; padding:.8rem; border:1px solid var(--line); border-radius:12px; background:var(--bg); }
+#apGuestCheckout .ap-gc-order-overview > div { display:grid; grid-template-columns:minmax(4.3rem,auto) minmax(0,1fr); gap:.6rem; }
+#apGuestCheckout .ap-gc-order-overview dt { font-weight:700; color:var(--text); }
+#apGuestCheckout .ap-gc-order-overview dd { margin:0; color:var(--muted); overflow-wrap:anywhere; }

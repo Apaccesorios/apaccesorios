@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-retomar-pedido-v23';
+const CACHE = 'ap-accesorios-catalogo-estados-v24';
 
 const FILES = [
   './',
@@ -11,11 +11,11 @@ const FILES = [
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',
   './ap-review-photos.js?v=1',
-  './ap-guest-checkout.js?v=10-retomar',
-  './ap-guest-checkout.css?v=7-enlace-privado',
+  './ap-guest-checkout.js?v=11-estados',
+  './ap-guest-checkout.css?v=8-estados',
   './ap-customer-spacing.css?v=1',
-  './ap-public-catalog.css?v=14-confirmar',
-  './ap-public-catalog.js?v=11-carrito',
+  './ap-public-catalog.css?v=15-filtros',
+  './ap-public-catalog.js?v=12-filtros',
   './ap-product-share.js?v=1',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
