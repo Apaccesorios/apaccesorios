@@ -1,0 +1,58 @@
+/* Admin inbox for guest-order support. Uses AP's light and dark tokens. */
+.ap-guest-admin-help {
+  box-sizing: border-box;
+  inline-size: min(100% - 1.5rem, 38rem);
+  max-inline-size: 100%;
+  max-block-size: min(86dvh, 44rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 1.15rem;
+  color: var(--text);
+  background: var(--panel);
+  color-scheme: dark;
+  scrollbar-color: var(--line) var(--panel);
+}
+body.light .ap-guest-admin-help { color-scheme: light; }
+.ap-guest-admin-help::backdrop {background: rgba(0,0,0,.64);}
+.ap-gah-head {
+  position: sticky; top: 0; z-index: 1;
+  display: grid; grid-template-columns: minmax(0,1fr) auto;
+  align-items: center; gap: .8rem;
+  padding: .85rem 1rem;
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.ap-gah-head h2 { margin: 0; font-size: clamp(1.03rem, 4.5vw, 1.4rem); line-height: 1.25; overflow-wrap: anywhere; }
+.ap-gah-head h2:focus { outline: none; }
+.ap-gah-head .ap-gah-close {display: grid; place-items: center; min-width:44px; min-height:44px; padding: 0; border-radius: .75rem;}
+.ap-gah-close svg { width:19px;height:19px; }
+.ap-gah-content {display:grid; min-width:0; gap:1rem; padding: .9rem 1rem 1rem;}
+.ap-gah-content :is(p,h3) {margin:0;overflow-wrap:anywhere;}
+.ap-gah-tools {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.7rem;align-items:end;}
+.ap-gah-filter {display:grid;gap:.4rem;min-width:0;font-size:.86rem;font-weight:750;color:var(--text);}
+.ap-gah-select {display:block;position:relative;min-width:0;}
+.ap-gah-select select, .ap-gah-case textarea {
+  width:100%;min-width:0;min-height:44px;box-sizing:border-box;
+  border:1px solid var(--line);border-radius:.7rem;background:var(--bg);color:var(--text);
+  font:inherit;
+}
+.ap-gah-select select { -webkit-appearance:none; appearance:none; padding:.55rem 2.1rem .55rem .7rem; cursor:pointer; }
+.ap-gah-select select option { background:var(--panel);color:var(--text);}
+.ap-gah-chevron {position:absolute;inline-size:18px;block-size:18px;inset-inline-end:.65rem;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--gold);}
+.ap-gah-refresh {min-height:44px;}
+.ap-gah-status:empty,.ap-gah-list:empty,.ap-gah-case form [role="status"]:empty {display:none;}
+.ap-gah-list,.ap-gah-case,.ap-gah-case>div,.ap-gah-case form,.ap-gah-case form label {display:grid;gap:.55rem;min-width:0;}
+.ap-gah-empty,.ap-gah-case {padding:.85rem;border:1px solid var(--line);border-radius:.85rem;background:var(--bg);}
+.ap-gah-empty p {margin-top:.35rem;}
+.ap-gah-case h3 {font-size:1rem;}
+.ap-gah-case form {border-top:1px solid var(--line);padding-top:.75rem;}
+.ap-gah-case label {font-weight:750;}
+.ap-gah-case textarea {display:block;resize:vertical;padding:.6rem;}
+.ap-gah-case form button {min-height:44px;justify-self:start;}
+.ap-guest-admin-help :is(select,textarea,button):focus-visible {outline:2px solid var(--gold);outline-offset:2px;}
+@media (max-width:350px){
+  .ap-gah-tools {grid-template-columns:1fr;gap:.6rem;}
+  .ap-gah-refresh {justify-self:stretch;}
+}

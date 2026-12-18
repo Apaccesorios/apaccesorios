@@ -18,7 +18,7 @@ stub=stub.replace("if(name==='ap_guest_orders')", """if(name==='ap_guest_support
       if(name==='ap_guest_orders')""")
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ['CHROMIUM_PATH'],args=['--no-sandbox'])
- for w in [320,390,1024]:
+ for w,theme in [(320,"dark"),(390,"dark"),(390,"light"),(1024,"light")]:
   c=b.new_context(viewport={'width':w,'height':800},service_workers='block')
   c.route('**/vendor/supabase-2.120.1.js*',lambda r:r.fulfill(content_type='application/javascript',body=stub))
   c.route('**/ap-public-catalog.js*',lambda r:r.fulfill(content_type='application/javascript',body=''))
@@ -46,6 +46,19 @@ with sync_playwright() as p:
   }""")
   page.get_by_role('button',name='Ayuda de compras sin cuenta',exact=True).click()
   a=page.get_by_role('dialog',name='Ayuda de compras sin cuenta')
+  if theme=='light':page.evaluate("document.documentElement.classList.add('light');document.body.classList.add('light')")
+  select=a.get_by_label('Estado de las solicitudes')
+  expect(a.get_by_role('heading',name='Ayuda de compras sin cuenta')).to_be_visible()
+  expect(page.locator('#apGuestSupportAdminEntry .more-icon svg')).to_have_count(1)
+  expect(page.locator('#apGuestSupportAdminEntry small')).to_have_text('Atiende las solicitudes de compradores invitados')
+  colors=select.evaluate("(e)=>{const s=getComputedStyle(e);return [s.backgroundColor,s.color,s.appearance,s.colorScheme]}")
+  assert colors==(['rgb(9, 9, 9)','rgb(245, 245, 245)','none','dark'] if theme=='dark' else ['rgb(244, 244, 242)','rgb(23, 23, 23)','none','light']),colors
+  assert select.bounding_box()['height']>=44
+  assert a.get_by_role('button',name='Cerrar',exact=True).bounding_box()['height']>=44
+  assert a.evaluate('(e)=>e.scrollWidth<=e.clientWidth')
+  expect(a.get_by_role('heading',name='Ayuda de compras sin cuenta')).to_be_focused()
+  if w==390 and os.getenv('AP_THEME_SHOTS'):a.screenshot(path=os.path.join(os.environ['AP_THEME_SHOTS'],theme+'.png'))
+
   a.get_by_label('Respuesta para el comprador').fill('<b>Respuesta</b> sintética')
   a.get_by_role('button',name='Responder y resolver').click()
   expect(a.get_by_text('Respuesta guardada y solicitud resuelta.')).to_be_visible()
@@ -54,11 +67,12 @@ with sync_playwright() as p:
   expect(a.locator('b',has_text='Respuesta')).to_have_count(0)
   assert page.evaluate('calls.filter(c=>c.name.startsWith("ap_admin_")).every(c=>!c.isGuest)')
   a.get_by_role('button',name='Cerrar',exact=True).click()
+  expect(page.locator('#apGuestSupportAdminEntry')).to_be_focused()
   page.evaluate("""() => {document.querySelector('#adminSection').hidden=true;document.querySelector('#loginSection').hidden=false;window.apGuestCheckout.openOrders();}""")
   d.get_by_role('button',name='Ver pedido #',exact=False).click()
   d.get_by_text('Necesito ayuda con este pedido',exact=True).click()
   expect(d.get_by_text('Respuesta de AP Accesorios: <b>Respuesta</b> sintética',exact=True)).to_be_visible()
   assert d.evaluate('(e)=>e.scrollWidth<=e.clientWidth')
-  print('PASS',w,'guest own original tab, explicit report, admin resolve and reply, escaped notes')
+  print('PASS',w,theme,'guest own original tab, explicit report, admin resolve and reply, escaped notes')
   c.close()
  b.close()

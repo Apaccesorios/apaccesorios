@@ -71,30 +71,62 @@
   const api=supabaseClient, admin=document.getElementById('adminSection');
   const grid=document.querySelector('#adminMoreView .more-grid');
   if(!admin||!grid)return;
-  const dialog=el('dialog',null,'ap-profile-dialog');
-  dialog.setAttribute('aria-label','Ayuda de compras sin cuenta');
-  const refreshStatus=status(), list=el('div');
+  const dialog=el('dialog',null,'ap-guest-admin-help');
+  const title=el('h2','Ayuda de compras sin cuenta');title.id='apGuestAdminHelpTitle';title.tabIndex=-1;
+  dialog.setAttribute('aria-labelledby',title.id);
+  const refreshStatus=status(), list=el('div',null,'ap-gah-list');
+  refreshStatus.className='ap-gah-status muted';
   let revision=0,showOnlyOpen=true,busy=false;
-  const open=button('Ayuda de compras sin cuenta',()=>{
+  const open=button('',()=>{
     if(admin.hidden||dialog.open)return;
-    dialog.showModal();void load();
-  });open.className='more-card';open.setAttribute('aria-haspopup','dialog');
-  const close=button('Cerrar',()=>dialog.close());
+    dialog.showModal();title.focus({preventScroll:true});void load();
+  });
+  open.className='more-card';open.id='apGuestSupportAdminEntry';
+  open.setAttribute('aria-label','Ayuda de compras sin cuenta');
+  open.setAttribute('aria-haspopup','dialog');
+  const makeIcon=(paths,klass)=>{
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','24');svg.setAttribute('height','24');
+    svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');
+    svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');
+    if(klass)svg.setAttribute('class',klass);
+    for(const d of paths){const path=document.createElementNS(ns,'path');path.setAttribute('d',d);svg.append(path);}
+    return svg;
+  };
+  const badge=el('span',null,'more-icon');
+  badge.append(makeIcon(['M4 14v-3a8 8 0 0 1 16 0v3','M7 12H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h1a1 1 0 0 0 1-1z','M17 12h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-1a1 1 0 0 1-1-1z','M17 18c0 2-2 3-5 3h-1']));
+  open.append(badge,el('b','Ayuda de compras sin cuenta'),el('small','Atiende las solicitudes de compradores invitados'),el('em','Ver bandeja'));
+  const close=button('',()=>dialog.close());
+  close.classList.add('ap-gah-close');close.setAttribute('aria-label','Cerrar');
+  close.append(makeIcon(['M6 6l12 12M18 6 6 18']));
   const refresh=button('Actualizar',()=>void load());
-  const mode=el('select');for(const [value,label] of [['open','Abiertas'],['all','Abiertas y resueltas']]){
-    const option=el('option',label);option.value=value;mode.append(option);
+  refresh.classList.add('ap-gah-refresh');
+  const mode=el('select');mode.id='apGuestAdminHelpFilter';
+  for(const [value,text] of [['open','Abiertas'],['all','Abiertas y resueltas']]){
+    const option=el('option',text);option.value=value;mode.append(option);
   }
   mode.addEventListener('change',()=>{showOnlyOpen=mode.value==='open';void load();});
-  dialog.append(el('h2','Ayuda de compras sin cuenta'),el('p','Bandeja separada del chat de clientes registrados. La respuesta se consulta en el pedido; no se envían mensajes externos.','muted'),
-    close,labelText('Estado de las solicitudes',mode),refresh,refreshStatus,list);
+  const filter=el('label','Estado de las solicitudes','ap-gah-filter');filter.htmlFor=mode.id;
+  const select=el('span',null,'ap-gah-select');select.append(mode,makeIcon(['m7 10 5 5 5-5'],'ap-gah-chevron'));filter.append(select);
+  const head=el('header',null,'ap-gah-head');head.append(title,close);
+  const tools=el('div',null,'ap-gah-tools');tools.append(filter,refresh);
+  const content=el('div',null,'ap-gah-content');
+  content.append(el('p','Responde a los compradores invitados. Verán tu mensaje en su pedido.','ap-gah-intro muted'),tools,refreshStatus,list);
+  dialog.append(head,content);
   grid.append(open);document.body.append(dialog);
   const isLive=token=>token===revision&&!admin.hidden&&dialog.open;
   function render(rows){
     list.replaceChildren();
-    if(!rows.length){refreshStatus.textContent='No hay solicitudes en esta vista.';return;}
+    if(!rows.length){
+      refreshStatus.textContent='';
+      const empty=el('div',null,'ap-gah-empty');
+      empty.append(el('strong',showOnlyOpen?'No hay solicitudes abiertas':'No hay solicitudes en esta vista'),
+        el('p',showOnlyOpen?'Las nuevas solicitudes de invitados aparecerán aquí.':'Todavía no hay solicitudes de compras sin cuenta.','muted'));
+      list.append(empty);return;
+    }
     refreshStatus.textContent='Mostrando hasta 25 solicitudes recientes.';
     for(const row of rows){
-      const card=el('article',null,'metric');
+      const card=el('article',null,'ap-gah-case');
       card.append(el('h3','Pedido #'+row.sale_id.slice(0,8)),summarize(row));
       if(row.status==='open'){
         const form=el('form'),reply=textArea(3),send=el('button','Responder y resolver','primary-btn');send.type='submit';
@@ -132,7 +164,7 @@
   }
   dialog.addEventListener('close',()=>{
     ++revision;busy=false;refresh.disabled=false;list.replaceChildren();
-    if(!admin.hidden)open.focus();
+    if(!admin.hidden&&open.isConnected)open.focus({preventScroll:true});
   });
   new MutationObserver(()=>{if(admin.hidden&&dialog.open)dialog.close();}).observe(admin,{attributes:true,attributeFilter:['hidden']});
 })();
