@@ -55,7 +55,7 @@
       }, 8000);
     })();
   </script>
-  <script defer src="ap-install.js?v=2-inicio"></script>
+  <script defer src="ap-install.js?v=3-enlaces"></script>
   <link rel="preconnect" href="https://edazffbsoslkwprogdiv.supabase.co" crossorigin>
   <script defer src="vendor/supabase-2.120.1.js?v=2.120.1" onerror="apBoot.error()"></script>
   <script defer src="product-gallery.js?v=3-catalogo-rapido"></script>
@@ -155,7 +155,7 @@
       #apSuggestionCustomer .aps-choice .aps-choice-display { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="ap-public-catalog.css?v=11-carrito">
+  <link rel="stylesheet" href="ap-public-catalog.css?v=12-inicio">
   <link rel="stylesheet" href="ap-guest-checkout.css?v=2-spacing" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-customer-spacing.css?v=1" media="print" onload="this.media='all'">
 </head>
@@ -211,7 +211,16 @@
             <p class="muted">Explora y compra sin crear una cuenta.</p>
           </div>
         </div>
-        <button type="button" class="secondary-btn ap-guest-share-app" data-ap-share>Compartir aplicación</button>
+        <div class="ap-home-actions">
+          <button type="button" class="secondary-btn ap-guest-share-app" data-ap-share>Compartir aplicación</button>
+          <aside class="ap-install-panel" data-ap-install data-ap-install-guest hidden aria-label="Acceso directo a AP Accesorios">
+            <button type="button" class="secondary-btn" data-ap-install-action aria-controls="apLoginInstallHint" aria-expanded="false">Agregar AP al inicio</button>
+            <div id="apLoginInstallHint" class="ap-install-tip" data-ap-install-hint hidden>
+              <p class="muted" data-ap-install-text aria-live="polite"></p>
+              <button type="button" class="secondary-btn" data-ap-install-hide>Entendido</button>
+            </div>
+          </aside>
+        </div>
         <p id="apPublicHomeNotice" class="muted" role="status" hidden></p>
         <div class="ap-public-controls">
           <label>Buscar <input id="apPublicQuery" type="search" maxlength="100" placeholder="Nombre o descripción"></label>
@@ -222,13 +231,6 @@
         <p id="apPublicMessage" class="muted" role="status">Cargando productos…</p>
         <div id="apPublicResults" class="ap-public-grid"></div>
         <footer class="ap-public-footer"><button type="button" class="secondary-btn" id="apPublicMore" hidden>Ver más productos</button></footer>
-      <aside class="metric" data-ap-install hidden aria-label="Acceso directo a la aplicación">
-        <button type="button" class="secondary-btn" data-ap-install-action aria-controls="apLoginInstallHint" aria-expanded="false">Agregar a la pantalla de inicio</button>
-        <div id="apLoginInstallHint" data-ap-install-hint hidden>
-          <p class="muted" data-ap-install-text></p>
-          <button type="button" class="secondary-btn" data-ap-install-hide>Entendido</button>
-        </div>
-      </aside>
         <nav class="ap-public-bottom" aria-label="Opciones de la tienda">
           <button type="button" id="apPublicCatalogTab" aria-current="page">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -2364,6 +2366,13 @@
     <h2 id="apProductDetailTitle">Ficha del producto</h2>
     <button type="button" class="secondary-btn" data-close autofocus aria-label="Cerrar ficha">Cerrar</button>
   </header>
+  <aside class="ap-install-panel" data-ap-install data-ap-install-guest hidden aria-label="Acceso directo a AP Accesorios">
+    <button type="button" class="secondary-btn" data-ap-install-action aria-controls="apProductInstallHint" aria-expanded="false">Agregar AP al inicio</button>
+    <div id="apProductInstallHint" class="ap-install-tip" data-ap-install-hint hidden>
+      <p class="muted" data-ap-install-text aria-live="polite"></p>
+      <button type="button" class="secondary-btn" data-ap-install-hide>Entendido</button>
+    </div>
+  </aside>
   <p class="muted" role="status"></p>
   <article data-detail></article>
 </dialog>

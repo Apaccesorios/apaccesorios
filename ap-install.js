@@ -4,8 +4,15 @@
   const apple=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const android=/Android/i.test(ua)||navigator.userAgentData?.platform==='Android';
   if(!apple&&!android)return;
-  const display=[matchMedia('(display-mode: standalone)'),matchMedia('(display-mode: fullscreen)'),matchMedia('(display-mode: minimal-ui)')];
+
+  const login=document.getElementById('loginSection');
+  const catalogue=document.getElementById('apPublicCatalog');
+  const guest=()=>!!login&&!!catalogue&&!login.hidden&&!catalogue.hidden;
+  const display=['standalone','fullscreen','minimal-ui'].map(mode=>matchMedia('(display-mode: '+mode+')'));
+  const render=[];
   let pending=null, installed=false;
+  const refreshAll=()=>render.forEach(refresh=>refresh());
+
   window.addEventListener('beforeinstallprompt',event=>{
     if(!android)return;
     event.preventDefault();
@@ -14,54 +21,61 @@
   window.addEventListener('appinstalled',()=>{
     installed=true;
     pending=null;
-    render.forEach(refresh=>refresh());
+    refreshAll();
   });
   display.forEach(mode=>{
-    if(mode.addEventListener)mode.addEventListener('change',()=>render.forEach(refresh=>refresh()));
-    else mode.addListener?.(()=>render.forEach(refresh=>refresh()));
+    if(mode.addEventListener)mode.addEventListener('change',refreshAll);
+    else mode.addListener?.(refreshAll);
   });
-  const render=[];
-  for (const panel of document.querySelectorAll('[data-ap-install]')) {
-  const registration=panel.closest('section');
-  const action=panel.querySelector('[data-ap-install-action]');
-  const hint=panel.querySelector('[data-ap-install-hint]');
-  const text=panel.querySelector('[data-ap-install-text]');
-  const hide=panel.querySelector('[data-ap-install-hide]');
-  if(!registration||!action||!hint||!text||!hide)continue;
-  function toggleHint(show){
-    hint.hidden=!show;
-    action.setAttribute('aria-expanded',String(show));
+
+  for(const panel of document.querySelectorAll('[data-ap-install]')){
+    const container=panel.closest('dialog, section');
+    const action=panel.querySelector('[data-ap-install-action]');
+    const hint=panel.querySelector('[data-ap-install-hint]');
+    const text=panel.querySelector('[data-ap-install-text]');
+    const hide=panel.querySelector('[data-ap-install-hide]');
+    if(!container||!action||!hint||!text||!hide)continue;
+    const dialog=container.tagName==='DIALOG';
+    const canOffer=()=>!installed&&navigator.standalone!==true&&!display.some(mode=>mode.matches)&&
+      (!panel.hasAttribute('data-ap-install-guest')||guest())&&
+      (dialog?container.open:!container.hidden);
+
+    function toggleHint(show){
+      hint.hidden=!show;
+      action.setAttribute('aria-expanded',String(show));
+    }
+    function refresh(){
+      panel.hidden=!canOffer();
+      if(panel.hidden)toggleHint(false);
+    }
+    function guide(){
+      text.textContent=apple
+        ? 'En Safari, toca Compartir → Agregar a Inicio. Activa «Abrir como app web» si aparece y toca Agregar. Si estás dentro de WhatsApp, Instagram u otra app y no ves esa opción, abre este mismo enlace en Safari.'
+        : 'En Chrome, toca ⋮ → Agregar a la pantalla de inicio → Instalar. Si abriste el enlace dentro de otra app, abre este mismo enlace en Chrome.';
+      toggleHint(true);
+    }
+    render.push(refresh);
+    action.addEventListener('click',async()=>{
+      if(!canOffer()||panel.hidden)return;
+      if(!pending){guide();return;}
+      const prompt=pending;
+      pending=null;
+      toggleHint(false);
+      action.disabled=true;
+      try{
+        await prompt.prompt();
+        const choice=await prompt.userChoice;
+        if(choice?.outcome==='accepted'){installed=true;refreshAll();}
+      }catch{
+        if(canOffer())guide();
+      }finally{action.disabled=false;}
+    });
+    hide.addEventListener('click',()=>{toggleHint(false);action.focus();});
+    new MutationObserver(refresh).observe(container,{attributes:true,attributeFilter:[dialog?'open':'hidden']});
+    refresh();
   }
-  function refresh(){
-    panel.hidden=installed||navigator.standalone===true||display.some(mode=>mode.matches);
-    if(panel.hidden)toggleHint(false);
-  }
-  function guide(){
-    text.textContent=apple
-      ? 'En Safari, toca Compartir → Añadir a pantalla de inicio. Si aparece «Abrir como app web», actívalo y toca Añadir. Si abriste el enlace dentro de otra app y no ves esa opción, ábrelo en Safari.'
-      : 'En Chrome, abre el menú ⋮ y toca Instalar aplicación o Agregar a la pantalla de inicio. Si abriste el enlace dentro de otra app, ábrelo en Chrome.';
-    toggleHint(true);
-  }
-  render.push(refresh);
-  action.addEventListener('click',async()=>{
-    if(registration.hidden||panel.hidden)return;
-    if(!pending){guide();return;}
-    const prompt=pending;
-    pending=null;
-    toggleHint(false);
-    action.disabled=true;
-    try{
-      await prompt.prompt();
-      const choice=await prompt.userChoice;
-      if(choice?.outcome==='accepted'){installed=true;render.forEach(refresh=>refresh());}
-    }catch{
-      if(!registration.hidden&&!panel.hidden)guide();
-    }finally{ action.disabled=false; }
-  });
-  hide.addEventListener('click',()=>{toggleHint(false);action.focus();});
-  new MutationObserver(()=>{
-    if(registration.hidden)toggleHint(false);
-  }).observe(registration,{attributes:true,attributeFilter:['hidden']});
-  refresh();
-  }
+
+  const authObserver=new MutationObserver(refreshAll);
+  if(login)authObserver.observe(login,{attributes:true,attributeFilter:['hidden']});
+  if(catalogue)authObserver.observe(catalogue,{attributes:true,attributeFilter:['hidden']});
 })();

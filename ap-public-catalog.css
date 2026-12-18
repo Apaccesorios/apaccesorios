@@ -214,3 +214,30 @@ body.light .ap-public-count { background: var(--light-fill); color: var(--light-
 .ap-cart-clear-question p { margin:0 0 .55rem; }
 .ap-cart-clear-actions { display:flex;flex-wrap:wrap;gap:.5rem; }
 .ap-cart-clear-actions button { min-width:0;flex:1 1 9rem; }
+
+.ap-home-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-start;
+  gap:.55rem;
+  margin:0 0 .65rem;
+}
+.ap-home-actions .ap-guest-share-app,
+.ap-public-home .ap-home-actions .ap-install-panel { margin:0; }
+.ap-install-panel { min-width:0; }
+.ap-install-panel [data-ap-install-action] {
+  min-height:44px;
+  padding:.45rem .85rem;
+  font-size:.85rem;
+}
+.ap-home-actions .ap-install-panel:has([data-ap-install-hint]:not([hidden])) { flex:1 1 100%; }
+.ap-install-tip {
+  margin-top:.55rem;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:.7rem;
+  background:var(--bg);
+}
+.ap-install-tip p { margin:0 0 .55rem;overflow-wrap:anywhere; }
+.ap-install-tip button { min-height:44px; }
+.ap-product-detail > .ap-install-panel { margin-top:.7rem; }
