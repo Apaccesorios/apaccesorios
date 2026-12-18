@@ -2999,3 +2999,38 @@ body.light .customer-order-card {
 .ap-pay-proof img{display:block;max-width:100%;max-height:360px;object-fit:contain;border-radius:10px;margin:.45rem 0}
 .ap-pay-proof a{color:var(--gold)}
 .ap-pay-feedback:not(:empty){border:1px solid var(--gold);padding:.7rem;border-radius:10px;color:var(--text)}
+
+
+/* The tinted area itself receives taps on iOS, not the browser-generated pseudo-backdrop. */
+dialog.ap-viewer-full-overlay[open] {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: rgba(0,0,0,.82);
+  overscroll-behavior: contain;
+}
+dialog.ap-viewer-full-overlay::backdrop { background: transparent; }
+.ap-viewer-full-overlay .ap-viewer-panel {
+  box-sizing: border-box;
+  width: min(94%, 598px);
+  max-height: 88dvh;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--gold);
+  border-radius: 18px;
+  padding: 18px;
+}

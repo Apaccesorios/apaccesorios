@@ -1,11 +1,11 @@
 
-const CACHE = 'ap-accesorios-v37-fotos-rapidas';
+const CACHE = 'ap-accesorios-v38-compartir-borradores-visor';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=18-barra-contraste',
-  './app.js?v=25-fotos-rapidas',
+  './styles.css?v=19-fondo-visor',
+  './app.js?v=26-fondo-visor',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=5',
@@ -21,8 +21,9 @@ const FILES = [
   './ap-notices.css?v=1',
   './ap-loan-pilot.css?v=1',
   './ap-loan-pilot.js?v=1',
-  './ap-catalog-drafts.css?v=1',
-  './ap-catalog-drafts.js?v=1',
+  './ap-catalog-drafts.css?v=2-archivar',
+  './ap-catalog-drafts.js?v=2-archivar',
+  './ap-share.js?v=1',
   './admin-stats.js?v=1',
   './admin-stats.css?v=1',
   './manifest.webmanifest?v=2',

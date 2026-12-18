@@ -58,11 +58,11 @@
   <link rel="preconnect" href="https://edazffbsoslkwprogdiv.supabase.co" crossorigin>
   <script defer src="vendor/supabase-2.120.1.js?v=2.120.1" onerror="apBoot.error()"></script>
   <script defer src="product-gallery.js?v=2-previas"></script>
-  <script defer src="app.js?v=25-fotos-rapidas" onerror="apBoot.error()"></script>
-  <link rel="stylesheet" href="styles.css?v=18-barra-contraste" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
+  <script defer src="app.js?v=26-fondo-visor" onerror="apBoot.error()"></script>
+  <link rel="stylesheet" href="styles.css?v=19-fondo-visor" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
   <link rel="stylesheet" href="ap-loan-pilot.css?v=1" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="ap-catalog-drafts.css?v=1" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ap-catalog-drafts.css?v=2-archivar" media="print" onload="this.media='all'">
 
   <title>AP ACCESORIOS</title>
 
@@ -478,9 +478,10 @@
             <p class="muted">Cartago, Valle del Cauca</p>
           </div>
 
-          <button id="logoutBtn" class="secondary-btn">
-            Salir
-          </button>
+          <div class="ap-profile-buttons">
+            <button type="button" class="secondary-btn" data-ap-share>Compartir aplicación</button>
+            <button id="logoutBtn" class="secondary-btn" type="button">Salir</button>
+          </div>
 
         </div>
 
@@ -1406,6 +1407,7 @@
 
         <div class="ap-profile-buttons">
           <button id="apProfileOpen" class="secondary-btn" type="button">Editar mi perfil</button>
+          <button class="secondary-btn" type="button" data-ap-share>Compartir aplicación</button>
           <button id="customerLogoutBtn" class="secondary-btn" type="button">Cerrar sesión</button>
         </div>
 
@@ -2052,6 +2054,10 @@
   </header>
   <section class="ap-draft-body" data-draft-list>
     <p class="muted">Solo tú ves estos productos. Confirma su precio de venta y existencias para añadirlos al catálogo.</p>
+    <div class="ap-draft-actions ap-draft-modes" aria-label="Estado de borradores">
+      <button class="secondary-btn" type="button" data-draft-mode="active" aria-pressed="true">Activos</button>
+      <button class="secondary-btn" type="button" data-draft-mode="archived" aria-pressed="false">Eliminados</button>
+    </div>
     <div class="ap-draft-search">
       <label for="apDraftQuery">Buscar por nombre, referencia o categoría</label>
       <input id="apDraftQuery" data-draft-query type="search" maxlength="120" placeholder="Buscar borrador…">
@@ -2105,10 +2111,32 @@
         </div>
       </div>
     </form>
+    <div class="ap-draft-actions ap-draft-manage">
+      <button class="secondary-btn" type="button" data-draft-archive hidden>Eliminar borrador</button>
+    </div>
     <p class="ap-draft-feedback" data-draft-result role="status"></p>
   </section>
 </dialog>
-<script defer src="ap-catalog-drafts.js?v=1"></script>
+<script defer src="ap-catalog-drafts.js?v=2-archivar"></script>
+<dialog id="apShareDialog" class="ap-profile-dialog" aria-labelledby="apShareTitle">
+  <header class="ap-profile-head">
+    <h2 id="apShareTitle">Compartir aplicación</h2>
+    <button class="secondary-btn ap-profile-close" type="button" data-ap-share-close aria-label="Cerrar">×</button>
+  </header>
+  <div class="ap-profile-body">
+    <p>Comparte este enlace para que la otra persona pueda entrar a AP Accesorios.</p>
+    <label for="apShareUrl">Enlace público</label>
+    <input id="apShareUrl" type="url" value="https://apaccesorios.github.io/apaccesorios/" readonly>
+    <div class="ap-profile-buttons">
+      <button type="button" class="primary-btn" data-ap-share-copy>Copiar enlace</button>
+      <a class="secondary-btn" data-ap-share-whatsapp target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a class="secondary-btn" data-ap-share-facebook target="_blank" rel="noopener noreferrer">Facebook</a>
+    </div>
+    <p class="muted">Para Instagram u otra app, copia el enlace y pégalo donde quieras compartirlo.</p>
+    <p class="message" data-ap-share-status role="status"></p>
+  </div>
+</dialog>
+<script defer src="ap-share.js?v=1"></script>
 </body>
 </html>
 

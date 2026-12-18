@@ -9958,6 +9958,15 @@ function abrirVisorFotosAPeople(
 
   `;
 
+  if (esProducto) {
+    // iOS can retarget or suppress events from the native dialog backdrop.
+    // The whole viewport is now an interactive element around a separate panel.
+    const panel = document.createElement('div');
+    panel.className = 'ap-viewer-panel';
+    panel.append(...modal.childNodes);
+    modal.append(panel);
+    modal.classList.add('ap-viewer-full-overlay');
+  }
   document.body.appendChild(modal);
 
   const imagen = modal.querySelector(

@@ -129,3 +129,7 @@
     border-radius:18px 18px 0 0;
   }
 }
+
+#apCatalogDrafts .ap-draft-modes { margin: 6px 0 12px; }
+#apCatalogDrafts .ap-draft-manage { margin-top: 14px; }
+#apCatalogDrafts [data-draft-mode][aria-pressed="true"] { border-color:var(--gold); color:var(--gold); }
