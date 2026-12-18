@@ -62,8 +62,9 @@
   <script defer src="ap-transfer.js?v=1"></script>
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=34-rapido" onerror="apBoot.error()"></script>
-  <script defer src="ap-public-catalog.js?v=9-rapido"></script>
+  <script defer src="app.js?v=35-compartir" onerror="apBoot.error()"></script>
+  <script defer src="ap-product-share.js?v=1"></script>
+  <script defer src="ap-public-catalog.js?v=10-compartir"></script>
   <script defer src="ap-guest-checkout.js?v=4"></script>
   <link rel="stylesheet" href="styles.css?v=25-espacios" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
@@ -153,7 +154,7 @@
       #apSuggestionCustomer .aps-choice .aps-choice-display { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="ap-public-catalog.css?v=9-dock">
+  <link rel="stylesheet" href="ap-public-catalog.css?v=10-compartir">
   <link rel="stylesheet" href="ap-guest-checkout.css?v=2-spacing" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-customer-spacing.css?v=1" media="print" onload="this.media='all'">
 </head>
@@ -2357,6 +2358,28 @@
 </dialog>
 <script defer src="ap-referrals.js?v=5-invitados"></script>
 <script defer fetchpriority="low" src="ap-cod.js?v=2-bonos"></script>
+<dialog id="apProductDetail" class="ap-public-dialog ap-product-detail" aria-labelledby="apProductDetailTitle">
+  <header>
+    <h2 id="apProductDetailTitle">Ficha del producto</h2>
+    <button type="button" class="secondary-btn" data-close autofocus aria-label="Cerrar ficha">Cerrar</button>
+  </header>
+  <p class="muted" role="status"></p>
+  <article data-detail></article>
+</dialog>
+<dialog id="apProductShareSheet" class="ap-public-dialog ap-product-share-sheet" aria-labelledby="apProductShareTitle">
+  <header>
+    <h2 id="apProductShareTitle">Compartir producto</h2>
+    <button type="button" class="secondary-btn" data-close aria-label="Cerrar compartir producto">Cerrar</button>
+  </header>
+  <p>Envía este enlace por chat para abrir la ficha del producto directamente.</p>
+  <label for="apProductShareUrl">Enlace del producto</label>
+  <input id="apProductShareUrl" type="text" readonly>
+  <div class="ap-product-share-actions">
+    <button type="button" class="primary-btn" data-copy>Copiar enlace</button>
+    <a class="secondary-btn" data-whatsapp target="_blank" rel="noopener noreferrer">WhatsApp</a>
+  </div>
+  <p role="status" class="muted"></p>
+</dialog>
 <dialog id="apPublicCart" class="ap-public-dialog" aria-labelledby="apPublicCartTitle">
   <header><h2 id="apPublicCartTitle">Tu carrito</h2><button type="button" class="secondary-btn" data-ap-public-close>Seguir explorando</button></header>
   <ul id="apPublicCartRows"></ul>

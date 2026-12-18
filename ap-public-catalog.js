@@ -183,6 +183,8 @@
     add.disabled=previewOnly||p.available===false;
     if(previewOnly)add.dataset.apPublicPreview='';
     card.append(photo,node('h3',p.name),node('p',p.description),node('strong',showPrice(p.sale_price)),add);
+    const share=window.apProductShare?.button(p);
+    if(share)card.append(share);
     return card;
   }
   async function load(reset){
@@ -300,6 +302,6 @@
     catalog.hidden=true;authPanel.hidden=false;syncHome();window.scrollTo(0,0);
     el('email')?.focus({preventScroll:true});
   });
-  window.apPublicCatalog={getCart,clearCart,showCart,enableCheckout(){enabled=true;renderCart();}};
+  window.apPublicCatalog={getCart,clearCart,showCart,showPhotos:photos,enableCheckout(){enabled=true;renderCart();}};
   void restore();syncHome();
 })();

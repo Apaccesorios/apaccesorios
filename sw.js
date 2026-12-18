@@ -1,19 +1,20 @@
 
-const CACHE = 'ap-accesorios-catalogo-rapido-v10';
+const CACHE = 'ap-accesorios-compartir-producto-v11';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=25-espacios',
   './ap-transfer.js?v=1',
-  './app.js?v=34-rapido',
+  './app.js?v=35-compartir',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-checkout.js?v=4',
   './ap-guest-checkout.css?v=2-spacing',
   './ap-customer-spacing.css?v=1',
-  './ap-public-catalog.css?v=9-dock',
-  './ap-public-catalog.js?v=9-rapido',
+  './ap-public-catalog.css?v=10-compartir',
+  './ap-public-catalog.js?v=10-compartir',
+  './ap-product-share.js?v=1',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=7-guia',

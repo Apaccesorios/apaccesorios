@@ -2394,6 +2394,9 @@ function crearTarjeta(product) {
     deleteButton
   );
 
+  const share=window.apProductShare?.button(product);
+  if(share)card.insertBefore(share,deleteButton);
+
   return card;
 }
 
@@ -6631,6 +6634,9 @@ function crearTarjetaCliente(product, priority = false) {
   }
 
   card.append(info, addButton);
+
+  const share=window.apProductShare?.button(product);
+  if(share)card.append(share);
 
   return card;
 }
