@@ -5,10 +5,12 @@
   const secret=/^#pedido=([a-f0-9]{64})$/.exec(location.hash)?.[1];
   const states=[['pending','Recibido · Pendiente de confirmación'],['confirmed','Confirmado'],
     ['preparing','En proceso de envío'],['shipped','Despachado · Pendiente de entrega'],['delivered','Entregado']];
+  const guide=byId('apTrackGuide'), carrier=byId('apTrackCarrier'), number=byId('apTrackGuideNumber');
+  const carriers=new Set(['Servientrega','Inter Rapidísimo','Coordinadora','Envía','TCC','4-72','Deprisa']);
   const base='https://edazffbsoslkwprogdiv.supabase.co';
   const key='sb_publishable_5BYHRIsSwOUJ0mm_O6HLIw_qJPDg5r2';
   async function check(){
-    card.hidden=true;
+    card.hidden=true;guide.hidden=true;carrier.textContent='';number.textContent='';
     if(!secret){
       status.textContent='El enlace de seguimiento está incompleto. Abre el enlace completo que guardaste.';
       refresh.disabled=true;
@@ -38,6 +40,11 @@
       }));
       byId('apTrackNote').textContent=value.status==='cancelled'?'Este pedido fue cancelado.':
         value.status==='shipped'?'Estate pendiente para recibirlo. Para confirmar la entrega, usa Mis pedidos en tu pestaña original.':'';
+      if(['shipped','delivered'].includes(value.status)&&carriers.has(value.carrier)
+        && typeof value.guide_number==='string' && /^[A-Z0-9][A-Z0-9-]{4,30}[A-Z0-9]$/.test(value.guide_number)
+        && /[0-9]/.test(value.guide_number)){
+        carrier.textContent=value.carrier;number.textContent=value.guide_number;guide.hidden=false;
+      }
       status.textContent='Estado actualizado.';
       card.hidden=false;
     }catch{status.textContent='No pudimos consultar el estado. Revisa tu conexión y vuelve a intentar.';}

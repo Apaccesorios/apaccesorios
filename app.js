@@ -6117,13 +6117,14 @@ function mostrarConfirmacionCredito(quote,delivery,recipient,frequency){
   description.textContent=(frequency==='weekly'?'Semanal. ':'Quincenal. ')+
     'Si el pedido se aprueba el '+date(quote.reference_date)+', las cuotas quedarían así. Las fechas definitivas se cuentan desde la aprobación.';
   const rows=document.createElement('ol');
-  quote.installments.forEach(row=>{
+  quote.installments.forEach((row,index)=>{
     const li=document.createElement('li');
-    li.textContent=amount(row.amount)+' · '+date(row.example_due_date)+' ('+row.days_after_approval+' días después)';
+    if(index===0){const first=document.createElement('strong');first.textContent='Primera cuota: ';li.append(first);}
+    li.append(document.createTextNode(amount(row.amount)+' · '+date(row.example_due_date)+' ('+row.days_after_approval+' días después)'));
     rows.append(li);
   });
   const destination=document.createElement('p');
-  destination.textContent='Entrega: '+delivery.address+', '+delivery.barrio+', '+delivery.city+'. Recibe: '+
+  destination.textContent='Entrega: '+delivery.address+', '+delivery.barrio+', '+delivery.city+'. Teléfono: '+delivery.phone+'. Recibe: '+
     (recipient.name||'Cualquier persona en la dirección')+'.';
   const form=document.createElement('form');
   form.method='dialog';form.className='checkout-actions';
@@ -6221,10 +6222,22 @@ async function confirmarPedido() {
       if(out.error)throw out.error;
       const q=out.data;
       const expectedCount=frecuenciaCotizada==='weekly'?4:2;
+      const asCents=v=>{
+        if(v===null||!['number','string'].includes(typeof v)||String(v).trim()==='')return NaN;
+        const n=Number(v)*100;
+        const cents=Math.round(n);
+        return Number.isSafeInteger(cents)&&Math.abs(n-cents)<0.0001?cents:NaN;
+      };
+      const values=[q?.gross,q?.discount,q?.principal,q?.charges,q?.total].map(asCents);
+      const [grossCents,discountCents,principalCents,chargesCents,totalCents]=values;
+      const days=frecuenciaCotizada==='weekly'?7:15;
       if(q?.currency!=='COP'||!/^\d{4}-\d{2}-\d{2}$/.test(q.reference_date)||
-          q.installments?.length!==expectedCount||
-          ![q.gross,q.discount,q.principal,q.charges,q.total].every(v=>v!==null&&Number.isFinite(Number(v)))||
-          !q.installments.every(row=>row.amount!==null&&Number.isFinite(Number(row.amount))&&/^\d{4}-\d{2}-\d{2}$/.test(row.example_due_date))){
+          !Array.isArray(q.installments)||q.installments.length!==expectedCount||
+          !values.every(Number.isSafeInteger)||grossCents<=0||discountCents<0||principalCents<=0||chargesCents<0||
+          grossCents-discountCents!==principalCents||principalCents+chargesCents!==totalCents||
+          !q.installments.every((row,index)=>row&&row.number===index+1&&asCents(row.amount)>0&&
+            row.days_after_approval===days*(index+1)&&/^\d{4}-\d{2}-\d{2}$/.test(row.example_due_date))||
+          q.installments.reduce((sum,row)=>sum+asCents(row.amount),0)!==totalCents){
         throw new Error('No pudimos obtener un plan de cuotas válido. No se ha registrado tu pedido.');
       }
       cotizacion=q;

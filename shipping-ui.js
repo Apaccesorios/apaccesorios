@@ -45,6 +45,76 @@
     generation++;context=null;confirmed=null;
     const node=document.querySelector('#apShippingCheckout');if(node){node.hidden=true;node.replaceChildren()}
   }
+  function typedGuestGuide(orderId) {
+    const details=el('details','ap-shipping-typed-guide');
+    details.append(el('summary','','Datos para el enlace de seguimiento'));
+    const status=el('p','muted');status.setAttribute('role','status');
+    const form=el('form','ap-shipping-typed-guide-form');form.hidden=true;
+    const carrier=el('select'), number=el('input');carrier.required=true;
+    carrier.append(new Option('Selecciona una transportadora',''));
+    for(const [code,name] of [['servientrega','Servientrega'],['interrapidisimo','Inter Rapidísimo'],
+      ['coordinadora','Coordinadora'],['envia','Envía'],['tcc','TCC'],['472','4-72'],['deprisa','Deprisa']]){
+      carrier.append(new Option(name,code));
+    }
+    number.type='text';number.required=true;number.maxLength=32;number.minLength=6;number.autocomplete='off';number.spellcheck=false;
+    const carrierLabel=el('label','','Transportadora'), numberLabel=el('label','','Número de guía');
+    carrierLabel.append(carrier);numberLabel.append(number);
+    const confirmation=el('input');confirmation.type='checkbox';confirmation.required=true;
+    const confirmLabel=el('label','ap-shipping-guide-confirm');confirmLabel.append(confirmation,
+      el('span','','Confirmo que es el número de guía de este pedido, no un dato personal.'));
+    const save=button('Guardar datos de seguimiento',true);save.type='submit';
+    const clear=button('Quitar datos del enlace');clear.hidden=true;
+    const retry=button('Reintentar');retry.hidden=true;
+    form.append(el('p','muted','La transportadora y la guía podrán verse en el enlace privado después del despacho. No escribas nombres, teléfonos, direcciones ni enlaces. La foto de guía se guarda por separado.'),
+      carrierLabel,numberLabel,confirmLabel,save,clear);
+    details.append(status,retry,form);
+    let loaded=false,busy=false,editable=true;
+    function setBusy(value){
+      busy=value;
+      for(const control of [carrier,number,confirmation,save])control.disabled=value||!editable;
+      clear.disabled=retry.disabled=value;
+    }
+    async function load(){
+      if(busy||loaded||!details.open)return;
+      setBusy(true);retry.hidden=true;status.textContent='Consultando datos de seguimiento…';
+      try{
+        const out=await api.rpc('ap_admin_guest_tracking_guide',{p_sale_id:orderId});
+        if(out.error)throw out.error;
+        if(!details.isConnected)return;
+        loaded=true;
+        if(!out.data){
+          status.textContent='Esta opción es para pedidos nacionales de invitados con pago verificado.';return;
+        }
+        editable=out.data.editable!==false;confirmLabel.hidden=save.hidden=!editable;
+        carrier.value=out.data.carrier||'';number.value=out.data.guide_number||'';
+        clear.hidden=!number.value;form.hidden=false;status.textContent='';
+      }catch{status.textContent='No pudimos consultar los datos. Intenta nuevamente.';retry.hidden=false;}
+      finally{setBusy(false);}
+    }
+    async function store(remove){
+      if(busy||!loaded||form.hidden||(!remove&&!editable))return;
+      const guide=number.value.trim().toUpperCase();
+      if(!remove&&(!confirmation.checked||!/^[A-Z0-9][A-Z0-9-]{4,30}[A-Z0-9]$/.test(guide)||!/[0-9]/.test(guide))){
+        status.textContent='Escribe de 6 a 32 caracteres: números, letras o guiones. Confirma que es la guía del pedido.';return;
+      }
+      setBusy(true);status.textContent='Guardando…';
+      try{
+        const out=await api.rpc('ap_admin_save_guest_tracking_guide',{p_sale_id:orderId,
+          p_carrier:remove?null:carrier.value,p_guide:remove?null:guide,p_remove:remove});
+        if(out.error||out.data!==true)throw out.error||Error('save');
+        if(!details.isConnected)return;
+        confirmation.checked=false;
+        if(remove){carrier.value='';number.value='';clear.hidden=true;status.textContent='Datos retirados del enlace.';}
+        else{number.value=guide;clear.hidden=false;status.textContent='Datos guardados. Se muestran después del despacho.';}
+      }catch{status.textContent='No se pudo guardar. Revisa que el pedido tenga el pago verificado e intenta de nuevo.';}
+      finally{setBusy(false);}
+    }
+    details.addEventListener('toggle',()=>{if(details.open)void load();});
+    retry.onclick=()=>void load();
+    form.onsubmit=event=>{event.preventDefault();if(form.reportValidity())void store(false);};
+    clear.onclick=()=>void store(true);
+    return details;
+  }
   async function guideBox(card,order,admin=false){
     if(order.shipping_scope!=='national'||!order.id)return;
     const section=el('section','ap-shipping-box ap-shipping-guide'); 
@@ -52,7 +122,7 @@
     if(admin&&!order.entregaDireccion&&(order.shipping_address||order.shipping_barrio)){
       section.append(el('p','muted',[order.shipping_address,order.shipping_barrio].filter(Boolean).join(' · ')));
     }
-    if(order.status==='cancelled'){card.append(section);return}
+    if(order.status==='cancelled'){if(admin)section.append(typedGuestGuide(order.id));card.append(section);return}
     section.append(el('p','muted','El flete se paga a la transportadora al recibir. No está incluido en el total del pedido.'));
     if(order.status==='shipped')section.append(el('p','muted','Pendiente de confirmación de recepción por el cliente.'));
 
@@ -100,10 +170,11 @@
           note.textContent='No se pudo guardar la guía. Comprueba que el pedido y el pago estén aprobados e intenta de nuevo.';
         }finally{upload.disabled=false;select.disabled=false;}
       };
-      section.append(el('p','muted','Adjunta la foto de la guía antes de marcar el pedido En camino.'),select,upload);
+      section.append(el('p','muted','Adjunta la foto de la guía antes de marcar el pedido En camino.'),select,upload,typedGuestGuide(order.id));
     }else if(admin&&['pending','confirmed','preparing'].includes(order.status)){
       section.append(el('p','muted','Para adjuntar la guía, primero aprueba el comprobante y confirma el pedido.'));
     }
+    if(admin&&order.status==='delivered')section.append(typedGuestGuide(order.id));
     section.append(consult,note,media);card.append(section);
     if(order.status==='delivered'){
       receiptBox(section,order.id);

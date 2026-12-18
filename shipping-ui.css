@@ -49,3 +49,12 @@
 #checkoutConfirmDelivery { margin: 6px 0; min-height: 44px; }
 #checkoutCreditAvailability { margin: 8px 0; }
 .ap-delivery-note { white-space: pre-wrap; }
+
+.ap-shipping-typed-guide{margin-block:.75rem;border:1px solid var(--line);border-radius:.6rem;padding:.65rem}
+.ap-shipping-typed-guide summary{cursor:pointer;min-height:44px;align-content:center}
+.ap-shipping-typed-guide-form{display:grid;gap:.6rem}
+.ap-shipping-typed-guide-form label:not(.ap-shipping-guide-confirm){display:grid;gap:.25rem}
+.ap-shipping-typed-guide-form :is(select,input:not([type=checkbox])){width:100%;min-height:44px;min-width:0}
+.ap-shipping-typed-guide-form button{min-height:44px;white-space:normal}
+.ap-shipping-guide-confirm{display:flex;align-items:center;gap:.45rem;min-height:44px}
+.ap-shipping-guide-confirm input{flex:0 0 auto;accent-color:var(--gold)}

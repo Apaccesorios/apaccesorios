@@ -1,15 +1,15 @@
 
-const CACHE = 'ap-accesorios-seguimiento-privado-v21';
+const CACHE = 'ap-accesorios-fotos-guia-cuotas-v22';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=26-fotos-apeople',
   './ap-transfer.js?v=1',
-  './app.js?v=37-fotos-apeople',
+  './app.js?v=38-primera-cuota',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
-  './ap-guest-review.js?v=1',
+  './ap-guest-review.js?v=2-fotos',
   './ap-review-photos.js?v=1',
   './ap-guest-checkout.js?v=9-seguimiento',
   './ap-guest-checkout.css?v=6-seguimiento',
@@ -22,8 +22,8 @@ const FILES = [
   './ap-push.js?v=7-guia',
   './ap-support.js?v=7-contexto',
   './ap-support.css?v=7-contexto',
-  './shipping-ui.js?v=3',
-  './shipping-ui.css?v=3',
+  './shipping-ui.js?v=4-guia-texto',
+  './shipping-ui.css?v=4-guia-texto',
   './product-gallery.js?v=3-catalogo-rapido',
   './product-gallery.css?v=1',
   './ap-profile.js?v=2-reintentar',
