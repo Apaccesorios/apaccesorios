@@ -27,7 +27,7 @@
     purchase_verified: 'Primera compra verificada · Bono en revisión',
     order_in_progress: 'Primera compra en proceso',
     payment_pending: 'Compra entregada · Pago pendiente de verificar',
-    cash_not_verified: 'Compra entregada · Pago contra entrega no verificable',
+    cash_not_verified: 'Compra entregada · Cobro pendiente de confirmar',
     reward_review: 'Compra entregada y pagada · En revisión',
     credited: 'Generó un bono del 10%',
     cap_reached: 'No generó bono · Límite alcanzado',

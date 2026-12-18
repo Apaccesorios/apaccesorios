@@ -2633,7 +2633,7 @@ async function cargarPedidos() {
 
     adminOrders = data || [];
     await Promise.all([cargarDestinatariosPedidos(adminOrders), window.apShipping?.loadDeliveryDetails(adminOrders)]);
-    await cargarFotosHistoricasPedidosAdmin(adminOrders);
+    await Promise.all([cargarFotosHistoricasPedidosAdmin(adminOrders), window.apCod?.load(adminOrders)]);
     mostrarPedidosAdmin();
 
     ordersMessage.textContent = adminOrders.length
@@ -2904,6 +2904,7 @@ function crearTarjetaPedido(order) {
           : 'No especificada');
 
     card.appendChild(paymentMode);
+    window.apCod?.render(card,order);
   }
 
   
