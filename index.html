@@ -151,7 +151,7 @@
       #apSuggestionCustomer .aps-choice .aps-choice-display { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="ap-public-catalog.css?v=8">
+  <link rel="stylesheet" href="ap-public-catalog.css?v=9-dock">
   <link rel="stylesheet" href="ap-guest-checkout.css?v=2-spacing">
   <link rel="stylesheet" href="ap-customer-spacing.css?v=1">
 </head>
@@ -225,23 +225,27 @@
         </div>
       </aside>
         <nav class="ap-public-bottom" aria-label="Opciones de la tienda">
-          <button type="button" class="ap-public-order" id="apPublicCartCount" aria-haspopup="dialog" aria-label="Realizar pedido, 0 productos">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 7H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
-            <span>Realizar pedido</span><span id="apPublicCartBadge" class="ap-public-count" aria-hidden="true" hidden>0</span>
+          <button type="button" id="apPublicCatalogTab" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Catálogo</span>
           </button>
           <button type="button" id="apPublicGuestHistory" aria-haspopup="dialog">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
             <span>Mis pedidos</span>
           </button>
-          <button type="button" id="apPublicCredit">
+          <button type="button" id="apPublicCredit" aria-label="Solicitar crédito">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M6 14h4"/></svg>
-            <span>Solicitar crédito</span>
+            <span>Créditos</span>
           </button>
           <button type="button" id="apPublicLogin">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/></svg>
             <span>Iniciar sesión</span>
           </button>
         </nav>
+        <button type="button" id="apPublicCartCount" class="ap-public-cart-fab" aria-haspopup="dialog" aria-controls="apPublicCart" aria-label="Abrir carrito, 0 productos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span id="apPublicCartBadge" class="ap-public-count" aria-hidden="true">0</span>
+        </button>
       </section>
 
 
@@ -2368,7 +2372,7 @@
     <button type="button" class="secondary-btn" id="apPublicNextPhoto" aria-label="Foto siguiente" hidden>Siguiente</button>
   </footer>
 </dialog>
-<script defer src="ap-public-catalog.js?v=7"></script>
+<script defer src="ap-public-catalog.js?v=8-dock"></script>
 <script defer src="ap-guest-checkout.js?v=4"></script>
 </body>
 </html>

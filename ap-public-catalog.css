@@ -22,15 +22,97 @@
 #apPublicCartRows{padding:0;list-style:none}
 
 /* The public shop is the entry page, not a dialog over the login form. */
-.ap-public-home{padding-bottom:calc(4.5rem + env(safe-area-inset-bottom,0px));min-width:0}
+/* Match the registered docks. The measured height also handles enlarged text. */
+.ap-public-home {
+  --ap-public-dock-height: calc(47px + var(--nav-bottom-space, env(safe-area-inset-bottom, 0px)));
+  --ap-public-fab-size: 54px;
+  --ap-public-fab-gap: 10px;
+  padding-bottom: calc(var(--ap-public-dock-height) + var(--ap-public-fab-size) + var(--ap-public-fab-gap) + 8px);
+  min-width: 0;
+}
 .ap-public-home #apPublicMessage{margin:.5rem 0;min-height:1.4em}
 .ap-public-home [data-ap-install]{margin-top:1rem}
-.ap-public-bottom{position:fixed;z-index:8;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem;padding:.3rem max(.4rem,env(safe-area-inset-right,0px)) calc(.3rem + env(safe-area-inset-bottom,0px)) max(.4rem,env(safe-area-inset-left,0px));background:var(--bg);color:var(--text);border-top:1px solid var(--line)}
-.ap-public-bottom button{position:relative;display:grid;place-items:center;align-content:center;gap:.12rem;min-height:48px;min-width:0;padding:.15rem .1rem;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--text);font-size:clamp(.67rem,2.8vw,.82rem);font-weight:700;line-height:1.14;text-align:center}
-.ap-public-bottom button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
-.ap-public-bottom svg{width:22px;height:22px}
-.ap-public-bottom .ap-public-order{background:#d6ad55;color:#151515}
-.ap-public-count{position:absolute;top:.22rem;right:.3rem;border-radius:2rem;padding:.13em .42em;background:#151515;color:white;line-height:1.1}
+.ap-public-bottom {
+  position: fixed;
+  z-index: 8;
+  inset: auto 0 0;
+  max-width: 1000px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 2px max(4px, env(safe-area-inset-right, 0px)) var(--nav-bottom-space, env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px));
+  background: var(--bg);
+  color: #d8d8d8;
+  border-top: 1px solid rgba(214, 173, 85, .35);
+  box-shadow: 0 -5px 25px rgba(0, 0, 0, .55);
+}
+.ap-public-bottom button {
+  display: grid;
+  grid-template-rows: 28px 1fr;
+  place-items: center;
+  align-content: start;
+  gap: 2px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 1px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: .625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+.ap-public-bottom svg { width: 25px; height: 25px; }
+.ap-public-bottom [aria-current="page"] { color: var(--gold); }
+.ap-public-bottom [aria-current="page"] svg { filter: drop-shadow(0 0 5px rgba(214, 173, 85, .35)); }
+body.light .ap-public-bottom {
+  background: var(--panel);
+  color: var(--text);
+  border-top-color: var(--line);
+  box-shadow: 0 -4px 16px rgba(66, 49, 18, .13);
+}
+body.light .ap-public-bottom [aria-current="page"] { color: var(--gold2); background: var(--light-tint); }
+body.light .ap-public-bottom [aria-current="page"] svg { filter: none; }
+.ap-public-bottom button:focus-visible, .ap-public-cart-fab:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
+}
+.ap-public-cart-fab {
+  position: fixed;
+  z-index: 9;
+  right: max(18px, calc(env(safe-area-inset-right, 0px) + 8px));
+  bottom: calc(var(--ap-public-dock-height) + var(--ap-public-fab-gap));
+  display: grid;
+  place-items: center;
+  width: var(--ap-public-fab-size);
+  height: var(--ap-public-fab-size);
+  padding: 0;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--gold2);
+  box-shadow: 0 5px 22px rgba(0, 0, 0, .4);
+}
+.ap-public-cart-fab svg { width: 29px; height: 29px; }
+.ap-public-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 20px;
+  background: var(--gold2);
+  color: #171717;
+  font-size: 11px;
+  font-weight: 900;
+}
+body.light .ap-public-cart-fab { box-shadow: var(--light-shadow); }
+body.light .ap-public-count { background: var(--light-fill); color: var(--light-ink-on-fill); }
 
 /* Shared public and signed-in catalogue controls. */
 #apPublicCatalog .ap-public-controls,

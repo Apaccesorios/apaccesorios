@@ -19,7 +19,7 @@ with sync_playwright() as p:
   pg.goto('http://127.0.0.1:'+str(server.server_port))
   expect(pg.get_by_role('heading',name='Nuestro catálogo')).to_be_visible()
   expect(pg.locator('#loginForm')).to_be_hidden()
-  for label in ('Realizar pedido','Solicitar crédito','Iniciar sesión'):
+  for label in ('Catálogo','Mis pedidos','Solicitar crédito','Iniciar sesión'):
    control=pg.locator('.ap-public-bottom').get_by_role('button',name=label,exact=False)
    expect(control).to_be_visible()
    assert control.bounding_box()['height']>=44

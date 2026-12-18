@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-espacios-app-v8';
+const CACHE = 'ap-accesorios-barra-invitado-v9';
 
 const FILES = [
   './',
@@ -12,8 +12,8 @@ const FILES = [
   './ap-guest-checkout.js?v=4',
   './ap-guest-checkout.css?v=2-spacing',
   './ap-customer-spacing.css?v=1',
-  './ap-public-catalog.css?v=8',
-  './ap-public-catalog.js?v=7',
+  './ap-public-catalog.css?v=9-dock',
+  './ap-public-catalog.js?v=8-dock',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=3',
   './ap-push.js?v=7-guia',

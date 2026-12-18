@@ -34,8 +34,36 @@ with sync_playwright() as pw:
         nav=p.get_by_role('navigation',name='Opciones de la tienda')
         expect(nav).to_be_visible()
         assert abs(nav.bounding_box()['y']+nav.bounding_box()['height']-825)<2
+        fab=p.locator('#apPublicCartCount')
+        expect(fab).to_have_accessible_name('Abrir carrito, 0 productos')
+        for theme in ('dark','light'):
+            if theme=='light': p.locator('#themeBtn').click()
+            for inset in (0,20,34):
+                p.evaluate("(n)=>document.documentElement.style.setProperty('--nav-bottom-space',n+'px')",inset)
+                p.wait_for_function("""() => {
+                  const nav=document.querySelector('.ap-public-bottom').getBoundingClientRect();
+                  const fab=document.querySelector('#apPublicCartCount').getBoundingClientRect();
+                  return Math.abs(nav.top-fab.bottom-10)<1;
+                }""")
+                box=nav.bounding_box()
+                cartBox=fab.bounding_box()
+                assert abs(box['height']-(47+inset))<=1, (width,theme,inset,box)
+                assert cartBox['width']==cartBox['height']==54
+                assert abs(cartBox['x']+54-(width-18))<1
+                icons=nav.locator('svg').evaluate_all("els => els.map(e=>e.getBoundingClientRect().top)")
+                assert max(icons)-min(icons)<1
+                assert nav.get_by_role('button').count()==4
+        p.evaluate("document.documentElement.style.removeProperty('--nav-bottom-space')")
+        p.locator('#themeBtn').click()
+        p.evaluate("document.querySelector('#apPublicResults').style.minHeight='1500px'")
+        p.evaluate("window.scrollTo(0,450)")
+        p.wait_for_function("scrollY>=400")
+        before=fab.bounding_box()
+        nav.get_by_role('button',name='Catálogo',exact=True).click()
+        p.wait_for_function('scrollY===0')
+        assert before==fab.bounding_box(), (before,fab.bounding_box())
         p.get_by_role('button',name='Agregar',exact=True).click()
-        nav.get_by_role('button',name='Realizar pedido, 1 producto',exact=True).click()
+        p.get_by_role('button',name='Abrir carrito, 1 producto',exact=True).click()
         cart=p.get_by_role('dialog',name='Tu carrito')
         expect(cart).to_contain_text('110.000')
         expect(cart.get_by_role('button',name='Continuar con mi pedido')).to_be_enabled()
@@ -60,8 +88,9 @@ with sync_playwright() as pw:
         p.locator('#themeBtn').click()
         nav.get_by_role('button',name='Iniciar sesión').click()
         expect(p.locator('#email')).to_be_visible()
+        expect(fab).to_be_hidden()
         p.get_by_role('button',name='Volver al catálogo').click()
-        expect(nav.get_by_role('button',name='Realizar pedido, 1 producto',exact=True)).to_be_visible()
+        expect(p.get_by_role('button',name='Abrir carrito, 1 producto',exact=True)).to_be_visible()
         orders=nav.get_by_role('button',name='Mis pedidos',exact=True)
         expect(orders).to_be_visible()
         assert orders.bounding_box()['width']>=44
@@ -71,6 +100,7 @@ with sync_playwright() as pw:
         guest.get_by_role('button',name='Cerrar compra sin cuenta').click()
         nav.get_by_role('button',name='Solicitar crédito').click()
         expect(p.locator('#registerSection')).to_be_visible()
+        expect(fab).to_be_hidden()
         back=p.locator('#registerSection').get_by_role('button',name='Volver al catálogo',exact=True)
         expect(back).to_have_count(1)
         button_box=back.bounding_box()
@@ -81,7 +111,7 @@ with sync_playwright() as pw:
         assert title.evaluate("e=>document.activeElement===e && getComputedStyle(e).outlineStyle==='none'")
         expect(p.get_by_role('heading',name='Nuestro catálogo')).to_be_visible()
         expect(p.locator('#loginForm')).to_be_hidden()
-        expect(nav.get_by_role('button',name='Realizar pedido, 1 producto',exact=True)).to_be_visible()
+        expect(p.get_by_role('button',name='Abrir carrito, 1 producto',exact=True)).to_be_visible()
         assert not errors,errors
         ctx.close()
         print('PASS catalogue-first, bottom navigation, cart and checkout',width)
