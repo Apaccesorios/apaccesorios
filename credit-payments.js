@@ -138,9 +138,10 @@ window.apCreditPayments = (() => {
         String(a.id).localeCompare(String(b.id)));
       const next = open[0];
       const payments = proofs.data || [];
-      const pending = payments.some(p=>p.status==='pending');
+      const pending = payments.find(p=>p.status==='pending');
       const debt = Math.round(open.reduce((sum,i)=>sum+i.remaining,0)*100)/100;
-      const maximum = Math.min(debt, Number(account.data.used_balance));
+      const usedBalance = Number(account.data.used_balance);
+      const maximum = Math.min(debt, usedBalance);
       const payable = next && !pending && account.data.account_status==='active' && next.remaining<=maximum;
       let methods=[];
       if (payable) {
@@ -149,7 +150,7 @@ window.apCreditPayments = (() => {
         methods = (r.data || []).filter(m=>m.account_number && m.account_holder);
       }
       if (epoch!==userEpoch || !customerView() || formBusy) return;
-      const key = JSON.stringify([next,pending,payable,debt,maximum,methods,payments,bogotaToday()]);
+      const key = JSON.stringify([next,pending,payable,debt,usedBalance,maximum,methods,payments,bogotaToday()]);
       if (renderKey===key && !customerBox.hidden) return;
       renderKey = key;
       customerBox.hidden = false;
@@ -158,11 +159,12 @@ window.apCreditPayments = (() => {
         <p class="eyebrow">PAGOS DE CRÉDITO</p>
         <h3>${next ? (relative==='Venció el' ? 'Cuota pendiente' : 'Próxima cuota') : 'Estás al día con tus cuotas'}</h3>
         ${next ? `<div class="ap-pay-due"><strong>${exactMoney(next.remaining)}</strong><span>${relative} ${escapeHTML(asDate(next.due_date))}</span></div>` : ''}
-        ${pending ? '<p class="ap-pay-callout">Tu comprobante está en revisión. El cupo se actualiza cuando se apruebe.</p>' : ''}
+        <p class="ap-pay-balance">Saldo utilizado: <strong>${Number.isFinite(usedBalance) ? exactMoney(usedBalance) : 'No disponible'}</strong></p>
+        ${pending ? `<p class="ap-pay-callout" role="status">Tu comprobante está en revisión${Number.isFinite(Number(pending.amount)) && Number(pending.amount)>0 ? ' por '+exactMoney(pending.amount) : ''}. No hagas otra transferencia mientras revisamos ese pago. El saldo y el cupo cambian cuando se apruebe.</p>` : ''}
         ${next && !pending && !payable ? '<p class="muted">Por ahora no puedes enviar un comprobante desde esta cuenta. Consulta con la tienda.</p>' : ''}
         ${payable && !methods.length ? '<p class="muted">No hay medios disponibles para transferir en este momento.</p>' : ''}
         ${payable && methods.length ? `<details class="ap-pay-fold">
-          <summary>Cómo pagar</summary>
+          <summary>Pagar cuota</summary>
           <p>Puedes pagar la cuota, adelantar parte de las siguientes o pagar toda tu deuda. Al verificar el pago, el excedente se aplica primero a las cuotas más próximas, sin cambiar sus fechas.</p>
           <form id="apQuotaProof">
             <label for="apQuotaAmount">Monto a pagar</label>

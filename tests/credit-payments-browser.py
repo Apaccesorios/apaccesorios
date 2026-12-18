@@ -73,7 +73,8 @@ with sync_playwright() as p:
   page.locator('[data-customer-view=credits]').first.click()
   panel=page.locator('#customerPaymentPanel')
   expect(panel).to_contain_text('1 de enero de 2027')
-  panel.get_by_text('Cómo pagar').click()
+  expect(panel.locator('.ap-pay-balance')).to_contain_text('50.000')
+  panel.get_by_text('Pagar cuota',exact=True).click()
   amount_field=panel.get_by_label('Monto a pagar')
   expect(amount_field).to_have_value('25000')
   amount_field.fill('24000')
@@ -90,6 +91,9 @@ with sync_playwright() as p:
   panel.get_by_label('Foto del comprobante').set_input_files({'name':'proof.png','mimeType':'image/png','buffer':b'a fixture'})
   panel.get_by_role('button',name='Enviar comprobante').click()
   expect(panel).to_contain_text('Tu comprobante está en revisión')
+  expect(panel).to_contain_text('No hagas otra transferencia')
+  expect(panel.get_by_text('Pagar cuota',exact=True)).to_have_count(0)
+  expect(panel.locator('.ap-pay-balance')).to_contain_text('50.000')
   assert page.evaluate("T.available") == 50000
   assert page.evaluate("T.rpc.find(x=>x.fn==='ap_cliente_registrar_cuota').args.p_installment") == 'installment-1'
   assert page.evaluate("T.rpc.find(x=>x.fn==='ap_cliente_registrar_cuota').args.p_expected_amount") == amount
@@ -120,9 +124,12 @@ with sync_playwright() as p:
   page.locator('[data-customer-view=credits]').first.click()
   if amount==50000:
    expect(panel).to_contain_text('Estás al día con tus cuotas')
+   expect(panel.locator('.ap-pay-balance')).to_contain_text('0')
   else:
    expect(panel).to_contain_text('16 de enero de 2027')
    expect(panel).to_contain_text('15.000')
+   expect(panel.locator('.ap-pay-balance')).to_contain_text('15.000')
+   expect(panel.get_by_text('Pagar cuota',exact=True)).to_be_visible()
   page.locator('[data-customer-view=catalog]').first.click()
   page.evaluate("()=>{T.available=100000;T.listeners.forEach(fn=>fn({}));}")
   expect(page.locator('#customerCreditProgress')).to_have_attribute('style',__import__('re').compile(r'width: 100%'))

@@ -2953,6 +2953,8 @@ body.light .customer-order-card {
 .ap-pay-due{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.35rem .85rem;padding:.8rem 0}
 .ap-pay-due strong{font-size:1.2rem;color:var(--gold)}
 .ap-pay-due span{font-size:.9rem;color:var(--muted)}
+.ap-pay-balance{margin:.15rem 0 .6rem;color:var(--muted)}
+.ap-pay-balance strong{color:var(--text)}
 .ap-pay-callout{padding:.65rem .8rem;border:1px solid var(--line);border-inline-start:3px solid var(--gold);border-radius:8px}
 .ap-pay-fold{margin-top:.7rem;padding:.75rem;border:1px solid var(--line);border-radius:12px}
 .ap-pay-fold summary{color:var(--gold);font-weight:750;cursor:pointer;padding:.35rem .1rem}

@@ -26,3 +26,7 @@
 .ap-referrals-dialog form button { margin: 8px 0; }
 .ap-referral-consent label { display: flex; align-items: flex-start; gap: 8px; }
 .ap-referral-consent label input { width: auto; flex: 0 0 auto; margin-top: 4px; }
+
+.ap-referrals-balance-detail{margin-block:.45rem .75rem}
+.ap-referrals-balance-actions{margin-block:0 .75rem}
+.ap-referrals-balance-actions button{min-height:44px}

@@ -65,7 +65,7 @@
       const {data,error}=await api.rpc('ap_suggestion_send',request);
       if(epoch!==customerEpoch||!visible(customer,clientBox))return;
       if(error||!uuid.test(String(data||'')))throw error||Error('No se confirmó el envío.');
-      request=null;form.reset();clientStatus.textContent='Sugerencia enviada. Gracias por contarnos.';
+      request=null;form.reset();clientStatus.textContent='Sugerencia enviada. Gracias por contarnos. El Buzón no abre una solicitud de soporte. Si necesitas ayuda con un pedido o un pago, usa Abrir Ayuda AP.';
     }catch(error){
       if(epoch===customerEpoch&&visible(customer,clientBox))clientStatus.textContent=error?.code==='P0001'
         ? 'Ya enviaste cinco sugerencias en las últimas 24 horas.'

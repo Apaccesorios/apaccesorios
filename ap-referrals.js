@@ -7,6 +7,18 @@
   const status = get('apReferralsStatus');
   const count = get('apReferralsCount');
   const meter = get('apReferralsMeter');
+  const balanceDetail=document.createElement('p');
+  const balanceAction=document.createElement('button');
+  const balanceActions=document.createElement('div');
+  balanceDetail.className='muted ap-referrals-balance-detail';
+  balanceAction.type='button';
+  balanceAction.className='secondary-btn';
+  balanceActions.className='ap-referrals-balance-actions';
+  balanceDetail.hidden=balanceActions.hidden=true;
+  balanceActions.append(balanceAction);
+  meter.after(balanceDetail,balanceActions);
+  meter.setAttribute('aria-label','Bonos acumulados, incluidos los reservados, de un máximo de 10');
+
   const form = get('apReferralsCreate');
   const label = get('apReferralsLabel');
   const next = get('apReferralsNext');
@@ -105,6 +117,44 @@
       button.disabled = false;
     }
   }
+  const bonus=(n,s,p)=>n+' '+(n===1?s:p);
+  function clearBalance(waiting=false){
+    count.textContent=waiting?'Consultando tus bonos…':'';
+    meter.hidden=true;meter.value=0;
+    balanceDetail.hidden=balanceActions.hidden=true;
+    balanceDetail.textContent='';balanceAction.onclick=null;
+  }
+  async function loadBalance(token){
+    const current=()=>token===epoch&&dialog.open&&!admin;
+    try{
+      const data=await rpc('ap_referrals_checkout_balance');
+      if(!current())return;
+      const {coupons,reserved}=data??{};
+      if(!Number.isInteger(coupons)||coupons<0||coupons>10||
+         !Number.isInteger(reserved)||reserved<0||reserved>coupons)throw Error('Saldo inválido');
+      const available=coupons-reserved;
+      count.textContent=available?bonus(available,'bono disponible','bonos disponibles'):'No tienes bonos disponibles';
+      meter.value=coupons;meter.hidden=false;
+      balanceDetail.textContent=bonus(coupons,'bono acumulado','bonos acumulados')+' de 10 · '+
+        bonus(reserved,'reservado en pedidos','reservados en pedidos')+'. '+
+        (available?'Usa un bono para obtener 10% en los productos de un pedido elegible.':
+          reserved?'Los bonos reservados están vinculados a pedidos en curso.':'Comparte una invitación para empezar a ganar bonos.');
+      balanceDetail.hidden=balanceActions.hidden=false;
+      const view=available?'catalog':reserved?'orders':null;
+      balanceAction.textContent=available?'Ir al catálogo':reserved?'Ver mis pedidos':'Crear una invitación';
+      balanceAction.onclick=()=>{
+        if(!view){label.focus();return;}
+        const destination=document.querySelector('[data-customer-view="'+view+'"]');
+        if(!destination)return;
+        dialog.close();destination.click();destination.focus();
+      };
+    }catch{
+      if(!current())return;
+      count.textContent='No pudimos verificar cuántos bonos puedes usar.';
+      balanceDetail.textContent='Toca Actualizar para volver a consultar tu saldo.';
+      balanceDetail.hidden=false;
+    }
+  }
   async function load() {
     const token = ++epoch;
     const isAdmin = admin;
@@ -112,15 +162,11 @@
     rows.replaceChildren();
     next.disabled = prev.disabled = true;
     status.textContent = 'Cargando referidos…';
+    clearBalance(!isAdmin);
+    if(!isAdmin)void loadBalance(token);
     try {
       const data = await rpc('ap_referrals_list', { p_admin: isAdmin, p_offset: start });
       if (token !== epoch || !dialog.open) return;
-      count.textContent = '';
-      if (!isAdmin) {
-        if (!Number.isInteger(data.coupons) || data.coupons < 0 || data.coupons > 10) throw Error('Saldo inválido');
-        count.textContent = data.coupons + (data.coupons === 1 ? ' bono acumulado' : ' bonos acumulados');
-        meter.value = data.coupons;
-      }
       let guestItems=[];
       if(data.items.length){
         try{
@@ -228,8 +274,7 @@
     newInvite=null;if(shareNew)shareNew.hidden=true;
     rows.replaceChildren();
     form.reset();
-    count.textContent = '';
-    meter.value = 0;
+    clearBalance();
     status.textContent = '';
     get('apReferralsCopy').value = '';
     get('apReferralsCopy').hidden = true;

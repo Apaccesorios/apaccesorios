@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-flete-ayuda-v25';
+const CACHE = 'ap-accesorios-beneficios-cuotas-v26';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=26-fotos-apeople',
+  './styles.css?v=27-pagos-credito',
   './ap-transfer.js?v=1',
   './app.js?v=38-primera-cuota',
   './ap-captcha-config.js?v=3',
@@ -18,7 +18,7 @@ const FILES = [
   './ap-public-catalog.js?v=12-filtros',
   './ap-product-share.js?v=1',
   './vendor/supabase-2.120.1.js?v=2.120.1',
-  './credit-payments.js?v=3',
+  './credit-payments.js?v=4-resumen',
   './ap-push.js?v=7-guia',
   './ap-support.js?v=7-contexto',
   './ap-support.css?v=7-contexto',
@@ -29,12 +29,12 @@ const FILES = [
   './ap-profile.js?v=2-reintentar',
   './ap-profile.css?v=1',
   './ap-notices.js?v=3-limpiar',
-  './ap-suggestions.js?v=3-ayuda',
+  './ap-suggestions.js?v=4-acuse',
   './ap-suggestions.css?v=2-tema',
   './ap-notices.css?v=1',
-  './ap-referrals.js?v=5-invitados',
+  './ap-referrals.js?v=6-saldo',
   './ap-cod.js?v=2-bonos',
-  './ap-referrals.css?v=1',
+  './ap-referrals.css?v=2-saldo',
   './ap-loan-pilot.css?v=1',
   './ap-loan-pilot.js?v=1',
   './ap-catalog-drafts.css?v=2-archivar',
