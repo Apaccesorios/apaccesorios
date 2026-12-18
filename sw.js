@@ -1,12 +1,12 @@
 
-const CACHE = 'ap-accesorios-cuotas-vigentes-v27';
+const CACHE = 'ap-accesorios-pedidos-pendientes-v28';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=27-pagos-credito',
+  './styles.css?v=28-pendientes',
   './ap-transfer.js?v=1',
-  './app.js?v=39-cuotas-vigentes',
+  './app.js?v=40-pendientes',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',

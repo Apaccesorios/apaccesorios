@@ -204,6 +204,8 @@ function showCustomerOrderResult(id){
 
 
 let adminOrders = [];
+let excludedShippedOrders = new Set();
+let shipRemovalReady = false;
 let filtroPedidosAdmin = 'pending';
 let cargandoPedidos = false;
 let procesandoPedido = false;
@@ -2028,6 +2030,8 @@ async function cerrarSesion() {
   adminInventoryState = 'loading';
   actualizarSelectorCategoria('');
   adminOrders = [];
+  excludedShippedOrders = new Set();
+  shipRemovalReady = false;
   customerOrders = [];
   mediosPagoDisponibles = [];
 
@@ -2716,6 +2720,8 @@ document.getElementById('refreshProductsBtn')
 
 async function cargarPedidos() {
   if (cargandoPedidos) return;
+  const ordersSession = cartSession;
+  const liveOrders = () => ordersSession === cartSession && !adminSection?.hidden;
 
   const ordersList = document.getElementById('ordersList');
   const ordersMessage = document.getElementById('ordersMessage');
@@ -2775,6 +2781,9 @@ async function cargarPedidos() {
       `)
       .order('sale_date', { ascending: false });
 
+    const exclusions = Promise.resolve()
+      .then(()=>supabaseClient.rpc('ap_admin_order_archives'))
+      .catch(()=>({error:true}));
     let { data, error } = await consultar(true);
     if (error && ['42703','PGRST204'].includes(error.code) &&
         /product_snapshot_captured|product_image_snapshot/.test(error.message || '')) {
@@ -2783,20 +2792,24 @@ async function cargarPedidos() {
     if (error) throw error;
 
     const orders = data || [];
-    await Promise.all([
-      cargarDestinatariosPedidos(orders), window.apShipping?.loadDeliveryDetails(orders),
+    if (!liveOrders()) return;
+    const [removed] = await Promise.all([
+      exclusions, cargarDestinatariosPedidos(orders), window.apShipping?.loadDeliveryDetails(orders),
       cargarFotosHistoricasPedidosAdmin(orders), window.apCod?.load(orders),
       transferModule()?.adminFlags(orders).catch(()=>{})
     ]);
-    if (adminSection?.hidden) return;
+    if (!liveOrders()) return;
+    shipRemovalReady=!removed?.error&&Array.isArray(removed?.data)&&removed.data.every(id=>typeof id==='string');
+    if(shipRemovalReady)excludedShippedOrders=new Set(removed.data);
     adminOrders = orders;
     mostrarPedidosAdmin();
 
     ordersMessage.textContent = adminOrders.length
-      ? 'Pedidos consultados correctamente.'
+      ? (shipRemovalReady?'Pedidos consultados correctamente.':'Pedidos cargados. No pudimos comprobar las exclusiones de Despachados.')
       : 'Todavía no tienes pedidos registrados.';
 
   } catch (error) {
+    if(!liveOrders())return;
     console.error('Error consultando pedidos:', error);
 
     ordersMessage.textContent =
@@ -2828,6 +2841,7 @@ function mostrarPedidosAdmin() {
   const filtro = filtroPedidosAdmin;
   const counts = new Map();
   for (const order of adminOrders) {
+    if(order.status==='shipped'&&excludedShippedOrders.has(order.id))continue;
     counts.set(order.status, (counts.get(order.status) ?? 0) + 1);
   }
   let titulo = 'Todos los pedidos';
@@ -2844,7 +2858,8 @@ function mostrarPedidosAdmin() {
   document.getElementById('ordersCategoryHeading').textContent = titulo;
   document.getElementById('showAllOrdersBtn').setAttribute('aria-pressed', String(!filtro));
 
-  const pedidosFiltrados = adminOrders.filter(order => !filtro || order.status === filtro);
+  const pedidosFiltrados = adminOrders.filter(order => !filtro ||
+    (order.status === filtro && !(filtro==='shipped'&&excludedShippedOrders.has(order.id))));
   ordersCount.textContent = pedidosFiltrados.length + (pedidosFiltrados.length === 1 ? ' pedido' : ' pedidos');
   ordersList.replaceChildren();
 
@@ -2949,6 +2964,80 @@ function crearProductoPedidoAdmin(item) {
   }
   row.appendChild(text);
   return row;
+}
+
+// Changes the administrative queue only, not the status of a sale.
+function controlPendienteDespacho(order){
+  if(!shipRemovalReady||order.status!=='shipped')return null;
+  const session=cartSession;
+  const current=()=>session===cartSession&&!adminSection?.hidden;
+  const removed=excludedShippedOrders.has(order.id);
+  const area=document.createElement('details');area.className='ap-order-removal';
+  const heading=document.createElement('summary');heading.textContent=removed?'Quitado de pendientes':'Eliminar de pendientes';
+  const note=document.createElement('p');note.className='muted';
+  note.textContent=removed?'Esta venta sigue en Ver todos. Quitarla no cambió su estado.':
+    'Sale de Despachados. No registra una entrega ni modifica el pago, el inventario o el seguimiento del cliente.';
+  const feedback=document.createElement('p');feedback.setAttribute('role','status');feedback.className='message';
+  const actions=document.createElement('div');actions.className='ap-order-removal-actions';
+  const button=(label,type='button')=>{
+    const b=document.createElement('button');b.className='secondary-btn';b.type=type;b.textContent=label;return b;
+  };
+  area.append(heading,note);
+  async function save(remove,observation,main){
+    if(!current()||!area.isConnected||main.disabled)return;
+    main.disabled=true;feedback.textContent='Guardando…';
+    try{
+      const {data,error}=await supabaseClient.rpc('ap_admin_order_set_archived',{
+        p_sale_id:order.id,p_archived:remove,p_observacion:observation
+      });
+      if(!current())return;
+      if(error||data!==remove)throw Error('queue update');
+      if(remove)excludedShippedOrders.add(order.id);else excludedShippedOrders.delete(order.id);
+      mostrarPedidosAdmin();
+      document.getElementById('ordersMessage').textContent=remove?'Pedido quitado de Despachados.':'Pedido devuelto a Despachados.';
+    }catch{
+      if(current()&&area.isConnected)feedback.textContent='No se pudo aplicar el cambio. Actualiza Pedidos y vuelve a intentar.';
+    }finally{
+      if(current()&&main.isConnected)main.disabled=false;
+    }
+  }
+  if(removed){
+    const view=button('Ver observación'),restore=button('Volver a Despachados');
+    const saved=document.createElement('p');saved.className='ap-order-removal-note';saved.hidden=true;
+    view.addEventListener('click',async()=>{
+      if(!current()||view.disabled)return;
+      view.disabled=true;feedback.textContent='Consultando observación…';
+      try{
+        const {data,error}=await supabaseClient.rpc('ap_admin_order_archive_note',{p_sale_id:order.id});
+        if(!current()||!area.isConnected)return;
+        if(error)throw Error('observation');
+        saved.textContent=typeof data==='string'&&data.trim()?data:'No hay una observación disponible.';
+        saved.hidden=false;feedback.textContent='';
+      }catch{if(current()&&area.isConnected)feedback.textContent='No pudimos consultar la observación.';}
+      finally{if(current()&&view.isConnected)view.disabled=false;}
+    });
+    restore.addEventListener('click',()=>void save(false,null,restore));
+    actions.append(view,restore);area.append(actions,saved);
+  }else{
+    const form=document.createElement('form');
+    const label=document.createElement('label');label.textContent='Observación (solo administración)';
+    const input=document.createElement('textarea');input.name='observacion';input.required=true;input.maxLength=300;input.rows=3;
+    input.placeholder='Escribe el motivo por el que lo quitas de pendientes';
+    label.append(input);
+    const apply=button('Confirmar eliminación de pendientes','submit');
+    const cancel=button('Volver sin cambios');
+    cancel.addEventListener('click',()=>{if(!apply.disabled){form.reset();input.setCustomValidity('');feedback.textContent='';area.open=false;heading.focus();}});
+    input.addEventListener('input',()=>input.setCustomValidity(''));
+    form.addEventListener('submit',event=>{
+      event.preventDefault();
+      const verified=input.value.trim();
+      if(!verified||verified.length>300){input.setCustomValidity('Escribe una observación de 1 a 300 caracteres.');input.reportValidity();return;}
+      void save(true,verified,apply);
+    });
+    actions.append(apply,cancel);form.append(label,actions);area.append(form);
+  }
+  area.append(feedback);
+  return area;
 }
 
 function crearTarjetaPedido(order) {
@@ -3421,6 +3510,8 @@ function crearTarjetaPedido(order) {
     card.appendChild(cancelButton);
   }
 
+  const removal=controlPendienteDespacho(order);
+  if(removal)card.appendChild(removal);
   return card;
 }
 

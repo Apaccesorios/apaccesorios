@@ -3154,3 +3154,12 @@ body.light {
 .ap-review-photos-opt-in input[type="file"] { display:block; max-width:100%; margin-top:.45rem; }
 .ap-review-photos-opt-in input[type="checkbox"] { width:auto; margin-inline-end:.35rem; }
 .ap-review-photos-button { min-height:44px; margin-top:.65rem; }
+
+.ap-order-removal{margin-block:1rem .25rem;padding:.35rem .75rem .6rem;border:1px solid var(--line);border-radius:12px}
+.ap-order-removal summary{cursor:pointer;min-height:44px;padding:.6rem 0;font-weight:700;color:var(--gold2)}
+.ap-order-removal form,.ap-order-removal label{display:grid;gap:.5rem}
+.ap-order-removal textarea{min-width:0;width:100%;font-size:1rem}
+.ap-order-removal-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem}
+.ap-order-removal-actions button{min-height:44px;min-width:0;white-space:normal}
+.ap-order-removal-note{white-space:pre-wrap;overflow-wrap:anywhere}
+.ap-order-removal .message:empty{display:none}
