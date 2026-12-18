@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-v31-borradores-productos';
+const CACHE = 'ap-accesorios-v32-icono-ap';
 
 const FILES = [
   './',
@@ -24,7 +24,11 @@ const FILES = [
   './ap-catalog-drafts.js?v=1',
   './admin-stats.js?v=1',
   './admin-stats.css?v=1',
-  './manifest.webmanifest',
+  './manifest.webmanifest?v=2',
+  './ap-icon-180.png',
+  './ap-icon-192.png',
+  './ap-icon-512.png',
+  './icon.svg?v=2',
   './icon.svg'
 ];
 
