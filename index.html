@@ -1382,8 +1382,14 @@
             </p>
           </div>
 
-          <button type="button" id="refreshAdminCreditsBtn" class="secondary-btn">Actualizar</button>
+          <div class="ap-referrals-actions" aria-label="Acciones de créditos">
+            <button type="button" id="refreshAdminCreditsBtn" class="secondary-btn">Actualizar</button>
+            <button type="button" id="apCreditExportBtn" class="primary-btn">Descargar Excel</button>
+          </div>
         </div>
+
+        <p id="apCreditExportStatus" class="muted" role="status" aria-live="polite"></p>
+        <a id="apCreditExportAgain" class="secondary-btn" download hidden>Volver a descargar</a>
 
         <div class="customer-detail-section">
 
@@ -2221,6 +2227,7 @@
 
 <script defer src="credit-payments.js?v=5-cuotas-vigentes"></script>
 <script defer fetchpriority="low" src="admin-stats.js?v=2-cuotas-vigentes"></script>
+<script defer fetchpriority="low" src="ap-credit-export.js?v=1"></script>
 <script defer src="ap-push.js?v=7-guia"></script>
 <script defer src="ap-support.js?v=7-contexto"></script>
 <script defer src="shipping-ui.js?v=4-guia-texto"></script>

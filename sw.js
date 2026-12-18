@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-confianza-v33';
+const CACHE = 'ap-accesorios-excel-creditos-v34';
 
 const FILES = [
   './',
@@ -43,6 +43,7 @@ const FILES = [
   './ap-share.js?v=1',
   './ap-install.js?v=5-confirmar',
   './admin-stats.js?v=2-cuotas-vigentes',
+  './ap-credit-export.js?v=1',
   './admin-stats.css?v=1',
   './manifest.webmanifest?v=2',
   './ap-icon-180.png',
