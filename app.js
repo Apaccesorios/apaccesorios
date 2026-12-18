@@ -7190,6 +7190,12 @@ async function cargarComunidadAPeople(reiniciar = true) {
     apeoplePublicaciones.push(...nuevas);
     apeopleOffset += publicaciones.length;
     renderizarComunidadAPeople(nuevas);
+    if (window.apReviewPhotos) {
+      void window.apReviewPhotos.attachFeed(supabaseClient,feed,nuevas,
+        () => feedTurn === feed.apFeedTurn && productoFiltro === apeopleProductoFiltro &&
+          sesionInicioFeed === apeopleSesionActual,
+        fotos => abrirVisorFotosAPeople(fotos,0,{title:'Fotos compartidas por el comprador'})).catch(()=>{});
+    }
     // Las reseñas aparecen al llegar; los comentarios de muestra no detienen el feed.
     void cargarMuestraComentariosAPeople(nuevas).then(previas => {
       if (feedTurn !== feed.apFeedTurn || productoFiltro !== apeopleProductoFiltro ||
@@ -8844,7 +8850,7 @@ async function obtenerUrlFotoAPeople(ruta) {
 
       .from(APEOPLE_BUCKET)
 
-      .createSignedUrl(ruta, 300);
+      .createSignedUrl(ruta, ruta.includes('/publicacion/') ? 60 : 300);
 
   if (error) {
 
@@ -9579,8 +9585,15 @@ function abrirConfirmacionPublicarAPeople(reviewId, anonima) {
   modal.setAttribute('aria-label','Publicar opinión en APeople');
   modal.innerHTML = `
     <h3>Tu opinión está guardada</h3>
-    <p>La publicación mostrará la foto de AP ACCESORIOS que está en el catálogo. No necesitas subir una.</p>
-    <p>${anonima ? 'Tu nombre no se mostrará.' : 'Se mostrará el nombre registrado en tu cuenta.'}</p>
+    <p>La foto del catálogo seguirá como principal. Puedes publicar solo tu opinión o agregar tus propias fotos.</p>
+    <p>${anonima===true ? 'Tu nombre no se mostrará.' : anonima===false ? 'Se mostrará el nombre registrado en tu cuenta.' : 'Se conservará la opción de nombre o anonimato de tu opinión.'}</p>
+    <div class="ap-review-photos-opt-in" data-ap-review-photos hidden>
+      <label>Fotos opcionales de tu producto
+        <input type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="apReviewPhotoHelp">
+      </label>
+      <p id="apReviewPhotoHelp" class="muted">Hasta 4 fotos. No adjuntes comprobantes, guías, documentos ni fotos que identifiquen a otras personas.</p>
+      <label data-ap-review-photo-consent hidden><input type="checkbox"> Quiero que las fotos seleccionadas aparezcan junto a mi opinión y las pueda ver la comunidad de APeople.</label>
+    </div>
     <p class="message" aria-live="polite"></p>
     <div class="apeople-comment-choices">
       <button type="button" class="secondary-btn" data-ap-review-later>Guardar como borrador</button>
@@ -9590,6 +9603,16 @@ function abrirConfirmacionPublicarAPeople(reviewId, anonima) {
   const publicar = modal.querySelector('[data-ap-review-publish]');
   const later = modal.querySelector('[data-ap-review-later]');
   const mensaje = modal.querySelector('.message');
+  const fotos=modal.querySelector('[data-ap-review-photos]');
+  const archivos=fotos.querySelector('input[type=file]');
+  const consentLabel=fotos.querySelector('[data-ap-review-photo-consent]');
+  const consent=consentLabel.querySelector('input');
+  fotos.hidden=!window.apReviewPhotos;
+  archivos.addEventListener('change',()=>{
+    consent.checked=false;
+    consentLabel.hidden=!archivos.files.length;
+    mensaje.textContent=archivos.files.length>4?'Selecciona hasta cuatro fotografías.':'';
+  });
   let pendiente = false;
   document.body.append(modal);
   modal.addEventListener('close',()=>modal.remove(),{once:true});
@@ -9597,16 +9620,24 @@ function abrirConfirmacionPublicarAPeople(reviewId, anonima) {
   later.addEventListener('click',()=>modal.close());
   publicar.addEventListener('click',async()=>{
     if (pendiente || !modal.isConnected || sesion !== apeopleSesionActual) return;
-    pendiente = publicar.disabled = later.disabled = true;
+    const seleccion=Array.from(archivos.files||[]);
+    if (seleccion.length>4 || (seleccion.length && !consent.checked)) {
+      mensaje.textContent=seleccion.length>4?'Selecciona hasta cuatro fotografías.':'Confirma que quieres compartir las fotos o quítalas para publicar solo la opinión.';
+      return;
+    }
+    pendiente = publicar.disabled = later.disabled = archivos.disabled = consent.disabled = true;
     try {
-      await publicarExperienciaAPeople(reviewId);
+      if (seleccion.length) {
+        await window.apReviewPhotos.publish(supabaseClient,reviewId,seleccion,
+          () => sesion === apeopleSesionActual && modal.isConnected);
+      } else await publicarExperienciaAPeople(reviewId);
       if (sesion !== apeopleSesionActual || !modal.isConnected) return;
       modal.close();
       notify('Opinión publicada en APeople.');
       await cargarExperienciasAPeople();
     } catch {
       if (modal.isConnected) mensaje.textContent='No se pudo publicar. Tu borrador sigue guardado.';
-    } finally {pendiente=publicar.disabled=later.disabled=false;}
+    } finally {pendiente=publicar.disabled=later.disabled=archivos.disabled=consent.disabled=false;}
   });
   modal.showModal();
 }
@@ -10032,9 +10063,7 @@ function crearTarjetaMiPublicacionAPeople(publicacion) {
 
     continuar.addEventListener('click', () => {
 
-      abrirGaleriaAPeople(
-        publicacion.id
-      );
+      abrirConfirmacionPublicarAPeople(publicacion.id, publicacion.is_anonymous);
 
     });
 

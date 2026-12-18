@@ -3146,3 +3146,9 @@ body.light {
     padding-inline: 10px;
   }
 }
+
+.ap-review-photos-opt-in { display:grid; gap:.6rem; margin-block:.75rem; }
+.ap-review-photos-opt-in label { overflow-wrap:anywhere; }
+.ap-review-photos-opt-in input[type="file"] { display:block; max-width:100%; margin-top:.45rem; }
+.ap-review-photos-opt-in input[type="checkbox"] { width:auto; margin-inline-end:.35rem; }
+.ap-review-photos-button { min-height:44px; margin-top:.65rem; }

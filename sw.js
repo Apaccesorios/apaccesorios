@@ -1,15 +1,16 @@
 
-const CACHE = 'ap-accesorios-pago-invitado-v18';
+const CACHE = 'ap-accesorios-fotos-opcionales-apeople-v19';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=25-espacios',
+  './styles.css?v=26-fotos-apeople',
   './ap-transfer.js?v=1',
-  './app.js?v=36-carrito',
+  './app.js?v=37-fotos-apeople',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=1',
+  './ap-review-photos.js?v=1',
   './ap-guest-checkout.js?v=7-destino',
   './ap-guest-checkout.css?v=5-destino',
   './ap-customer-spacing.css?v=1',
