@@ -47,6 +47,10 @@ const registerBtn = document.getElementById('registerBtn');
 
 const productForm = document.getElementById('productForm');
 const productList = document.getElementById('productList');
+const adminProductSearch = document.getElementById('adminProductSearch');
+const clearAdminProductSearch = document.getElementById('clearAdminProductSearch');
+let adminProductSearchTimer;
+
 const productMessage = document.getElementById('productMessage');
 const saveProductBtn = document.getElementById('saveProductBtn');
 const customerName = document.getElementById('customerName');
@@ -2028,6 +2032,11 @@ async function cerrarSesion() {
   adminProducts = [];
   adminInventoryLoad = null;
   adminInventoryState = 'loading';
+  clearTimeout(adminProductSearchTimer);
+  selectedAdminCategory = '';
+  if(adminProductSearch)adminProductSearch.value='';
+  if(clearAdminProductSearch)clearAdminProductSearch.hidden=true;
+
   actualizarSelectorCategoria('');
   adminOrders = [];
   excludedShippedOrders = new Set();
@@ -2455,31 +2464,35 @@ function cargarCategoriasAdmin() {
 // ==================================================
 
 function mostrarProductosAdmin() {
+  clearTimeout(adminProductSearchTimer);
   if (!productList) return;
   productList.replaceChildren();
+  const query=catalogText(adminProductSearch?.value);
+  const terms=query?query.split(' '):[];
+  if(clearAdminProductSearch)clearAdminProductSearch.hidden=!query&&!selectedAdminCategory;
 
   document.querySelectorAll('#adminCategoryTabs button')
     .forEach(button => {
-      button.classList.toggle(
-        'active',
-        button.dataset.category === selectedAdminCategory
-      );
+      const active=button.dataset.category===selectedAdminCategory;
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-pressed',String(active));
     });
 
-  const filtrados = adminProducts.filter(product => {
-    return !selectedAdminCategory ||
-      product.category === selectedAdminCategory;
+  const filtrados=adminProducts.filter(product=>{
+    if(selectedAdminCategory&&product.category!==selectedAdminCategory)return false;
+    if(!terms.length)return true;
+    const text=catalogText([product.name,product.category,product.description,product.id].filter(Boolean).join(' '));
+    return terms.every(term=>text.includes(term));
   });
 
   const message = document.getElementById('adminProductsMessage');
-  if (message) message.textContent = `${filtrados.length} producto(s)`;
+  if(message)message.textContent=filtrados.length+' '+(filtrados.length===1?'producto':'productos');
 
   if (!filtrados.length) {
     const empty = document.createElement('p');
     empty.className = 'empty';
-    empty.textContent = selectedAdminCategory
-      ? 'No hay productos en esta categoría.'
-      : 'Todavía no tienes productos registrados.';
+    empty.textContent = query ? 'No encontramos productos con esa búsqueda.' :
+      selectedAdminCategory ? 'No hay productos en esta categoría.' : 'Todavía no tienes productos registrados.';
 
     productList.appendChild(empty);
     return;
@@ -2493,6 +2506,21 @@ function mostrarProductosAdmin() {
 // ==================================================
 // CONSULTAR INVENTARIO ADMINISTRATIVO
 // ==================================================
+
+adminProductSearch?.addEventListener('input',()=>{
+  clearTimeout(adminProductSearchTimer);
+  if(clearAdminProductSearch)clearAdminProductSearch.hidden=!catalogText(adminProductSearch.value)&&!selectedAdminCategory;
+  adminProductSearchTimer=setTimeout(()=>{
+    if(!adminSection?.hidden&&!adminViews.products?.hidden&&adminInventoryState==='ready')mostrarProductosAdmin();
+  },150);
+});
+clearAdminProductSearch?.addEventListener('click',()=>{
+  if(adminSection?.hidden||adminViews.products?.hidden)return;
+  if(adminProductSearch){adminProductSearch.value='';adminProductSearch.focus({preventScroll:true});}
+  selectedAdminCategory='';
+  clearAdminProductSearch.hidden=true;
+  if(adminInventoryState==='ready')mostrarProductosAdmin();
+});
 
 function cargarProductos() {
   if (!productList) return Promise.resolve();

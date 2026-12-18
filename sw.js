@@ -1,12 +1,12 @@
 
-const CACHE = 'ap-accesorios-soporte-bonos-v29';
+const CACHE = 'ap-accesorios-busqueda-admin-v30';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=28-pendientes',
+  './styles.css?v=29-buscar-admin',
   './ap-transfer.js?v=1',
-  './app.js?v=40-pendientes',
+  './app.js?v=41-buscar-admin',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',

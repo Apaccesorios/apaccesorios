@@ -62,14 +62,14 @@
   <script defer src="ap-transfer.js?v=1"></script>
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=40-pendientes" onerror="apBoot.error()"></script>
+  <script defer src="app.js?v=41-buscar-admin" onerror="apBoot.error()"></script>
   <script defer src="ap-product-share.js?v=1"></script>
   <script defer src="ap-public-catalog.js?v=12-filtros"></script>
   <script defer src="ap-guest-review.js?v=2-fotos"></script>
   <script defer src="ap-guest-support.js?v=1"></script>
   <script defer src="ap-guest-checkout.js?v=13-casos"></script>
   <script defer src="ap-share.js?v=1"></script>
-  <link rel="stylesheet" href="styles.css?v=28-pendientes" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
+  <link rel="stylesheet" href="styles.css?v=29-buscar-admin" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
   <link rel="stylesheet" href="ap-loan-pilot.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-catalog-drafts.css?v=2-archivar" media="print" onload="this.media='all'">
@@ -702,7 +702,7 @@
             <p class="eyebrow">INVENTARIO</p>
             <h1>Productos</h1>
             <p class="muted">
-              Consulta tus productos por categoría.
+              Busca en tu inventario o filtra por categoría.
             </p>
           </div>
 
@@ -719,6 +719,14 @@
           </div>
         </div>
 
+        <div class="ap-admin-product-search" role="search" aria-label="Buscar en el inventario">
+          <label for="adminProductSearch">Buscar productos</label>
+          <div>
+            <input id="adminProductSearch" type="search" placeholder="Nombre, categoría o descripción" maxlength="100" autocomplete="off" aria-controls="productList">
+            <button type="button" id="clearAdminProductSearch" class="secondary-btn" hidden>Limpiar filtros</button>
+          </div>
+        </div>
+
         <div id="adminCategoryTabs" class="category-tabs">
 
           <button
@@ -731,7 +739,7 @@
 
         </div>
 
-        <p id="adminProductsMessage" class="muted"></p>
+        <p id="adminProductsMessage" class="muted" role="status" aria-atomic="true"></p>
 
         <div id="productList" class="product-grid">
           <p class="empty">Cargando inventario...</p>
