@@ -219,7 +219,10 @@
   });
   category.addEventListener('change',()=>{clearTimeout(debounce);void load(true);});
   const guestHistory=el('apPublicGuestHistory');
-  guestHistory?.addEventListener('click',()=>{if(enabled)document.dispatchEvent(new CustomEvent('ap:guest-orders'));});
+  guestHistory?.addEventListener('click',()=>{
+    if(typeof window.apGuestCheckout?.openOrders==='function')window.apGuestCheckout.openOrders();
+    else message.textContent='No pudimos abrir tus pedidos. Recarga la app en esta pestaña para reintentar.';
+  });
   el('apPublicCredit').addEventListener('click',()=>{
     el('showRegisterBtn')?.click();window.scrollTo(0,0);
   });
@@ -227,6 +230,6 @@
     catalog.hidden=true;authPanel.hidden=false;syncHome();window.scrollTo(0,0);
     el('email')?.focus({preventScroll:true});
   });
-  window.apPublicCatalog={getCart,clearCart,showCart,enableCheckout(){enabled=true;if(guestHistory)guestHistory.hidden=false;renderCart();}};
+  window.apPublicCatalog={getCart,clearCart,showCart,enableCheckout(){enabled=true;renderCart();}};
   void restore();syncHome();
 })();

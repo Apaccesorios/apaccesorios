@@ -115,7 +115,7 @@ with sync_playwright() as pw:
             d.get_by_role('button',name='Ver mis pedidos').click()
             d.get_by_role('button',name='Pedido #',exact=False).click()
             d.get_by_role('button',name='Confirmar recepción').click()
-            expect(d.get_by_text('Entregado',exact=False)).to_be_visible()
+            expect(d.locator('[data-gc-receipt]').get_by_text('Entregado',exact=False)).to_be_visible()
         else:
             expect(d.get_by_label('Pago contra entrega',exact=True)).to_be_hidden()
             d.get_by_label('Transferencia o consignación').check()

@@ -64,13 +64,16 @@
     </section>
     <section data-gc-done hidden>
       <h3>Pedido registrado</h3><p data-gc-receipt></p>
+      <p class="muted">Para ver si está en preparación, en camino o entregado, abre Mis pedidos en esta misma pestaña. No cierres la pestaña si necesitas seguir el pedido.</p>
       <div class="ap-gc-actions">
         <button class="primary-btn" type="button" data-gc-receive hidden>Confirmar recepción</button>
         <button class="secondary-btn" type="button" data-gc-orders>Ver mis pedidos</button>
       </div>
     </section>
     <section data-gc-history hidden aria-label="Mis pedidos sin cuenta">
-      <h3>Mis pedidos sin cuenta</h3><div data-gc-order-list></div>
+      <h3>Mis pedidos sin cuenta</h3>
+      <p class="muted">Solo puedes ver los pedidos de esta pestaña. Aquí puedes volver a consultar su estado; no se envían avisos automáticos.</p>
+      <div data-gc-order-list></div>
     </section>
     <div class="ap-gc-actions">
       <button class="secondary-btn" type="button" data-gc-credit>Crear cuenta para solicitar crédito</button>
@@ -347,7 +350,7 @@
   async function openOrders(){
     if(!guestOnly()||busy)return;
     if(!dialog.open){opening=document.activeElement;dialog.showModal();}
-    if(!enabled()){showPart();say('Los pedidos sin cuenta todavía no están disponibles.');return;}
+    if(!enabled()){showPart('history');say('No se pudieron abrir tus pedidos. Actualiza la app en esta misma pestaña y vuelve a intentar.');return;}
     const token=epoch;
     clearTimeout(expiryTimer);q('account').replaceChildren();q('account').hidden=true;
     showPart('history');setBusy(true);say('Consultando tus pedidos sin cuenta…');

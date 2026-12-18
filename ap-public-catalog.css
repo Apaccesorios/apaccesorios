@@ -25,7 +25,7 @@
 .ap-public-home{padding-bottom:calc(4.5rem + env(safe-area-inset-bottom,0px));min-width:0}
 .ap-public-home #apPublicMessage{margin:.5rem 0;min-height:1.4em}
 .ap-public-home [data-ap-install]{margin-top:1rem}
-.ap-public-bottom{position:fixed;z-index:8;inset:auto 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem;padding:.3rem max(.4rem,env(safe-area-inset-right,0px)) calc(.3rem + env(safe-area-inset-bottom,0px)) max(.4rem,env(safe-area-inset-left,0px));background:var(--bg);color:var(--text);border-top:1px solid var(--line)}
+.ap-public-bottom{position:fixed;z-index:8;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem;padding:.3rem max(.4rem,env(safe-area-inset-right,0px)) calc(.3rem + env(safe-area-inset-bottom,0px)) max(.4rem,env(safe-area-inset-left,0px));background:var(--bg);color:var(--text);border-top:1px solid var(--line)}
 .ap-public-bottom button{position:relative;display:grid;place-items:center;align-content:center;gap:.12rem;min-height:48px;min-width:0;padding:.15rem .1rem;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--text);font-size:clamp(.67rem,2.8vw,.82rem);font-weight:700;line-height:1.14;text-align:center}
 .ap-public-bottom button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 .ap-public-bottom svg{width:22px;height:22px}

@@ -62,6 +62,13 @@ with sync_playwright() as pw:
         expect(p.locator('#email')).to_be_visible()
         p.get_by_role('button',name='Volver al catálogo').click()
         expect(nav.get_by_role('button',name='Realizar pedido, 1 producto',exact=True)).to_be_visible()
+        orders=nav.get_by_role('button',name='Mis pedidos',exact=True)
+        expect(orders).to_be_visible()
+        assert orders.bounding_box()['width']>=44
+        orders.click()
+        expect(guest.get_by_text('Solo puedes ver los pedidos de esta pestaña.',exact=False)).to_be_visible()
+        expect(guest.get_by_text('No hay pedidos sin cuenta en esta pestaña.')).to_be_visible()
+        guest.get_by_role('button',name='Cerrar compra sin cuenta').click()
         nav.get_by_role('button',name='Solicitar crédito').click()
         expect(p.locator('#registerSection')).to_be_visible()
         assert not errors,errors
