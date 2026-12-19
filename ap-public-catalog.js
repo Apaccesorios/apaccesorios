@@ -12,8 +12,8 @@
   const cartBadge=el('apPublicCartBadge'), refreshBtn=el('apPublicCheckoutRefresh');
   const result=el('apPublicResults'), message=el('apPublicMessage'), query=el('apPublicQuery'), category=el('apPublicCategory');
   const categoryStatus=el('apPublicCategoryStatus');
-  const sort=el('apPublicSort'), availableOnly=el('apPublicAvailable'), resetFilters=el('apPublicResetFilters');
-  const hasFilters=()=>!!(query.value.trim()||category.value||availableOnly?.checked);
+  const sort=el('apPublicSort'), resetFilters=el('apPublicResetFilters');
+  const hasFilters=()=>!!(query.value.trim()||category.value);
   const changedOrder=()=>!!sort?.value&&sort.value!=='name_asc';
   const syncReset=()=>{if(resetFilters)resetFilters.hidden=!hasFilters()&&!changedOrder();};
   const count=el('apPublicCartCount'), submit=el('apGuestBeginCheckout'), more=el('apPublicMore');
@@ -204,8 +204,8 @@
     const token=++request;
     offset=reset?0:offset;
     const filters={p_query:query.value.trim(),p_category:category.value,p_offset:offset,
-      p_sort:sort?.value||'name_asc',p_available_only:!!availableOnly?.checked};
-    const isHome=reset&&!filters.p_query&&!filters.p_category&&filters.p_sort==='name_asc'&&!filters.p_available_only;
+      p_sort:sort?.value||'name_asc'};
+    const isHome=reset&&!filters.p_query&&!filters.p_category&&filters.p_sort==='name_asc';
     const snapshot=isHome?readSnapshot():[];
     if(reset){
       const fragment=document.createDocumentFragment();
@@ -321,12 +321,11 @@
     ++request;syncReset();clearTimeout(debounce);debounce=setTimeout(()=>void load(true),250);
   });
   category.addEventListener('change',()=>{clearTimeout(debounce);void load(true);});
-  for(const input of [sort,availableOnly])input?.addEventListener('change',()=>{clearTimeout(debounce);void load(true);});
+  sort?.addEventListener('change',()=>{clearTimeout(debounce);void load(true);});
   resetFilters?.addEventListener('click',()=>{
     clearTimeout(debounce);
     query.value='';category.value='';
     if(sort)sort.value='name_asc';
-    if(availableOnly)availableOnly.checked=false;
     void load(true);
     message.focus({preventScroll:true});
   });

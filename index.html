@@ -88,7 +88,7 @@
   <script defer src="ap-guest-challenge.js?v=2"></script>
   <script defer src="app.js?v=48-visual" onerror="apBoot.error()"></script>
   <script defer src="ap-product-share.js?v=2-compra-ficha"></script>
-  <script defer src="ap-public-catalog.js?v=16-volver"></script>
+  <script defer src="ap-public-catalog.js?v=17-filtros"></script>
   <script defer src="ap-guest-review.js?v=2-fotos"></script>
   <script defer src="ap-guest-support.js?v=2-tema"></script>
   <link rel="stylesheet" href="ap-guest-support.css?v=1">
@@ -169,7 +169,7 @@
   <link rel="stylesheet" href="ap-support.css?v=7-contexto" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="shipping-ui.css?v=4-guia-texto" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="product-gallery.css?v=2-vitrina" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="ap-profile.css?v=1" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ap-profile.css?v=2-acciones" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-referrals.css?v=3-usados" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-notices.css?v=3-invitado" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-suggestions.css?v=2-tema" media="print" onload="this.media='all'">
@@ -195,7 +195,7 @@
       #apSuggestionCustomer .aps-choice .aps-choice-display { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="ap-public-catalog.css?v=17-casilla">
+  <link rel="stylesheet" href="ap-public-catalog.css?v=18-filtros">
   <link rel="stylesheet" href="ap-guest-checkout.css?v=10-visual" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-customer-spacing.css?v=1" media="print" onload="this.media='all'">
 </head>
@@ -284,7 +284,6 @@
           <label>Buscar <input id="apPublicQuery" type="search" maxlength="100" placeholder="Producto o categoría"></label>
           <label>Categoría <select id="apPublicCategory" aria-describedby="apPublicCategoryStatus"><option value="">Todas</option></select></label>
           <label>Ordenar <select id="apPublicSort"><option value="name_asc">Nombre A a Z</option><option value="name_desc">Nombre Z a A</option><option value="price_asc">Precio: menor a mayor</option><option value="price_desc">Precio: mayor a menor</option></select></label>
-          <label class="ap-sort-check"><input type="checkbox" id="apPublicAvailable"> Solo disponibles</label>
         </div>
         <p id="apPublicCategoryStatus" class="muted" role="status" hidden></p>
         <div class="ap-public-search-status">
@@ -801,7 +800,6 @@
           <label for="adminInventoryStock">Stock
             <select id="adminInventoryStock" aria-controls="productList">
               <option value="all">Todo el stock</option>
-              <option value="in">Con stock</option>
               <option value="out">Sin stock</option>
             </select>
           </label>
@@ -1880,8 +1878,6 @@
             </option>
           </select>
           <select id="customerSort" aria-label="Ordenar productos"><option value="name_asc">Nombre A a Z</option><option value="name_desc">Nombre Z a A</option><option value="price_asc">Precio: menor a mayor</option><option value="price_desc">Precio: mayor a menor</option></select>
-          <label class="ap-sort-check"><input type="checkbox" id="customerAvailable" aria-describedby="customerAvailableHint"> Solo disponibles</label>
-          <small id="customerAvailableHint" class="muted" hidden>Disponibilidad por verificar.</small>
 
         </div>
 

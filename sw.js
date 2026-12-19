@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-carrito-flotante-v47';
+const CACHE = 'ap-accesorios-catalogo-sin-casilla-v48';
 
 const FILES = [
   './',
@@ -17,8 +17,8 @@ const FILES = [
   './ap-guest-checkout.js?v=19-volver',
   './ap-guest-checkout.css?v=10-visual',
   './ap-customer-spacing.css?v=1',
-  './ap-public-catalog.css?v=17-casilla',
-  './ap-public-catalog.js?v=16-volver',
+  './ap-public-catalog.css?v=18-filtros',
+  './ap-public-catalog.js?v=17-filtros',
   './ap-product-share.js?v=2-compra-ficha',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=5-cuotas-vigentes',
@@ -30,7 +30,7 @@ const FILES = [
   './product-gallery.js?v=4-fotos-ligeras',
   './product-gallery.css?v=2-vitrina',
   './ap-profile.js?v=2-reintentar',
-  './ap-profile.css?v=1',
+  './ap-profile.css?v=2-acciones',
   './ap-notices.js?v=5-posventa',
   './ap-suggestions.js?v=5-foco',
   './ap-suggestions.css?v=2-tema',

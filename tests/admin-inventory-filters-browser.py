@@ -29,7 +29,7 @@ with sync_playwright() as p:
      ('name-desc',('Gamma','Beta','Álfa')),('price-asc',('Álfa','Gamma','Beta')),
      ('price-desc',('Beta','Gamma','Álfa')),('stock-asc',('Beta','Gamma','Álfa')),('stock-desc',('Álfa','Gamma','Beta'))]:
     sort.select_option(order);in_order(*names)
-   stock.select_option('in');in_order('Álfa','Gamma')
+   expect(stock.locator('option[value=in]')).to_have_count(0)
    stock.select_option('out');in_order('Beta')
    v.get_by_role('button',name='Gafas',exact=True).click()
    expect(rows).to_have_count(0)

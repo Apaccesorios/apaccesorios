@@ -15,3 +15,23 @@
 .ap-profile-dialog .ap-profile-email{margin-top:1rem;padding-top:.9rem;border-top:1px solid var(--line)}
 .ap-profile-email h3{margin:.2rem 0 .45rem}
 @media(max-width:650px){.ap-profile-buttons{justify-content:flex-start}}
+
+/* Account actions stay in one row even in a narrow mobile viewport. */
+#customerSection .customer-welcome .ap-profile-buttons {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:stretch;
+  gap:clamp(4px,1.4vw,9px);
+  width:min(100%,420px);
+}
+#customerSection .customer-welcome .ap-profile-buttons > button {
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  padding:.42rem .22rem;
+  font-size:clamp(.75rem,2.9vw,.89rem);
+  line-height:1.15;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}

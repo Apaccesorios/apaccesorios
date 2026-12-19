@@ -54,7 +54,14 @@ with sync_playwright() as pw:
    pg.wait_for_function("typeof showCustomer==='function' && typeof apPublicCatalog==='object'")
    pg.evaluate("(theme)=>document.body.classList.toggle('light',theme==='light')",theme)
    for role,navSel,cartSel in (('guest','.ap-public-bottom','#apPublicCartCount'),('customer','.customer-bottom-nav','#customerCartFab'),('admin','#adminBottomNav',None)):
-    if role=='customer': pg.evaluate("showCustomer({full_name:'Cliente de prueba'})")
+    if role=='customer':
+     pg.evaluate("showCustomer({full_name:'Cliente de prueba con un nombre más largo'})")
+     actions=pg.locator('#customerSection .ap-profile-buttons > button')
+     expect(actions).to_have_count(3)
+     boxes=[el.bounding_box() for el in actions.all()]
+     assert max(b['y'] for b in boxes)-min(b['y'] for b in boxes)<1
+     assert all(b['height']>=44 and b['x']+b['width']<=width for b in boxes)
+     assert all(el.evaluate("e=>e.scrollWidth<=e.clientWidth+1") for el in actions.all())
     if role=='admin': pg.evaluate("showAdmin();mostrarVistaAdmin('products');")
     nav=pg.locator(navSel)
     expect(nav).to_be_visible()
