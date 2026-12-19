@@ -85,3 +85,10 @@ body > #apSupportFab {
 body:has(#customerCartModal:not([hidden])) :is(#apSupportFab,#customerCartFab) {
   z-index: 9998 !important;
 }
+@media (max-width:600px) {
+  .ap-public-home #apGuestSupportFab {
+    width:var(--ap-float-size);height:var(--ap-float-size);
+    bottom:calc(var(--ap-public-dock-height) + var(--ap-float-gap));
+    box-shadow:0 2px 5px #0003;
+  }
+}

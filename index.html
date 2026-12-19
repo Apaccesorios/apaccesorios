@@ -90,6 +90,8 @@
   <script defer src="ap-product-share.js?v=2-compra-ficha"></script>
   <script defer src="ap-public-catalog.js?v=17-filtros"></script>
   <script defer src="ap-guest-review.js?v=2-fotos"></script>
+  <script defer src="ap-guest-faq.js?v=1"></script>
+  <script defer src="ap-overlay-dismiss.js?v=1"></script>
   <script defer src="ap-guest-support.js?v=2-tema"></script>
   <link rel="stylesheet" href="ap-guest-support.css?v=1">
   <script defer src="ap-guest-checkout.js?v=19-volver"></script>
@@ -107,7 +109,7 @@
   <link rel="stylesheet" href="ap-care-visual.css?v=1">
   <link rel="stylesheet" href="styles.css?v=34-fila-inventario" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
-  <link rel="stylesheet" href="ap-visual-polish.css?v=3-anclaje">
+  <link rel="stylesheet" href="ap-visual-polish.css?v=4-ayuda-invitado">
   <link rel="stylesheet" href="ap-loan-pilot.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-catalog-drafts.css?v=2-archivar" media="print" onload="this.media='all'">
 
@@ -194,7 +196,7 @@
       #apSuggestionCustomer .aps-choice .aps-choice-display { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="ap-public-catalog.css?v=19-fila">
+  <link rel="stylesheet" href="ap-public-catalog.css?v=20-ayuda-invitado">
   <link rel="stylesheet" href="ap-guest-checkout.css?v=10-visual" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-customer-spacing.css?v=1" media="print" onload="this.media='all'">
 </head>
@@ -309,6 +311,9 @@
             <span>Iniciar sesión</span>
           </button>
         </nav>
+        <button type="button" id="apGuestSupportFab" class="ap-public-cart-fab" aria-label="Abrir Ayuda AP" aria-haspopup="dialog" aria-controls="apGuestFaq">
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 30v-5a19 19 0 0 1 38 0v5"/><rect x="9" y="28" width="8" height="13" rx="3"/><rect x="47" y="28" width="8" height="13" rx="3"/><path d="M23 28a9 9 0 0 1 18 0v7a9 9 0 0 1-18 0zM49 41c-1 5-4 7-10 7h-3M18 57c2-5 7-8 13-8h2c6 0 11 3 13 8"/></svg>
+        </button>
         <button type="button" id="apPublicCartCount" class="ap-public-cart-fab" aria-haspopup="dialog" aria-controls="apPublicCart" aria-label="Abrir carrito, 0 productos">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
           <span id="apPublicCartBadge" class="ap-public-count" aria-hidden="true">0</span>
@@ -2531,14 +2536,30 @@
   </div>
   <p role="status" class="muted"></p>
 </dialog>
+<dialog id="apGuestFaq" aria-labelledby="apGuestFaqTitle">
+  <div class="ap-guest-faq-panel">
+    <header><div><h2 id="apGuestFaqTitle">Ayuda AP</h2><p class="muted">Asistente para invitados</p></div><button type="button" class="secondary-btn" data-faq-close aria-label="Cerrar Ayuda AP">×</button></header>
+    <div data-faq-body aria-live="polite">
+      <p data-faq-message></p>
+      <ol data-faq-list></ol>
+      <button type="button" class="secondary-btn" data-faq-orders hidden>Abrir Mis pedidos</button>
+    </div>
+    <form>
+      <input type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Escribir número de opción" placeholder="Escribe el número…">
+      <button type="button" class="primary-btn" data-faq-send>Enviar</button>
+    </form>
+  </div>
+</dialog>
 <dialog id="apPublicCart" class="ap-public-dialog" aria-labelledby="apPublicCartTitle">
-  <header><h2 id="apPublicCartTitle">Tu carrito</h2><button type="button" class="secondary-btn" data-ap-public-close>Seguir explorando</button></header>
-  <ul id="apPublicCartRows"></ul>
-  <p><strong id="apPublicSubtotal"></strong></p>
-  <p id="apPublicCartStatus" class="muted" role="status"></p>
-  <button type="button" class="primary-btn" id="apGuestBeginCheckout" disabled>Continuar con mi pedido</button>
-  <div id="apPublicCartTools"></div>
-  <button type="button" class="secondary-btn" id="apPublicCheckoutRefresh" hidden>Actualizar app</button>
+  <div id="apPublicCartPanel">
+    <header><h2 id="apPublicCartTitle">Tu carrito</h2><button type="button" class="secondary-btn" data-ap-public-close>Seguir explorando</button></header>
+    <ul id="apPublicCartRows"></ul>
+    <p><strong id="apPublicSubtotal"></strong></p>
+    <p id="apPublicCartStatus" class="muted" role="status"></p>
+    <button type="button" class="primary-btn" id="apGuestBeginCheckout" disabled>Continuar con mi pedido</button>
+    <div id="apPublicCartTools"></div>
+    <button type="button" class="secondary-btn" id="apPublicCheckoutRefresh" hidden>Actualizar app</button>
+  </div>
 </dialog>
 <dialog id="apPublicGallery" class="ap-public-dialog ap-public-gallery" aria-labelledby="apPublicGalleryTitle">
   <header><h2 id="apPublicGalleryTitle">Fotos</h2><button type="button" class="secondary-btn" data-ap-public-close>Cerrar fotos</button></header>

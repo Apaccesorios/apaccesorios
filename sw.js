@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-fila-inventario-v54';
+const CACHE = 'ap-accesorios-ayuda-invitado-carrito-v55';
 
 const FILES = [
   './',
@@ -13,11 +13,13 @@ const FILES = [
   './ap-guest-review.js?v=2-fotos',
   './ap-review-photos.js?v=1',
   './ap-guest-support.js?v=2-tema',
+  './ap-guest-faq.js?v=1',
+  './ap-overlay-dismiss.js?v=1',
   './ap-guest-support.css?v=1',
   './ap-guest-checkout.js?v=19-volver',
   './ap-guest-checkout.css?v=10-visual',
   './ap-customer-spacing.css?v=1',
-  './ap-public-catalog.css?v=19-fila',
+  './ap-public-catalog.css?v=20-ayuda-invitado',
   './ap-public-catalog.js?v=17-filtros',
   './ap-product-share.js?v=2-compra-ficha',
   './vendor/supabase-2.120.1.js?v=2.120.1',
@@ -49,7 +51,7 @@ const FILES = [
   './ap-focus.js?v=1',
   './ap-focus.css?v=2',
   './ap-care-visual.css?v=1',
-  './ap-visual-polish.css?v=3-anclaje',
+  './ap-visual-polish.css?v=4-ayuda-invitado',
   './ap-back.js?v=2-visor',
   './ap-back.css?v=2-visor',
   './ap-customer-directory.css?v=1',

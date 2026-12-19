@@ -260,3 +260,37 @@ body.light :is(#apPublicCatalog .ap-public-controls, #customerCatalogView .custo
 
 .ap-install-choice { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
 .ap-install-choice button { min-height:44px; }
+
+/* Same reach as the guest cart, on the opposite side of the navigation. */
+.ap-public-home #apGuestSupportFab {
+  left:max(18px,calc(env(safe-area-inset-left, 0px) + 8px));right:auto;
+  border-radius:19px;border-width:1px;
+  background:#2f2517;color:#efd38e;border-color:#ac8a46;
+}
+body.light .ap-public-home #apGuestSupportFab { background:#fcf1d3;color:#68480d;border-color:#9b752a; }
+
+#apGuestFaq { box-sizing:border-box; width:min(94vw,460px); max-height:86dvh; padding:0; border:1px solid var(--line); border-radius:18px; background:var(--panel); color:var(--text); }
+#apGuestFaq::backdrop { background:#000b; }
+.ap-guest-faq-panel { display:grid; gap:12px; padding:16px; }
+.ap-guest-faq-panel header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.ap-guest-faq-panel header :is(h2,p) { margin:0; }
+.ap-guest-faq-panel p[data-faq-message] { white-space:pre-line; margin:.35rem 0 .6rem; }
+.ap-guest-faq-panel ol { display:grid; gap:7px; margin:0; padding-left:1.5rem; }
+.ap-guest-faq-panel ol li::marker { font-weight:750; color:var(--gold2); }
+.ap-guest-faq-panel form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+.ap-guest-faq-panel form input { box-sizing:border-box; min-width:0; width:100%; font-size:16px; min-height:44px; }
+.ap-guest-faq-panel button { min-width:44px; min-height:44px; }
+
+/* An actual transparent viewport catches iOS taps outside the visible cart. */
+#apPublicCart[open] {
+  box-sizing:border-box; display:grid; place-items:center; position:fixed;
+  inset:0; width:100%; max-width:none; height:100%; max-height:none;
+  margin:0; padding:0; border:0; border-radius:0; overflow:hidden; background:#000b;
+}
+#apPublicCart::backdrop { background:transparent; }
+#apPublicCartPanel {
+  box-sizing:border-box; width:min(750px,calc(100% - 2rem)); max-height:calc(100dvh - 1.5rem);
+  overflow:auto; overscroll-behavior:contain; padding:1rem;
+  border:1px solid var(--line); border-radius:18px; background:var(--panel); color:var(--text);
+}
+#apPublicCartPanel header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem; }
