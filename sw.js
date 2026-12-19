@@ -1,13 +1,13 @@
 
-const CACHE = 'ap-accesorios-reservas-v67';
+const CACHE = 'ap-accesorios-confirmacion-v68';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=35-acciones-admin',
   './ap-purchase-proof.js?v=1',
-  './ap-transfer.js?v=3-vigencia',
-  './app.js?v=53-pedidos-estables',
+  './ap-transfer.js?v=4-confirmacion',
+  './app.js?v=54-confirmacion-compra',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',

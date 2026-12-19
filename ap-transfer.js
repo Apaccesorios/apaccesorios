@@ -10,6 +10,7 @@
     if(error) throw error;
     return data;
   }
+  const saleIdPattern=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   function normalize(data){return Array.isArray(data)?data[0]:data;}
   function reset(){
     stopExpiry();++transferGeneration;pending=null;currentUser=null;
@@ -24,7 +25,12 @@
     const generation=transferGeneration;
     const data=normalize(await rpc('ap_transfer_reserve',{...args,p_request_id:pending.id}));
     if(transferGeneration!==generation) throw new Error('La sesión cambió. Consulta Mis pedidos antes de continuar.');
-    if(!data?.sale_id || !Number.isFinite(Number(data.total)))throw new Error('No pudimos comprobar la reserva. Revisa Mis pedidos antes de pagar.');
+    const total=typeof data?.total==='number'||typeof data?.total==='string'?Number(data.total):NaN;
+    if(typeof data?.sale_id!=='string'||!saleIdPattern.test(data.sale_id)||
+       !Number.isFinite(total)||total<=0||!Object.hasOwn(statuses,data.state)||
+       typeof data.expires_at!=='string'||!Number.isFinite(Date.parse(data.expires_at))){
+      throw new Error('No pudimos comprobar la reserva. Revisa Mis pedidos antes de pagar.');
+    }
     pending=null;
     return data;
   }

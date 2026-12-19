@@ -6599,9 +6599,9 @@ async function confirmarPedido() {
     if(!checkoutLive())return;
     if (error) throw error;
 
-    if (!data) {
+    if (typeof data!=='string'||!cartIdPattern.test(data)) {
       throw new Error(
-        'No recibimos la confirmación del pedido. Verifica el estado antes de volver a intentarlo.'
+        'No recibimos la confirmación del pedido. Revisa Mis pedidos antes de volver a intentarlo.'
       );
     }
 
