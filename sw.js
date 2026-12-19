@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-espacio-chat-v52';
+const CACHE = 'ap-accesorios-ayuda-numerada-v53';
 
 const FILES = [
   './',
@@ -23,8 +23,8 @@ const FILES = [
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=5-cuotas-vigentes',
   './ap-push.js?v=8-campana',
-  './ap-support.js?v=7-contexto',
-  './ap-support.css?v=8-espacio-opciones',
+  './ap-support.js?v=8-menu-numerico',
+  './ap-support.css?v=9-menu-numerico',
   './shipping-ui.js?v=4-guia-texto',
   './shipping-ui.css?v=4-guia-texto',
   './product-gallery.js?v=4-fotos-ligeras',

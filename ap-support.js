@@ -32,7 +32,6 @@
     <footer class="aps-compose">
       <button class="aps-action" type="button" data-aps-escalate hidden>Hablar con un asesor</button>
       <button class="aps-action" type="button" data-aps-resolve hidden>Marcar como resuelto</button>
-      <button class="aps-choice aps-menu-shortcut" type="button" data-aps-menu hidden>Ver opciones</button>
       <form data-aps-form>
         <textarea data-aps-input aria-label="Escribe un mensaje" placeholder="Escribe un mensaje…" maxlength="800" rows="1" enterkeyhint="enter" autocomplete="off"></textarea>
         <button class="aps-send" type="button" aria-label="Enviar mensaje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></svg></button>
@@ -43,61 +42,31 @@
   const q=x=>drawer.querySelector('[data-aps-'+x+']');
   const title=drawer.querySelector('h2'), status=q('status'), log=q('log'), alert=q('error');
   const form=q('form'), input=q('input'), send=form.querySelector('button'), back=q('back');
-  const escalate=q('escalate'), resolve=q('resolve'), menu=q('menu');
+  const escalate=q('escalate'), resolve=q('resolve');
   const stateName={pending:'Esperando asesor',active:'Conversación con el equipo AP',resolved:'Conversación resuelta',self_service:'Asistente virtual'};
   const fresh=()=>({thread_id:null,chat_start_id:0,status:'self_service',offer:false,messages:[],guide:null});
-  const quickQuestions=[
-    ['Mi próxima cuota','¿Cuándo vence mi próxima cuota?'],
-    ['Cuánto debo','¿Cuánto debo en total?'],
-    ['Ponerme al día','¿Cuánto debo pagar hoy para quedar al día?'],
-    ['Dónde va mi pedido','¿Dónde está mi pedido?'],
-    ['Cómo pagar','¿Cómo pago y envío mi comprobante?']
-  ];
-  function contextualQuestions(){
-    if(document.querySelector('#customerOrdersView:not([hidden])'))return [
-      quickQuestions[3],quickQuestions[4],
-      ['No recibí mi pedido','Mi pedido no me llegó']
-    ];
-    if(document.querySelector('#customerCreditsView:not([hidden])'))return quickQuestions.slice(0,3);
-    if(document.querySelector('#customerAPeopleView:not([hidden])'))return [
-      ['Publicar una reseña','¿Cómo publico mi reseña en APeople?'],
-      ['Cambiar mis datos','¿Cómo cambio mi teléfono, mi correo o mi dirección en la app?']
-    ];
-    return quickQuestions;
+  function numericGuide(guide){
+    if(!Array.isArray(guide?.options))return [];
+    const seen=new Set();
+    return guide.options.filter(item=>{
+      if(!Number.isInteger(item?.number)||item.number<0||item.number>99||
+        typeof item.label!=='string'||!item.label.trim()||seen.has(item.number))return false;
+      seen.add(item.number);return true;
+    });
   }
-  function addQuickQuestions(parent){
-    const chips=element('div','aps-choices');
-    chips.setAttribute('role','group');
-    chips.setAttribute('aria-label','Preguntas rápidas');
-    for(const [label,question] of contextualQuestions()){
-      const b=element('button','aps-choice',label);
-      b.type='button'; b.disabled=busy||!ready;
-      b.addEventListener('click',()=>submitText(question,true));
-      chips.append(b);
-    }
-    parent.append(chips);
-  }
-  const usableOption=item=>Number.isInteger(item?.number)&&item.number>=0&&item.number<=9&&typeof item.label==='string';
   function guidedDisplay(text,options){
-    if(!Array.isArray(options)||!options.some(usableOption))return text;
-    const exact=new Set(options.filter(usableOption).map(o=>o.number+'. '+o.label.trim()));
+    const exact=new Set(options.flatMap(o=>['. ',') '].map(separator=>o.number+separator+o.label.trim())));
     return text.split('\n').filter(line=>!exact.has(line.trim())&&line.trim()!=='Responde con el número de tu opción.').join('\n').trim();
   }
-
-  function addMenuChoices(parent, options){
-    if(!Array.isArray(options)||!options.length)return;
-    const chips=element('div','aps-choices aps-number-choices');
-    chips.setAttribute('role','group');
-    chips.setAttribute('aria-label','Respuestas del menú');
+  function appendNumberedMenu(parent,options){
+    if(!options.length)return;
+    const list=element('ul','aps-number-list');list.setAttribute('aria-label','Opciones numeradas');
     for(const item of options){
-      if(!usableOption(item))continue;
-      const option=element('button','aps-choice',item.label);
-      option.type='button';
-      option.disabled=busy||!ready;
-      option.addEventListener('click',()=>submitText(String(item.number),true));
-      chips.append(option);
+      const row=element('li','');
+      row.append(element('strong','aps-number',String(item.number)),element('span','',item.label));
+      list.append(row);
     }
-    if(chips.childElementCount)parent.append(chips);
+    parent.append(list,element('p','aps-number-hint','Escribe el número de tu opción y toca Enviar.'));
   }
 
   let role=null, uid=null, epoch=0, serial=0, unread=0;
@@ -161,6 +130,9 @@
     const closed=role==='admin'&&snapshot.status==='resolved';
     const selfHelp=role==='customer'&&(snapshot.status==='self_service'||snapshot.status==='resolved');
     const guide=selfHelp&&!snapshot.offer ? snapshot.guide : null;
+    const numbers=numericGuide(guide);
+    input.inputMode=numbers.length?'numeric':'text';
+    input.placeholder=numbers.length?'Escribe el número…':'Escribe un mensaje…';
     title.textContent=list?'Chats de soporte':role==='admin'?selectedName||'Cliente':'Ayuda AP';
     status.textContent=list?'Solo conversaciones sin resolver':stateName[snapshot.status]||'Servicio al cliente';
     if(role==='customer'&&snapshot.status==='pending') status.textContent='Esperando asesor · La respuesta aparecerá aquí';
@@ -171,8 +143,6 @@
     escalate.hidden=!selfHelp||!ready||!snapshot.offer;
     resolve.hidden=role!=='admin'||!thread||closed||!ready;
     escalate.disabled=resolve.disabled=busy||!ready;
-    menu.hidden=!selfHelp||!ready;
-    menu.disabled=busy||!ready;
     const source=list?inbox:snapshot.messages;
     const key=JSON.stringify([list,thread,ready,busy,guide,source]);
     if(!force&&key===lastPaint)return;
@@ -196,8 +166,8 @@
         const welcome=element('div','aps-msg');
         welcome.append(element('span','aps-from','Asistente AP'),
           element('div','aps-body',typeof guide?.text==='string'
-            ? '¡Hola! Soy el Asistente AP.\n\n'+guidedDisplay(guide.text,guide.options)
-            : '¡Hola! ¿Cómo estás? Espero que estés muy bien. ¿En qué te puedo ayudar hoy? Puedes escribirme o elegir una opción de abajo.'));
+            ? '¡Hola! Soy el Asistente AP.\n\n'+guidedDisplay(guide.text,numbers)
+            : '¡Hola! Soy el Asistente AP. Escribe 0 para ver el menú.'));
         log.append(welcome);
       }else log.append(element('p','aps-empty',!ready?'Cargando chat…':'Aún no hay mensajes.'));
     }
@@ -211,20 +181,19 @@
         const sender=({assistant:'Asistente AP',agent:'Equipo AP',customer:'Cliente'})[m.kind];
         if(sender)b.append(element('span','aps-from',sender));
       }
-      b.append(element('div','aps-body',guide&&m===last&&m.kind==='assistant'
-        ? guidedDisplay(m.body||'',guide.options) : (m.body||'')));
+      b.append(element('div','aps-body',numbers.length&&m===last&&m.kind==='assistant'
+        ? guidedDisplay(m.body||'',numbers) : (m.body||'')));
       const stamp=new Date(m.created_at);
       if(!note&&Number.isFinite(stamp.getTime()))b.append(element('time','aps-time',clock.format(stamp)));
       fragment.append(b);
     }
     log.append(fragment);
-    if(ready&&guide){
-      addMenuChoices(log,guide.options);
-      if(!last&&role==='customer')addQuickQuestions(log);
+    if(ready){
+      appendNumberedMenu(log,numbers);
+      if(selfHelp&&!numbers.length&&!snapshot.offer&&last?.kind==='assistant'&&!/escribe 0/i.test(last.body||'')){
+        log.append(element('p','aps-number-hint','Escribe 0 para volver al menú.'));
+      }
     }
-    else if(ready&&role==='customer'&&snapshot.status==='self_service'&&!snapshot.offer&&(
-       !last||(last.kind==='assistant'&&/^(¡Hola!|¡Me alegra!)/u.test(last.body||''))
-    ))addQuickQuestions(log);
     if(force||nearEnd)log.scrollTop=log.scrollHeight;
   }
   function apply(data){
@@ -303,7 +272,7 @@
     rememberDraft();thread=null;selectedName='';ready=false;lastOp=null;setDraft();warn();render(true);void refresh(true);
   };
   input.addEventListener('input',()=>{rememberDraft();fitDraft()});
-  function submitText(value,preserveDraft=false){
+  function submitText(value){
     const body=value.trim();
     if(!body||busy||!ready)return;
     const id=lastOp&&lastOp.body===body&&lastOp.thread===thread?lastOp.id:crypto.randomUUID();
@@ -311,13 +280,12 @@
     const args={p_body:body,p_request:id};if(thread)args.p_thread=thread;
     void action('ap_support_send',args,()=>{
       lastOp=null;
-      if(!preserveDraft){input.value='';rememberDraft();fitDraft();}
+      input.value='';rememberDraft();fitDraft();
     });
   }
   form.addEventListener('submit',e=>e.preventDefault());
   send.addEventListener('click',()=>submitText(input.value));
 
-  menu.onclick=()=>submitText('Menú',true);
   escalate.onclick=()=>void action('ap_support_escalate',{},null);
   resolve.onclick=()=>{
     const doneId=thread;
