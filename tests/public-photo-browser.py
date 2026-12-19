@@ -38,6 +38,11 @@ with sync_playwright() as p:
         stage=gal.locator('#apPublicGalleryImage').bounding_box()
         assert close['y']+close['height']+9<stage['y']
         assert title['x']+title['width']<close['x']
+        back=gal.locator('header [data-ap-local-back]')
+        expect(back).to_be_visible()
+        assert back.bounding_box()['x'] <= stage['x']+3
+        assert back.bounding_box()['y']+back.bounding_box()['height'] < stage['y']
+        assert abs(stage['y']+stage['height']/2-422)<77
         gal.locator('header h2').evaluate("h=>h.textContent='Título de producto que puede seguir en varias líneas sin chocar con el cierre'")
         title=gal.locator('header h2').bounding_box()
         stage=gal.locator('#apPublicGalleryImage').bounding_box()
@@ -56,7 +61,7 @@ with sync_playwright() as p:
         expect(gal).to_be_hidden()
         expect(page.locator('#apPublicCatalog')).to_be_visible()
         photo.click()
-        gal.get_by_role('button',name='Cerrar fotos').click()
+        gal.locator('header [data-ap-local-back]').click()
         expect(gal).to_be_hidden()
         # Filtering keeps the light card preview at its normal width. The viewer uses the original.
         page.unroute('https://*.supabase.co/**')

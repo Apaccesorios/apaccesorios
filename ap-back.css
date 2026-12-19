@@ -18,3 +18,46 @@
 .ap-gah-head+.ap-local-back-row,#apGuestCheckout>header+.ap-local-back-row,.ap-notice-sheet>header+.ap-local-back-row{padding-inline:1rem}
 #apPostTitle:focus{outline:none;box-shadow:none}
 [data-ap-back-product],[data-ap-customer-order]{scroll-margin-block-start:5rem}
+
+/* Keep Back with the photo header, never as a separate full-screen grid row. */
+.ap-viewer-back:not([hidden]) {
+  justify-content:flex-start;
+  flex:none;
+  min-height:44px;
+  padding:.35rem .5rem;
+  font-size:.83rem;
+  white-space:nowrap;
+}
+#apPublicGallery {
+  position:fixed;
+  inset:0;
+  height:max-content;
+  margin:auto;
+}
+#apPublicGallery > header:has(.ap-viewer-back) {
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+}
+.apeople-viewer-header:has(.ap-viewer-back) {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:clamp(4px,1.3vw,10px);
+}
+.apeople-viewer-header:has(.ap-viewer-back) strong {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.apeople-viewer-header:has(.ap-viewer-back) #apeopleViewerCount {
+  white-space:nowrap;
+  font-size:.8rem;
+}
+.apeople-viewer-header:has(.ap-viewer-back) #apeopleViewerClose {
+  min-width:44px;
+  min-height:44px;
+}
+@media (max-width:390px) {
+  #apPublicGallery > header [data-ap-public-close] {
+    font-size:.78rem;
+  }
+}

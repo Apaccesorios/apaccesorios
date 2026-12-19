@@ -80,6 +80,12 @@ with sync_playwright() as pw:
    image=page.locator('#apeopleViewerImage')
    assert abs(image.evaluate("img=>img.offsetWidth/img.offsetHeight")-4/3)<0.04
    box=area.bounding_box()
+   back=modal.locator('.apeople-viewer-header [data-ap-local-back]')
+   expect(back).to_be_visible()
+   assert modal.locator(':scope > *').count()==1
+   button=back.bounding_box()
+   assert button['x'] <= box['x'] + 3 and button['y']+button['height'] < box['y']
+   assert abs(box['y']+box['height']/2-410)<75
    assert scale()==1
    viewport_before=page.evaluate("visualViewport.scale")
    pinch(box,21,55)
@@ -129,7 +135,7 @@ with sync_playwright() as pw:
   single=page.locator('.product-card').filter(has_text='Foto única').first
   single.locator('.ap-gallery-frame').first.click()
   expect(page.locator('.apeople-viewer-controls')).to_be_hidden()
-  page.get_by_role('button',name='Cerrar visor').click()
+  page.locator('#apeoplePhotoViewer .apeople-viewer-header [data-ap-local-back]').click()
   expect(page.locator('#apeoplePhotoViewer')).to_have_count(0)
   page.evaluate("abrirVisorFotosAPeople([{url:T.products[0].image_url}])")
   expect(page.get_by_role('button',name='Ampliar imagen')).to_be_visible()

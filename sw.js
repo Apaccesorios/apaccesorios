@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-campana-y-filtros-v49';
+const CACHE = 'ap-accesorios-visor-centrado-v50';
 
 const FILES = [
   './',
@@ -50,9 +50,9 @@ const FILES = [
   './ap-focus.css?v=2',
   './ap-care-visual.css?v=1',
   './ap-visual-polish.css?v=2-carrito-flotante',
-  './ap-back.js?v=1',
+  './ap-back.js?v=2-visor',
   './ap-fixed-dock.js?v=1',
-  './ap-back.css?v=1',
+  './ap-back.css?v=2-visor',
   './ap-customer-directory.css?v=1',
   './ap-guest-inbox.js?v=1',
   './ap-posventa.css?v=1',

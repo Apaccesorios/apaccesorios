@@ -140,7 +140,13 @@
     const row=document.createElement('div');row.className='ap-local-back-row';
     const b=document.createElement('button');b.type='button';b.className='secondary-btn ap-back-control';
     b.dataset.apLocalBack='';b.append(svg(),document.createTextNode('Volver'));
-    b.addEventListener('click',()=>returnDialog(dialog));row.append(b);
+    b.addEventListener('click',()=>returnDialog(dialog));
+    // The full-screen product viewer must keep a single grid child, its panel.
+    // Put the back action in the visual header rather than creating another row.
+    const photoHeader=dialog.matches('.apeople-photo-viewer,#apPublicGallery')
+      ? dialog.querySelector('.apeople-viewer-header, header') : null;
+    if(photoHeader){b.classList.add('ap-viewer-back');photoHeader.prepend(b);return;}
+    row.append(b);
     const header=dialog.querySelector('header');
     const host=dialog.id==='customerCartModal'?el('customerCartPanel'):dialog;
     if(header)header.after(row);else host?.prepend(row);
