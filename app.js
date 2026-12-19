@@ -744,7 +744,10 @@ function showAdmin(profile) {
   if(cartOwner||catalogOwner)clearCustomerCartSession();
   ocultarTodasLasPantallas();
   const fullName = typeof profile?.full_name === 'string' ? profile.full_name.trim() : '';
-  const owner = /^(carlos )?andres perez(?: cortez)?$/.test(catalogText(fullName));
+  const nameKey = catalogText(fullName);
+  // AP's owner account uses the legacy display name "Administrador".
+  // This is only a greeting; the profile role remains the access check.
+  const owner = nameKey === 'administrador' || /^(carlos )?andres perez(?: cortez)?$/.test(nameKey);
   const firstName = owner ? 'Andrés' : fullName.split(/\s+/)[0].slice(0,60);
   const greeting = document.getElementById('apAdminGreeting');
   const welcome = document.getElementById('apAdminWelcome');

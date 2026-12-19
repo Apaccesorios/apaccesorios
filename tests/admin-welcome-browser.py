@@ -2,7 +2,7 @@ from pathlib import Path
 from playwright.sync_api import expect
 source=Path(__file__).with_name('admin-spacing-browser.py').read_text().split('measurement=r')[0]
 exec(compile(source,__file__,'exec'))
-stub=stub.replace("const items=table==='catalogo_clientes'", "const items=table==='profiles'?[{id:'test',role:'admin',full_name:'Carlos Andrés Pérez Cortez'}]:table==='catalogo_clientes'")
+stub=stub.replace("const items=table==='catalogo_clientes'", "const items=table==='profiles'?[{id:'test',role:'admin',full_name:'Administrador'}]:table==='catalogo_clientes'")
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=os.environ['CHROMIUM_PATH'],args=['--no-sandbox'])
  for w,theme in [(320,'dark'),(390,'light'),(1024,'dark')]:
@@ -19,6 +19,8 @@ with sync_playwright() as p:
   expect(page.get_by_role('heading',name='Resumen del negocio')).to_be_visible()
   expect(page.get_by_role('heading',name='Accesos rápidos')).to_be_visible()
   assert heading.evaluate('e=>e.scrollWidth<=e.clientWidth')
+  page.evaluate("showAdmin({full_name:'Carlos Andrés Pérez Cortez'})")
+  expect(heading).to_have_text('¡Hola, Andrés!')
   page.evaluate("showAdmin({full_name:'Laura Prueba'})")
   expect(heading).to_have_text('¡Hola, Laura!')
   expect(page.locator('#apAdminWelcome')).to_have_text('Qué bueno tenerte de vuelta en AP Accesorios.')
