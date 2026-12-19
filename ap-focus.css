@@ -1,0 +1,30 @@
+/* No yellow browser focus rectangles. Keyboard focus remains visible in neutral colors. */
+:root { --ap-focus-neutral: #e2e2e2; --ap-field-focus-neutral:#777; }
+html.light, body.light { --ap-focus-neutral:#373737; --ap-field-focus-neutral:#777; }
+html body, html body.light, html body :where(button,a,input,textarea,select,summary,[role="button"]){
+  -webkit-tap-highlight-color:transparent;
+}
+:root :focus-visible:not(:is(h1,h2,h3,h4,h5,h6,[tabindex="-1"]:not(button,a,input,select,textarea,summary))) {
+  outline:2px solid var(--ap-focus-neutral) !important;
+  outline-offset:2px !important;
+}
+:root :is(h1,h2,h3,h4,h5,h6,[tabindex="-1"]:not(button,a,input,select,textarea,summary)):focus {
+  outline:none !important;
+}
+:root[data-ap-input="pointer"] :focus {outline:none !important;}
+:root :is(input:not([type=checkbox]):not([type=radio]),textarea,select):focus {
+  border-color:var(--ap-field-focus-neutral) !important;
+  box-shadow:none !important;
+}
+#apSuggestionCustomer .aps-choice:focus-within .aps-choice-display {
+  outline:2px solid var(--ap-focus-neutral) !important;
+  outline-offset:2px;
+}
+:root[data-ap-input="pointer"] #apSuggestionCustomer .aps-choice:focus-within .aps-choice-display {
+  outline:none !important;
+}
+@media(forced-colors:active) {
+  :root:not([data-ap-input="pointer"]) :focus-visible:not(:is(h1,h2,h3,h4,h5,h6)) {
+    outline:2px solid Highlight !important;
+  }
+}

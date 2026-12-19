@@ -33,7 +33,12 @@
     dialog.addEventListener('cancel',event=>{event.preventDefault();if(!busy)reset();});
     const guard=()=>{if(dialog.open&&(mode==='admin'?admin():owner())?.hidden)reset();};
     const m=new MutationObserver(guard);[owner(),admin()].filter(Boolean).forEach(n=>m.observe(n,{attributes:true,attributeFilter:['hidden']}));
-    dialog.addEventListener('close',()=>{if(!dialog.open&&source?.isConnected&&!source.closest('[hidden]'))source.focus({preventScroll:true});});
+    dialog.addEventListener('close',()=>{
+      if(dialog.open||!source?.isConnected||source.closest('[hidden]'))return;
+      if(document.documentElement.dataset.apInput==='pointer'){
+        if(document.activeElement===source)source.blur();
+      }else source.focus({preventScroll:true});
+    });
   }
   function open(title,from,kind){
     init();reset();source=from;mode=kind;heading.textContent=title;close.disabled=false;

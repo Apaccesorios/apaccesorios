@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-volver-v41';
+const CACHE = 'ap-accesorios-foco-neutro-v42';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=31-filtros-admin',
+  './styles.css?v=32-foco-neutro',
   './ap-purchase-proof.js?v=1',
   './ap-transfer.js?v=2-foto',
   './app.js?v=47-volver',
@@ -39,13 +39,15 @@ const FILES = [
   './ap-cod.js?v=2-bonos',
   './ap-referrals.css?v=3-usados',
   './ap-loan-pilot.css?v=1',
-  './ap-loan-pilot.js?v=1',
+  './ap-loan-pilot.js?v=2-foco',
   './ap-catalog-drafts.css?v=2-archivar',
   './ap-catalog-drafts.js?v=2-archivar',
   './ap-share.js?v=1',
-  './ap-posventa.js?v=1',
+  './ap-posventa.js?v=2-foco',
   './ap-customer-inbox.js?v=1',
   './ap-customer-directory.js?v=1',
+  './ap-focus.js?v=1',
+  './ap-focus.css?v=1',
   './ap-back.js?v=1',
   './ap-back.css?v=1',
   './ap-customer-directory.css?v=1',
