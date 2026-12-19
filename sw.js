@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-bienvenida-v65';
+const CACHE = 'ap-accesorios-seguimiento-v66';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=34-fila-inventario',
+  './styles.css?v=35-acciones-admin',
   './ap-purchase-proof.js?v=1',
   './ap-transfer.js?v=2-foto',
   './app.js?v=52-saludo-andres',
@@ -16,7 +16,7 @@ const FILES = [
   './ap-guest-faq.js?v=2-opciones',
   './ap-overlay-dismiss.js?v=1',
   './ap-guest-support.css?v=1',
-  './ap-guest-checkout.js?v=19-volver',
+  './ap-guest-checkout.js?v=20-seguimiento',
   './ap-guest-checkout.css?v=10-visual',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=21-opciones',
@@ -45,7 +45,7 @@ const FILES = [
   './ap-catalog-drafts.css?v=2-archivar',
   './ap-catalog-drafts.js?v=2-archivar',
   './ap-share.js?v=1',
-  './ap-posventa.js?v=2-foco',
+  './ap-posventa.js?v=3-resueltos',
   './ap-inbox-clear.js?v=1',
   './ap-customer-inbox.js?v=2-limpiar',
   './ap-customer-directory.js?v=2-limpiar',

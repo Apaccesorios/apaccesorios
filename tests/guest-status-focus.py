@@ -135,7 +135,7 @@ with sync_playwright() as p:
      if state=='proof_pending':
       page.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(Error('fixture disabled'))}})")
       help.get_by_role('button',name='Copiar referencia').click()
-      expect(help.get_by_role('status')).to_have_text('Seleccionamos la referencia para que puedas copiarla.')
+      expect(help.get_by_text('Seleccionamos la referencia para que puedas copiarla.',exact=True)).to_be_visible()
       expect(help.get_by_role('textbox',name='Referencia del pedido')).to_have_value('#00000000')
     for i,(label,partial) in enumerate(zip(('Pago','Entrega','Qué sigue'),expectations)):
      row=scope.locator('.ap-gc-order-overview > div').nth(i)

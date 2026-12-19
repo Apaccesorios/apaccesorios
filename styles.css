@@ -3128,9 +3128,16 @@ body.light {
     gap: 10px;
   }
   #adminHomeView .ap-profile-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
     gap: 8px;
-    justify-content: flex-start;
+  }
+  #adminHomeView .ap-profile-buttons > button {
+    min-width: 0;
+    padding-inline: 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   #adminSection .ap-admin-heading-actions > button,
   #adminHomeView .ap-profile-buttons > button {
@@ -3205,3 +3212,5 @@ body.light #adminProductsView .ap-admin-inventory-toolbar :is(input,select) { co
   #adminMoreView .more-card > small { grid-area: description; min-width: 0; }
   #adminMoreView .more-card > em { grid-area: action; margin-top: 1px; }
 }
+
+.ap-post-content .ap-post-group { display: grid; gap: .8rem; min-width: 0; }

@@ -154,7 +154,7 @@
     });
     card.append(view,photoStatus);
   }
-  function adminCase(row,token,refresh){
+  function adminCase(row,token,moveResolved){
     const content=e('article');content.className='ap-post-card';
     const reference=e('strong','Pedido #'+row.sale_id.slice(0,8));
     const card=datum(row);content.append(reference,card);if(row.photo_path)void attachPhoto(card,row,token);
@@ -177,10 +177,15 @@
         const fresh=await rpc('ap_posventa_admin_responder',{p_case_id:row.id,p_state:next,p_reply:text||null});
         if(!front(token))return;
         if(!isCase(fresh,row.sale_id)||fresh.id!==row.id||fresh.state!==next)throw Error('unconfirmed');
-        const replacement=adminCase({...row,...fresh},token,refresh);
-        content.replaceWith(replacement);
-        status.textContent=next==='resolved'?'Caso resuelto.':'Caso actualizado. El cliente ya puede ver el estado.';
-        replacement.querySelector('button')?.focus({preventScroll:true});
+        const replacement=adminCase({...row,...fresh},token,moveResolved);
+        if(next==='resolved'){
+          moveResolved(content,replacement);
+          status.textContent='Caso resuelto.';
+        }else{
+          content.replaceWith(replacement);
+          status.textContent='Caso actualizado. El cliente ya puede ver el estado.';
+          replacement.querySelector('button')?.focus({preventScroll:true});
+        }
       }catch{if(front(token))here.textContent='No pudimos confirmar el cambio. Actualiza la bandeja antes de reintentar.';}
       finally{if(front(token))lock(false,[send,reply]);}
     });
@@ -197,10 +202,29 @@
       const pending=valid.filter(row=>row.state!=='resolved');
       const closed=valid.filter(row=>row.state==='resolved');
       status.textContent='';
-      const history=e('details');history.append(e('summary','Casos resueltos ('+closed.length+')'));
-      if(closed.length)history.append(...closed.map(row=>adminCase(row,token,refresh)));
-      else history.append(e('p','Aún no hay casos resueltos.'));
-      host.replaceChildren(space(button('Actualizar bandeja',refresh)),e('h3','Por atender'),...(pending.length?pending.map(row=>adminCase(row,token,refresh)):[e('p','No hay casos pendientes.')]),history);
+      const queue=e('div'), history=e('details');
+      const summary=e('summary');
+      const archived=e('div'), noClosed=e('p','Aún no hay casos resueltos.');
+      const noPending=e('p','No hay casos pendientes.');
+      queue.className=archived.className='ap-post-group';
+      history.append(summary,archived);
+      let closedCount=closed.length;
+      const updateCounts=()=>{
+        summary.textContent='Casos resueltos ('+closedCount+')';
+        if(closedCount===0)archived.append(noClosed);else noClosed.remove();
+        if(!queue.querySelector('article'))queue.append(noPending);else noPending.remove();
+      };
+      const moveResolved=(current,replacement)=>{
+        current.remove();
+        archived.prepend(replacement);
+        ++closedCount;
+        updateCounts();
+        summary.focus({preventScroll:true});
+      };
+      queue.append(...pending.map(row=>adminCase(row,token,moveResolved)));
+      archived.append(...closed.map(row=>adminCase(row,token,moveResolved)));
+      updateCounts();
+      host.replaceChildren(space(button('Actualizar bandeja',refresh)),e('h3','Por atender'),queue,history);
     }catch{failure(token,'No pudimos cargar la bandeja.',refresh);}
   }
   function mount(card,order){
