@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-saludo-fijo-v64';
+const CACHE = 'ap-accesorios-bienvenida-v65';
 
 const FILES = [
   './',
