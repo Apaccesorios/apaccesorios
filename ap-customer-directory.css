@@ -13,3 +13,5 @@ body.light :is(.ap-dir-select select,.ap-dir-manage textarea){color-scheme:light
 .ap-dir-manage textarea{resize:vertical}
 .ap-dir-actions{display:flex;flex-wrap:wrap;gap:.5rem}
 .ap-dir-manage :focus-visible,.ap-dir-controls :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.ap-dir-list-actions { margin:.15rem 0 .65rem; }
+.ap-dir-list-actions button { max-width:100%;white-space:normal; }

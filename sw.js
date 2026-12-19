@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-ayuda-opciones-v56';
+const CACHE = 'ap-accesorios-limpiar-directorio-v57';
 
 const FILES = [
   './',
@@ -47,14 +47,14 @@ const FILES = [
   './ap-share.js?v=1',
   './ap-posventa.js?v=2-foco',
   './ap-customer-inbox.js?v=1',
-  './ap-customer-directory.js?v=1',
+  './ap-customer-directory.js?v=2-limpiar',
   './ap-focus.js?v=1',
   './ap-focus.css?v=2',
   './ap-care-visual.css?v=1',
   './ap-visual-polish.css?v=4-ayuda-invitado',
   './ap-back.js?v=2-visor',
   './ap-back.css?v=2-visor',
-  './ap-customer-directory.css?v=1',
+  './ap-customer-directory.css?v=2-limpiar',
   './ap-guest-inbox.js?v=1',
   './ap-posventa.css?v=1',
   './ap-install.js?v=5-confirmar',
