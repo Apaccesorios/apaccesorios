@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-bienvenida-v58';
+const CACHE = 'ap-accesorios-bienvenida-v59';
 
 const FILES = [
   './',
@@ -7,7 +7,7 @@ const FILES = [
   './styles.css?v=34-fila-inventario',
   './ap-purchase-proof.js?v=1',
   './ap-transfer.js?v=2-foto',
-  './app.js?v=50-bienvenida',
+  './app.js?v=51-bienvenida',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',

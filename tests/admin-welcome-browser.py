@@ -15,7 +15,7 @@ with sync_playwright() as p:
   expect(heading).to_be_hidden()
   page.evaluate("dirigirSegunRol({id:'test'})")
   expect(heading).to_have_text('¡Hola, Andrés!')
-  expect(page.locator('#apAdminWelcome')).to_have_text('Bienvenido a casa. AP Accesorios lleva tu sello.')
+  expect(page.locator('#apAdminWelcome')).to_have_text('Bienvenido a tu empresa. Revisemos cómo va tu negocio.')
   expect(page.get_by_role('heading',name='Resumen del negocio')).to_be_visible()
   expect(page.get_by_role('heading',name='Accesos rápidos')).to_be_visible()
   assert heading.evaluate('e=>e.scrollWidth<=e.clientWidth')

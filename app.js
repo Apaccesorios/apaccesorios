@@ -750,7 +750,7 @@ function showAdmin(profile) {
   const welcome = document.getElementById('apAdminWelcome');
   if (greeting) greeting.textContent = firstName ? '¡Hola, ' + firstName + '!' : '¡Hola!';
   if (welcome) welcome.textContent = owner
-    ? 'Bienvenido a casa. AP Accesorios lleva tu sello.'
+    ? 'Bienvenido a tu empresa. Revisemos cómo va tu negocio.'
     : 'Qué bueno tenerte de vuelta en AP Accesorios.';
   if (adminSection) adminSection.hidden = false;
 
