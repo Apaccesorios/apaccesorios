@@ -74,6 +74,11 @@ with sync_playwright() as p:
         page.wait_for_function("document.querySelector('.ap-public-photo-frame img:not([aria-hidden])')?.naturalWidth===512")
         area=gal.locator('.ap-public-photo-frame')
         expect(area).to_have_css('touch-action','none')
+        stage=gal.locator('#apPublicGalleryImage')
+        assert stage.evaluate("el=>getComputedStyle(el,'::before').pointerEvents")=='none'
+        assert stage.evaluate("el=>getComputedStyle(el,'::before').animationIterationCount")=='1'
+        animation="document.getAnimations().find(a=>a.animationName==='ap-product-vitrina')"
+        page.evaluate(f"() => {{ const a={animation}; a.pause(); a.currentTime=660; window.intro=a; }}")
         cdp=c.new_cdp_session(page)
         cdp.send('Emulation.setTouchEmulationEnabled',{'enabled':True,'maxTouchPoints':2})
         box=area.bounding_box(); x=box['x']+box['width']/2; y=box['y']+box['height']/2
@@ -89,6 +94,7 @@ with sync_playwright() as p:
         viewport=page.evaluate("visualViewport.scale")
         pinch(20,54)
         assert 2.1 < scale() <= 3
+        assert page.evaluate(f"() => ({animation})===window.intro")
         assert page.evaluate("visualViewport.scale")==viewport
         touch('touchStart',[(x,y)])
         touch('touchMove',[(x+45,y+10)])
@@ -98,5 +104,14 @@ with sync_playwright() as p:
         assert scale()==1
         gal.get_by_role('button',name='Cerrar fotos').click()
         expect(gal).to_be_hidden()
+        page.emulate_media(reduced_motion='reduce')
+        photo.click()
+        expect(gal).to_be_visible()
+        assert stage.evaluate("el=>getComputedStyle(el,'::before').animationName")=='none'
+        gal.get_by_role('button',name='Cerrar fotos').click()
+        page.emulate_media(reduced_motion='no-preference')
+        photo.click()
+        expect(gal).to_be_visible()
+        assert page.evaluate(f"() => !!({animation}) && ({animation})!==window.intro")
         print('OK preview (including filtered), original viewer, stable card, pinch, pan and closing',width)
         c.close()

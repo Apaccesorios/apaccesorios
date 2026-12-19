@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-casilla-catalogo-v45';
+const CACHE = 'ap-accesorios-visor-vitrina-v46';
 
 const FILES = [
   './',
@@ -28,7 +28,7 @@ const FILES = [
   './shipping-ui.js?v=4-guia-texto',
   './shipping-ui.css?v=4-guia-texto',
   './product-gallery.js?v=4-fotos-ligeras',
-  './product-gallery.css?v=1',
+  './product-gallery.css?v=2-vitrina',
   './ap-profile.js?v=2-reintentar',
   './ap-profile.css?v=1',
   './ap-notices.js?v=5-posventa',

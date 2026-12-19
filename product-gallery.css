@@ -26,3 +26,36 @@
 .ap-gallery button:focus-visible,.ap-gallery-track:focus-visible { outline:2px solid var(--gold); outline-offset:-2px; }
 .ap-gallery-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 @media(min-width:650px){ .ap-gallery{--ap-gallery-height:170px;} .ap-gallery-customer{--ap-gallery-height:180px;} }
+
+/* A brief gold sweep in the enlarged product viewer, never on catalog cards. */
+:is(.apeople-photo-viewer-product .apeople-viewer-image-area, #apPublicGalleryImage) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 12px;
+  padding: clamp(8px, 2.3vw, 16px);
+  background: var(--bg);
+}
+
+#apPublicGalleryImage .ap-public-photo-frame { background: transparent; }
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :is(.apeople-photo-viewer-product[open] .apeople-viewer-image-area,
+      #apPublicGallery[open] #apPublicGalleryImage)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(112deg, transparent 23%, #8f632138 39%, #c6944877 47%,
+      #edbd6fa8 53%, #ba833f62 59%, transparent 77%);
+    animation: ap-product-vitrina 1400ms ease-out 1 both;
+  }
+}
+
+@keyframes ap-product-vitrina {
+  0% { transform: translateX(-110%); opacity: 0; }
+  26% { opacity: 1; }
+  65% { opacity: .82; }
+  100% { transform: translateX(110%); opacity: 0; }
+}

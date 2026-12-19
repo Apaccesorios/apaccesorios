@@ -72,6 +72,10 @@ with sync_playwright() as pw:
    assert modal.locator('#apeopleViewerZoomIn,#apeopleViewerZoomOut,#apeopleViewerZoomLevel').count()==0
    area=modal.locator('.apeople-viewer-image-area')
    expect(area).to_have_css('touch-action','none')
+   assert area.evaluate("el=>getComputedStyle(el,'::before').pointerEvents")=='none'
+   assert area.evaluate("el=>getComputedStyle(el,'::before').animationIterationCount")=='1'
+   animation="document.getAnimations().find(a=>a.animationName==='ap-product-vitrina')"
+   page.evaluate(f"() => {{ const a={animation}; a.pause(); a.currentTime=660; window.intro=a; }}")
    page.wait_for_function("document.querySelector('#apeopleViewerImage').naturalWidth===1200")
    image=page.locator('#apeopleViewerImage')
    assert abs(image.evaluate("img=>img.offsetWidth/img.offsetHeight")-4/3)<0.04
@@ -80,6 +84,7 @@ with sync_playwright() as pw:
    viewport_before=page.evaluate("visualViewport.scale")
    pinch(box,21,55)
    assert 2.3<scale()<=3,(role,width,scale())
+   assert page.evaluate(f"() => ({animation})===window.intro")
    assert page.evaluate("visualViewport.scale")==viewport_before
    x=box['x']+box['width']/2; y=box['y']+box['height']/2
    touch('touchStart',[(x,y)])
@@ -95,6 +100,7 @@ with sync_playwright() as pw:
    touch('touchMove',[(x-61,y)])
    touch('touchEnd',[])
    expect(modal.locator('#apeopleViewerCount')).to_have_text('2 / 3')
+   assert page.evaluate(f"() => ({animation})===window.intro")
    page.wait_for_function("document.querySelector('#apeopleViewerImage').naturalWidth===1200")
    pinch(box,21,58)
    assert scale()>2
@@ -127,6 +133,7 @@ with sync_playwright() as pw:
   expect(page.locator('#apeoplePhotoViewer')).to_have_count(0)
   page.evaluate("abrirVisorFotosAPeople([{url:T.products[0].image_url}])")
   expect(page.get_by_role('button',name='Ampliar imagen')).to_be_visible()
+  assert page.locator('#apeoplePhotoViewer .apeople-viewer-image-area').evaluate("el=>getComputedStyle(el,'::before').animationName")=='none'
   page.get_by_role('button',name='Ampliar imagen').click()
   assert scale()==1.5
   page.get_by_role('button',name='Cerrar visor').click()
