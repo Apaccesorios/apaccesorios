@@ -112,6 +112,7 @@ let enviandoPedido = false;
 function clearCustomerCartSession(){
   if(cartOwner||catalogOwner){++catalogRequest;catalogOwner=null;catalogMoreObserver?.disconnect();catalogMoreObserver=null;}
   ++cartSession;
+  window.apTransfer?.reset();
   cartOwner=null;cartStorageKey=null;cartReady=Promise.resolve();
   cartPending.clear();carrito.clear();orderToFocus=null;
   customerOrders=[];cargandoPedidosCliente=false;
@@ -3725,11 +3726,10 @@ async function cargarPedidosCliente() {
     customerOrdersMessage.textContent = 'Consultando tus pedidos...';
   }
 
-  if (customerOrdersCount) {
-    customerOrdersCount.textContent = 'Consultando...';
+  if (!customerOrders.length) {
+    if(customerOrdersCount)customerOrdersCount.textContent = 'Consultando...';
+    customerOrdersList?.replaceChildren();
   }
-
-  customerOrdersList?.replaceChildren();
 
   try {
     const { data: userData, error: userError } =
@@ -3738,9 +3738,12 @@ async function cargarPedidosCliente() {
     if(!ordersLive())return;
     if (userError) throw userError;
 
-    const user = userData.user;
+    const user = userData?.user;
+    if(!user||user.id!==cartOwner){
+      customerOrders=[];customerOrdersList?.replaceChildren();
+    }
 
-    if (!user) {
+    if (!user || user.id!==cartOwner) {
       throw new Error(
         'Tu sesión no está activa. Inicia sesión nuevamente.'
       );
@@ -3806,13 +3809,16 @@ async function cargarPedidosCliente() {
     if(!ordersLive())return;
     if (error) throw error;
 
-    const orders = data || [];
+    if(!Array.isArray(data)||data.some(row=>!row||!cartIdPattern.test(row.id||'')))
+      throw new Error('No recibimos una lista válida de pedidos.');
+    const orders = data;
     await Promise.all([cargarDestinatariosPedidos(orders), window.apShipping?.loadDeliveryDetails(orders),
       cargarBonosPedidosCliente(orders),
       transferModule()?.loadOrders(orders).catch(()=>{})]);
     if(!ordersLive())return;
+    mostrarPedidosCliente(orders);
     customerOrders=orders;
-    mostrarPedidosCliente();
+    focusNewCustomerOrder();
     document.getElementById('apOrdersNextAction')?.remove();
     const first=orders.find(row=>['pending','confirmed','preparing','shipped'].includes(row.status));
     if(first && customerOrdersList){
@@ -3846,7 +3852,10 @@ async function cargarPedidosCliente() {
       error
     );
 
-    customerOrders = [];
+    if(customerOrders.length){
+      if(customerOrdersMessage)customerOrdersMessage.textContent='No pudimos actualizar tus pedidos. Ves la última información cargada. Intenta nuevamente.';
+      return;
+    }
 
     if (customerOrdersCount) {
       customerOrdersCount.textContent = '';
@@ -3869,7 +3878,7 @@ async function cargarPedidosCliente() {
     }
 
   } finally {
-    if(ordersLive())cargandoPedidosCliente = false;
+    if(ordersSession===cartSession)cargandoPedidosCliente = false;
   }
 }
 
@@ -3877,17 +3886,19 @@ async function cargarPedidosCliente() {
 // MOSTRAR LOS PEDIDOS DEL CLIENTE
 // ==================================================
 
-function mostrarPedidosCliente() {
+function mostrarPedidosCliente(orders) {
   if (!customerOrdersList) return;
 
-  customerOrdersList.replaceChildren();
+  const cards=document.createDocumentFragment();
+  for(const order of orders)cards.append(crearTarjetaPedidoCliente(order));
+  customerOrdersList.replaceChildren(cards);
 
   if (customerOrdersCount) {
     customerOrdersCount.textContent =
-      `${customerOrders.length} ${customerOrders.length===1?'pedido':'pedidos'}`;
+      `${orders.length} ${orders.length===1?'pedido':'pedidos'}`;
   }
 
-  if (!customerOrders.length) {
+  if (!orders.length) {
     const empty = document.createElement('p');
     empty.className = 'customer-empty';
 
@@ -3906,12 +3917,6 @@ function mostrarPedidosCliente() {
     return;
   }
 
-  customerOrders.forEach(order => {
-    customerOrdersList.appendChild(
-      crearTarjetaPedidoCliente(order)
-    );
-  });
-  focusNewCustomerOrder();
 }
 
 

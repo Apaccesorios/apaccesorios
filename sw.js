@@ -1,13 +1,13 @@
 
-const CACHE = 'ap-accesorios-seguimiento-v66';
+const CACHE = 'ap-accesorios-reservas-v67';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=35-acciones-admin',
   './ap-purchase-proof.js?v=1',
-  './ap-transfer.js?v=2-foto',
-  './app.js?v=52-saludo-andres',
+  './ap-transfer.js?v=3-vigencia',
+  './app.js?v=53-pedidos-estables',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',

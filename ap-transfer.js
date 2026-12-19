@@ -3,7 +3,7 @@
   'use strict';
   const format=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',minimumFractionDigits:0,maximumFractionDigits:2});
   const hour=new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Bogota'});
-  let pending=null, currentUser=null, db=null, drawer=null, transferGeneration=0;
+  let pending=null, currentUser=null, db=null, drawer=null, transferGeneration=0, stopExpiry=()=>{};
   const el=(tag,label='',className='')=>{const node=document.createElement(tag);node.textContent=label;if(className)node.className=className;return node;};
   async function rpc(name,args){
     const {data,error}=await db.rpc(name,args);
@@ -12,7 +12,7 @@
   }
   function normalize(data){return Array.isArray(data)?data[0]:data;}
   function reset(){
-    ++transferGeneration;pending=null;currentUser=null;
+    stopExpiry();++transferGeneration;pending=null;currentUser=null;
     if(drawer?.open) drawer.close();
     drawer?.replaceChildren();
   }
@@ -33,6 +33,7 @@
   }
   const statuses={awaiting_payment:'Pago pendiente',proof_pending:'Comprobante en revisión',proof_rejected:'Comprobante no aprobado',approved:'Pago verificado',expired:'Reserva vencida',cancelled:'Reserva cancelada',late_review:'Pago fuera de plazo en revisión',late_resolved:'Caso fuera de plazo atendido'};
   function kick(drawerId,title){
+    stopExpiry();
     drawer ||= el('dialog','','ap-profile-dialog ap-transfer-dialog');
     if(!drawer.isConnected)document.body.append(drawer);
     const top=el('header','','ap-profile-head');
@@ -42,22 +43,37 @@
     const body=el('section','','ap-transfer-body');
     drawer.replaceChildren(top,body);
     drawer.setAttribute('aria-labelledby',drawerId);
-    drawer.addEventListener('close',()=>{if(!drawer.open)drawer.replaceChildren();},{once:true});
+    drawer.addEventListener('close',()=>{if(!drawer.open){stopExpiry();drawer.replaceChildren();}},{once:true});
     if(!drawer.open)drawer.showModal();
     return body;
   }
   function render(body,data,onChange){
     if(!data?.sale_id)throw new Error('No fue posible recuperar la reserva.');
     const saleId=data.sale_id;
-    const deadline=data.expires_at ? new Date(data.expires_at):null;
-    const localExpired=deadline && Number.isFinite(+deadline) && +deadline<=Date.now();
-    const expired=['expired','cancelled'].includes(data.state) || (localExpired&&['awaiting_payment','proof_rejected'].includes(data.state));
-    const canPay=['awaiting_payment','proof_rejected'].includes(data.state)&&!expired;
+    stopExpiry();
+    const deadline=Date.parse(data.expires_at||'');
+    const payable=['awaiting_payment','proof_rejected'].includes(data.state);
+    const canPay=payable&&Number.isFinite(deadline)&&deadline>Date.now();
+    const preserveProof=payable||['expired','cancelled'].includes(data.state);
+    const stateLine=el('p',statuses[data.state]||'Consulta el estado en Mis pedidos');
+    const notice=el('p','','muted');
+    notice.setAttribute('role','status');notice.hidden=true;
+    const paymentNodes=[];
+    let cancelControl=null, busy=false, paymentHidden=false;
+    const active=()=>body.isConnected&&drawer?.open;
+    const hidePayment=(label,message)=>{
+      paymentHidden=true;
+      paymentNodes.splice(0).forEach(node=>node.remove());
+      if(label)stateLine.textContent=label;
+      notice.textContent=message;notice.hidden=false;
+    };
+    const expire=()=>hidePayment('Reserva vencida','Esta reserva ya no está activa. No transfieras. Si ya pagaste, envía el comprobante para revisión.');
     body.replaceChildren(
       el('p','Pedido #'+String(saleId).slice(0,8),'eyebrow'),
-      el('p',statuses[data.state]||'Consulta el estado en Mis pedidos'),
+      stateLine,
       el('strong','Total de productos: '+format.format(Number(data.total))),
-      el('p','Puedes volver a esta reserva en Mis pedidos. Si ya pagaste, no hagas otra transferencia.','muted')
+      el('p','Puedes volver a esta reserva en Mis pedidos. Si ya pagaste, no hagas otra transferencia.','muted'),
+      notice
     );
     if(data.shipping_scope==='national') body.append(el('p','El flete no está incluido. Lo pagas a la transportadora al recibir.','muted'));
     if(data.state==='proof_rejected' && data.note)body.append(el('p','Motivo: '+data.note));
@@ -67,17 +83,21 @@
       [['Medio de pago',method.name],['Entidad',method.entity],['Tipo de cuenta',method.account_type],['Número de cuenta',method.account_number],['Titular',method.account_holder],['Instrucciones',method.instructions]].forEach(([key,val])=>{
         if(val)reference.append(el('dt',key),el('dd',String(val)));
       });
-      body.append(el('p',data.state==='proof_rejected'?'Envía una foto legible del comprobante. No vuelvas a transferir sin revisar el motivo.':'Transfiere el valor exacto y guarda el comprobante.'));
-      if(deadline&&Number.isFinite(+deadline))body.append(el('p','Reserva vigente hasta '+hour.format(deadline)+ ' (hora de Colombia).'));
-      body.append(reference);
-      if(method.account_number&&navigator.clipboard)body.append(button('Copiar número de cuenta',async (event)=>{
+      paymentNodes.push(el('p',data.state==='proof_rejected'?'Envía una foto legible del comprobante. No vuelvas a transferir sin revisar el motivo.':'Transfiere el valor exacto y guarda el comprobante.'));
+      paymentNodes.push(el('p','Reserva vigente hasta '+hour.format(deadline)+ ' (hora de Colombia).'));
+      paymentNodes.push(reference);
+      if(method.account_number&&navigator.clipboard)paymentNodes.push(button('Copiar número de cuenta',async (event)=>{
         const control=event.currentTarget;
+        if(Date.now()>=deadline){expire();return;}
         try{await navigator.clipboard.writeText(String(method.account_number));control.textContent='Número copiado';}
         catch{control.textContent='No se pudo copiar. Selecciona el número.';}
       }));
     }
-    if(expired)body.append(el('p','Esta reserva ya no está activa. No transfieras. Si ya pagaste, envía el comprobante para que podamos revisar tu caso.','muted'));
-    if(canPay||expired){
+    body.append(...paymentNodes);
+    if(data.state==='expired'||(payable&&Number.isFinite(deadline)&&!canPay))expire();
+    if(payable&&!Number.isFinite(deadline))hidePayment('Vigencia sin confirmar','No transfieras hasta verificar la reserva en Mis pedidos. Si ya pagaste, puedes adjuntar el comprobante.');
+    if(data.state==='cancelled')hidePayment(null,'Esta reserva está cancelada. No transfieras. Si ya pagaste, envía el comprobante para revisión.');
+    if(preserveProof){
       const form=el('form','','ap-transfer-proof');
       const file=document.createElement('input');
       file.type='file';file.id='apTransferProof';file.accept='image/*';file.required=true;
@@ -92,12 +112,13 @@
       file.addEventListener('change',()=>{upload=null;if(file.files?.[0]){feedback.textContent='Foto seleccionada. Toca Enviar comprobante.';form.scrollIntoView({block:'nearest'});}});
       form.addEventListener('submit',async event=>{
         event.preventDefault();
-        if(send.disabled)return;
+        if(send.disabled||busy)return;
         const chosen=file.files?.[0];
         if(!chosen){feedback.textContent='Adjunta la foto antes de enviarla.';return;}
         const generation=transferGeneration;
         const active=()=>generation===transferGeneration&&body.isConnected&&drawer?.open;
-        send.disabled=true;file.disabled=true;choose.disabled=true;
+        busy=true;send.disabled=true;file.disabled=true;choose.disabled=true;
+        if(cancelControl)cancelControl.disabled=true;
         try{
           const auth=await db.auth.getUser();
           if(!active())return;
@@ -119,27 +140,66 @@
           if(!active())return;
           feedback.textContent='Registrando el comprobante…';
           const saved=normalize(await rpc('ap_transfer_attach_proof',{p_sale_id:saleId,p_proof_path:upload.path}));
-          if(!saved?.sale_id)throw new Error('No pudimos confirmar el envío. Revisa Mis pedidos antes de volver a intentar.');
+          if(saved?.sale_id!==saleId||!['proof_pending','approved','late_review','late_resolved'].includes(saved.state))throw new Error('No pudimos confirmar el envío. Revisa Mis pedidos antes de volver a intentar.');
           if(!active())return;
           render(body,{...data,...saved},onChange);onChange?.();
         }catch(error){
           if(active())feedback.textContent=error.message||'No se pudo registrar el comprobante. Revisa la conexión y vuelve a intentar.';
-        }finally{send.disabled=false;file.disabled=false;choose.disabled=false;}
+        }finally{busy=false;send.disabled=false;file.disabled=false;choose.disabled=false;if(cancelControl)cancelControl.disabled=false;}
       });
       body.append(form);
     }
-    if(data.state==='awaiting_payment'&&!expired){
-      body.append(button('Cancelar reserva sin pagar',async event=>{
+    if(data.state==='awaiting_payment'&&canPay){
+      cancelControl=button('Cancelar reserva sin pagar',async event=>{
         const control=event.currentTarget;
+        if(busy)return;
+        if(Date.now()>=deadline){expire();return;}
         if(!confirm('¿Confirmas que no has transferido? Si ya pagaste, envía el comprobante en lugar de cancelar.'))return;
-        control.disabled=true;
+        if(Date.now()>=deadline){expire();return;}
+        busy=true;control.disabled=true;
         try{
-          const cancelled=normalize(await rpc('ap_transfer_cancel',{p_sale_id:saleId}));
-          if(body.isConnected)render(body,{...data,...cancelled,state:'cancelled'},onChange);
-          onChange?.();
-        }catch(error){control.after(el('p',error.message||'No se pudo cancelar. Consulta Mis pedidos.','message'));}
-        finally{control.disabled=false;}
-      }));
+          let result=null;
+          try{result=normalize(await rpc('ap_transfer_cancel',{p_sale_id:saleId}));}catch{}
+          if(!active())return;
+          const matches=value=>value?.sale_id===saleId&&Object.hasOwn(statuses,value.state);
+          if(!matches(result)||!['cancelled','expired'].includes(result.state)){
+            try{result=normalize(await rpc('ap_transfer_get',{p_sale_id:saleId}));}catch{result=null;}
+          }
+          if(!active())return;
+          if(matches(result)&&!['awaiting_payment','proof_rejected'].includes(result.state)){
+            if(result.state==='expired'){
+              expire();onChange?.();return;
+            }
+            render(body,{...data,...result},onChange);onChange?.();return;
+          }
+          hidePayment('Cancelación sin confirmar','No pudimos confirmar la cancelación. No transfieras. Consulta el estado en Mis pedidos.');
+        }finally{busy=false;control.disabled=false;}
+      });
+      paymentNodes.push(cancelControl);body.append(cancelControl);
+    }
+    if(canPay){
+      let timer;
+      const check=()=>{
+        clearTimeout(timer);
+        if(!active())return;
+        const remaining=deadline-Date.now();
+        if(remaining<=0){
+          // Never replace the proof form or override a more recent cancellation result.
+          if(!paymentHidden)expire();
+          return;
+        }
+        timer=setTimeout(check,Math.min(remaining,2147483647));
+      };
+      document.addEventListener('visibilitychange',check);
+      window.addEventListener('pageshow',check);
+      window.addEventListener('focus',check);
+      stopExpiry=()=>{
+        clearTimeout(timer);
+        document.removeEventListener('visibilitychange',check);
+        window.removeEventListener('pageshow',check);
+        window.removeEventListener('focus',check);
+      };
+      check();
     }
   }
   async function open(idOrData,onChange,scope){
@@ -147,7 +207,10 @@
     try{
       if(typeof idOrData==='string')body.append(el('p','Consultando la reserva…','muted'));
       const data=typeof idOrData==='string'?normalize(await rpc('ap_transfer_get',{p_sale_id:idOrData})):idOrData;
-      if(body.isConnected)render(body,{...data,shipping_scope:data?.shipping_scope||scope},onChange);
+      if(body.isConnected&&drawer.open){
+        if(typeof idOrData==='string'&&data?.sale_id!==idOrData)throw new Error('No pudimos comprobar la reserva. No transfieras.');
+        render(body,{...data,shipping_scope:data?.shipping_scope||scope},onChange);
+      }
     }catch(error){
       if(body.isConnected)body.replaceChildren(el('p',error.message||'No pudimos consultar la reserva. No hagas otra transferencia.','message'));
     }
