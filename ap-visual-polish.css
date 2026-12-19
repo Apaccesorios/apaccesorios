@@ -21,21 +21,26 @@ body.light { --ap-control-edge: #807a71; }
   #checkoutDeliveryStep :is(.ap-delivery-fields, .ap-delivery-recipient) { padding-inline: 6px; }
 }
 
-/* Keep the navigation and floating buttons on the visible viewport edge.
-   Only the buttons float over content; there is no full-width utility strip. */
+/* Do not react to the transient visual viewport reported during iOS edge pull.
+   The layout viewport anchors the controls; suppress root rubber-band scrolling
+   without changing the individual scroll areas inside dialogs. */
+@media (max-width: 1024px), (pointer: coarse) {
+  html, body { overscroll-behavior-y: none; }
+}
+/* Only the buttons float over content; there is no full-width utility strip. */
 :is(.customer-tabs.customer-bottom-nav, #adminBottomNav, .ap-public-bottom) {
-  bottom: var(--ap-viewport-bottom, 0px) !important;
+  bottom: 0 !important;
   will-change: transform;
 }
 
 body > #customerCartFab:not([hidden]) {
-  bottom: calc(var(--ap-viewport-bottom, 0px) + var(--ap-customer-nav-height, 66px + env(safe-area-inset-bottom)) + 10px) !important;
+  bottom: calc(var(--ap-customer-nav-height, 66px + env(safe-area-inset-bottom)) + 10px) !important;
 }
 body > #apSupportFab {
-  bottom: calc(var(--ap-viewport-bottom, 0px) + var(--aps-nav-height, 66px) + 10px);
+  bottom: calc(var(--aps-nav-height, 66px) + 10px);
 }
 .ap-public-home #apPublicCartCount {
-  bottom: calc(var(--ap-viewport-bottom, 0px) + var(--ap-public-dock-height) + var(--ap-public-fab-gap));
+  bottom: calc(var(--ap-public-dock-height) + var(--ap-public-fab-gap));
 }
 
 @media (max-width: 600px) {
@@ -46,32 +51,32 @@ body > #apSupportFab {
   }
   html:has(body > #apSupportFab:not([hidden])),
   html:has(.ap-public-home:not([hidden]) #apPublicCartCount:not([hidden])) {
-    scroll-padding-block-end: calc(var(--ap-viewport-bottom, 0px) + var(--ap-float-clearance) + 66px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-block-end: calc(var(--ap-float-clearance) + 66px + env(safe-area-inset-bottom, 0px));
   }
   body:has(> #apSupportFab:not([hidden])) :is(#adminSection,#customerSection) {
-    padding-block-end: calc(var(--ap-viewport-bottom, 0px) + var(--ap-float-clearance) + 66px + env(safe-area-inset-bottom, 0px));
+    padding-block-end: calc(var(--ap-float-clearance) + 66px + env(safe-area-inset-bottom, 0px));
   }
   .ap-public-home {
     --ap-public-fab-size: var(--ap-float-size);
     --ap-public-fab-gap: var(--ap-float-gap);
-    padding-block-end: calc(var(--ap-viewport-bottom, 0px) + var(--ap-public-dock-height) + var(--ap-float-clearance));
+    padding-block-end: calc(var(--ap-public-dock-height) + var(--ap-float-clearance));
   }
   body > #apSupportFab {
     z-index: 10000;
     width: var(--ap-float-size);
     height: var(--ap-float-size);
-    bottom: calc(var(--ap-viewport-bottom, 0px) + var(--aps-nav-height, 66px) + var(--ap-float-gap));
+    bottom: calc(var(--aps-nav-height, 66px) + var(--ap-float-gap));
     padding: 7px;
   }
   body > #customerCartFab:not([hidden]) {
     width: var(--ap-float-size);
     height: var(--ap-float-size);
-    bottom: calc(var(--ap-viewport-bottom, 0px) + var(--ap-customer-nav-height, 66px + env(safe-area-inset-bottom)) + var(--ap-float-gap)) !important;
+    bottom: calc(var(--ap-customer-nav-height, 66px + env(safe-area-inset-bottom)) + var(--ap-float-gap)) !important;
   }
   .ap-public-home #apPublicCartCount {
     width: var(--ap-float-size);
     height: var(--ap-float-size);
-    bottom: calc(var(--ap-viewport-bottom, 0px) + var(--ap-public-dock-height) + var(--ap-float-gap));
+    bottom: calc(var(--ap-public-dock-height) + var(--ap-float-gap));
   }
   :is(#apSupportFab,#customerCartFab,#apPublicCartCount) { box-shadow: 0 2px 5px #0003; }
 }

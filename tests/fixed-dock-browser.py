@@ -46,7 +46,7 @@ with sync_playwright() as pw:
    pg=ctx.new_page()
    pg.add_init_script("""(() => {
      const v=new EventTarget(); let delta=0, scale=1;
-     Object.defineProperties(v,{height:{get:()=>document.documentElement.clientHeight-delta},offsetTop:{value:0},scale:{get:()=>scale}});
+     Object.defineProperties(v,{height:{get:()=>document.documentElement.clientHeight-delta},offsetTop:{get:()=>delta === -65 ? -65 : 0},scale:{get:()=>scale}});
      Object.defineProperty(window,'visualViewport',{value:v});
      window.resizeTestViewport=(d,s=1)=>{delta=d;scale=s;v.dispatchEvent(new Event('resize'));};
    })()""")
@@ -61,7 +61,8 @@ with sync_playwright() as pw:
      boxes=[el.bounding_box() for el in actions.all()]
      assert max(b['y'] for b in boxes)-min(b['y'] for b in boxes)<1
      assert all(b['height']>=44 and b['x']+b['width']<=width for b in boxes)
-     assert all(el.evaluate("e=>e.scrollWidth<=e.clientWidth+1") for el in actions.all())
+     assert [label.strip() for label in actions.all_text_contents()]==['Editar perfil','Compartir','Cerrar sesión']
+     assert all(el.evaluate("e=>e.scrollWidth<=e.clientWidth+1 && getComputedStyle(e).whiteSpace==='nowrap'") for el in actions.all())
     if role=='admin': pg.evaluate("showAdmin();mostrarVistaAdmin('products');")
     nav=pg.locator(navSel)
     expect(nav).to_be_visible()
@@ -84,7 +85,10 @@ with sync_playwright() as pw:
      if cartSel:
       pg.wait_for_function("([sel,c])=>{const nav=document.querySelector(sel).getBoundingClientRect(),fab=document.querySelector(c).getBoundingClientRect();return nav.top-fab.bottom>=4 && nav.top-fab.bottom<20}",arg=[navSel,cartSel])
     edge(0)
-    pg.evaluate("resizeTestViewport(65)");edge(65)
+    if width<1024:assert pg.evaluate("getComputedStyle(document.documentElement).overscrollBehaviorY")== 'none'
+    pg.evaluate("resizeTestViewport(65)");edge(0)
+    pg.evaluate("resizeTestViewport(-65)");edge(0)
+    pg.evaluate("window.scrollTo(0,0)");edge(0)
     pg.evaluate("resizeTestViewport(65,1.3)");edge(0)
     pg.evaluate("resizeTestViewport(0)");edge(0)
     if role=='guest':

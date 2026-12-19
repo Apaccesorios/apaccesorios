@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-visor-centrado-v50';
+const CACHE = 'ap-accesorios-menu-anclado-v51';
 
 const FILES = [
   './',
@@ -30,7 +30,7 @@ const FILES = [
   './product-gallery.js?v=4-fotos-ligeras',
   './product-gallery.css?v=2-vitrina',
   './ap-profile.js?v=2-reintentar',
-  './ap-profile.css?v=2-acciones',
+  './ap-profile.css?v=3-compacto',
   './ap-notices.js?v=5-posventa',
   './ap-suggestions.js?v=5-foco',
   './ap-suggestions.css?v=2-tema',
@@ -49,9 +49,8 @@ const FILES = [
   './ap-focus.js?v=1',
   './ap-focus.css?v=2',
   './ap-care-visual.css?v=1',
-  './ap-visual-polish.css?v=2-carrito-flotante',
+  './ap-visual-polish.css?v=3-anclaje',
   './ap-back.js?v=2-visor',
-  './ap-fixed-dock.js?v=1',
   './ap-back.css?v=2-visor',
   './ap-customer-directory.css?v=1',
   './ap-guest-inbox.js?v=1',

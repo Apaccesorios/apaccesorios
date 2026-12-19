@@ -32,6 +32,5 @@
   font-size:clamp(.75rem,2.9vw,.89rem);
   line-height:1.15;
   text-align:center;
-  white-space:normal;
-  overflow-wrap:anywhere;
+  white-space:nowrap;
 }
