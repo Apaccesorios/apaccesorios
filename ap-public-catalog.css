@@ -120,7 +120,7 @@ body.light .ap-public-count { background: var(--light-fill); color: var(--light-
 /* Shared public and signed-in catalogue controls. */
 #apPublicCatalog .ap-public-controls,
 #customerCatalogView .customer-toolbar{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:.6rem;
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:clamp(4px,1.4vw,9px);
 }
 #apPublicCatalog .ap-public-controls input[type="search"],
 #customerCatalogView .customer-toolbar input[type="search"],
@@ -133,14 +133,18 @@ body.light .ap-public-count { background: var(--light-fill); color: var(--light-
 #customerCatalogView .customer-toolbar :is(input[type="search"],select){
   border-color:var(--ap-catalog-control-edge);
 }
-/* Give the remaining sort control the full row on phones. */
-#apPublicCatalog .ap-public-controls > label:has(#apPublicSort),
-#customerCatalogView #customerSort { grid-column:1/-1; }
-@media (min-width:760px) {
-  #apPublicCatalog .ap-public-controls,
-  #customerCatalogView .customer-toolbar { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  #apPublicCatalog .ap-public-controls > label:has(#apPublicSort),
-  #customerCatalogView #customerSort { grid-column:auto; }
+/* Keep the controls aligned without shrinking the input below iOS's 16px. */
+:is(#apPublicCatalog .ap-public-controls, #customerCatalogView .customer-toolbar) > :is(input,select) {
+  height:44px;
+  margin:0;
+  padding-inline:clamp(5px,1.6vw,11px);
+}
+:is(#apPublicCatalog .ap-public-controls, #customerCatalogView .customer-toolbar) > select {
+  color-scheme:dark;
+  text-overflow:ellipsis;
+}
+body.light :is(#apPublicCatalog .ap-public-controls, #customerCatalogView .customer-toolbar) > select {
+  color-scheme:light;
 }
 
 /* Announce navigation to assistive technology without drawing a ring on text. */

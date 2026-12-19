@@ -86,7 +86,7 @@
   <script defer src="ap-transfer.js?v=2-foto"></script>
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=48-visual" onerror="apBoot.error()"></script>
+  <script defer src="app.js?v=49-fila-catalogo" onerror="apBoot.error()"></script>
   <script defer src="ap-product-share.js?v=2-compra-ficha"></script>
   <script defer src="ap-public-catalog.js?v=17-filtros"></script>
   <script defer src="ap-guest-review.js?v=2-fotos"></script>
@@ -195,7 +195,7 @@
       #apSuggestionCustomer .aps-choice .aps-choice-display { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="ap-public-catalog.css?v=18-filtros">
+  <link rel="stylesheet" href="ap-public-catalog.css?v=19-fila">
   <link rel="stylesheet" href="ap-guest-checkout.css?v=10-visual" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-customer-spacing.css?v=1" media="print" onload="this.media='all'">
 </head>
@@ -281,9 +281,9 @@
         </aside>
         <p id="apPublicHomeNotice" class="muted" role="status" hidden></p>
         <div class="ap-public-controls">
-          <label>Buscar <input id="apPublicQuery" type="search" maxlength="100" placeholder="Producto o categoría"></label>
-          <label>Categoría <select id="apPublicCategory" aria-describedby="apPublicCategoryStatus"><option value="">Todas</option></select></label>
-          <label>Ordenar <select id="apPublicSort"><option value="name_asc">Nombre A a Z</option><option value="name_desc">Nombre Z a A</option><option value="price_asc">Precio: menor a mayor</option><option value="price_desc">Precio: mayor a menor</option></select></label>
+          <input id="apPublicQuery" type="search" maxlength="100" placeholder="Buscar…" aria-label="Buscar productos">
+          <select id="apPublicCategory" aria-label="Filtrar por categoría" aria-describedby="apPublicCategoryStatus"><option value="">Todas</option></select>
+          <select id="apPublicSort" aria-label="Ordenar productos"><option value="name_asc" aria-label="Nombre de A a Z">A–Z</option><option value="name_desc" aria-label="Nombre de Z a A">Z–A</option><option value="price_asc" aria-label="Precio: menor a mayor">Precio ↑</option><option value="price_desc" aria-label="Precio: mayor a menor">Precio ↓</option></select>
         </div>
         <p id="apPublicCategoryStatus" class="muted" role="status" hidden></p>
         <div class="ap-public-search-status">
@@ -1705,15 +1705,7 @@
 
       </section>
 
-        <details class="metric ap-push" data-ap-push hidden>
-          <summary>Notificaciones</summary>
-          <p class="muted" data-ap-push-status aria-live="polite">Configura los avisos en este dispositivo.</p>
-          <div class="ap-push-actions">
-            <button type="button" class="secondary-btn" data-ap-push-enable disabled>Activar notificaciones</button>
-            <button type="button" class="secondary-btn" data-ap-push-disable hidden>Desactivar en este dispositivo</button>
-            <button type="button" class="secondary-btn" data-ap-push-test hidden>Enviar aviso de prueba</button>
-          </div>
-        </details>
+
 
 
       <!-- ======================================= -->
@@ -1865,7 +1857,7 @@
           <input
             type="search"
             id="customerSearch"
-            placeholder="Buscar un producto..."
+            placeholder="Buscar…"
             aria-label="Buscar productos"
           >
 
@@ -1874,10 +1866,10 @@
             aria-label="Filtrar por categoría"
           >
             <option value="">
-              Todas las categorías
+              Todas
             </option>
           </select>
-          <select id="customerSort" aria-label="Ordenar productos"><option value="name_asc">Nombre A a Z</option><option value="name_desc">Nombre Z a A</option><option value="price_asc">Precio: menor a mayor</option><option value="price_desc">Precio: mayor a menor</option></select>
+          <select id="customerSort" aria-label="Ordenar productos"><option value="name_asc" aria-label="Nombre de A a Z">A–Z</option><option value="name_desc" aria-label="Nombre de Z a A">Z–A</option><option value="price_asc" aria-label="Precio: menor a mayor">Precio ↑</option><option value="price_desc" aria-label="Precio: mayor a menor">Precio ↓</option></select>
 
         </div>
 
@@ -2308,6 +2300,15 @@
     <div class="ap-notice-tools"><button type="button" class="secondary-btn" data-update>Actualizar</button></div>
     <p class="ap-notice-status" role="status"></p>
     <ul class="ap-notice-list"></ul>
+    <details class="metric ap-push" data-ap-push data-ap-push-account="customer" hidden>
+      <summary>Avisos en este dispositivo</summary>
+      <p class="muted" data-ap-push-status aria-live="polite">Configura los avisos en este dispositivo.</p>
+      <div class="ap-push-actions">
+        <button type="button" class="secondary-btn" data-ap-push-enable disabled>Activar notificaciones</button>
+        <button type="button" class="secondary-btn" data-ap-push-disable hidden>Desactivar en este dispositivo</button>
+        <button type="button" class="secondary-btn" data-ap-push-test hidden>Enviar aviso de prueba</button>
+      </div>
+    </details>
   </div>
 </dialog>
 <dialog id="apNoticeDialog" aria-labelledby="apNoticeTitle">
@@ -2327,7 +2328,7 @@
 <script defer fetchpriority="low" src="admin-stats.js?v=2-cuotas-vigentes"></script>
 <script defer fetchpriority="low" src="ap-credit-export.js?v=1"></script>
 <script defer src="ap-manual-credit.js?v=1"></script>
-<script defer src="ap-push.js?v=7-guia"></script>
+<script defer src="ap-push.js?v=8-campana"></script>
 <script defer src="ap-support.js?v=7-contexto"></script>
 <script defer src="shipping-ui.js?v=4-guia-texto"></script>
 <script defer src="ap-profile.js?v=2-reintentar"></script>

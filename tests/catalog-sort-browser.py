@@ -27,6 +27,13 @@ with sync_playwright() as p:
   pg.route('https://*.supabase.co/**',lambda route:route.abort())
   pg.route('**/vendor/supabase-*.js*',lambda route:route.fulfill(content_type='text/javascript',body=VENDOR))
   pg.goto(URL)
+  def aligned(selector):
+   tools=pg.locator(selector).locator('input,select')
+   expect(tools).to_have_count(3)
+   boxes=[e.bounding_box() for e in tools.all()]
+   assert max(i['y'] for i in boxes)-min(i['y'] for i in boxes)<1
+   assert all(i['height']>=44 and i['x']+i['width']<=w for i in boxes)
+   assert pg.locator(selector).evaluate('e=>e.scrollWidth<=e.clientWidth')
   expect(pg.locator("#apPublicCatalog")).to_be_visible()
   public=pg.locator('#apPublicResults .ap-public-product')
   expect(public.first.locator('h3')).to_have_text('Producto 00')
@@ -45,7 +52,7 @@ with sync_playwright() as p:
   expect(pg.locator('#apPublicAvailable')).to_have_count(0)
   expect(public).to_have_count(21)
   assert public.get_by_role('button',name='Agotado').count()==7
-  assert pg.evaluate("document.querySelector('.ap-public-controls').scrollWidth <= document.querySelector('.ap-public-controls').clientWidth")
+  aligned('.ap-public-controls')
   q=pg.locator('#apPublicQuery')
   q.fill('imposible abcdef')
   expect(pg.locator('#apPublicMessage')).to_have_text('No encontramos productos con esos filtros.')
@@ -79,7 +86,7 @@ with sync_playwright() as p:
   pg.locator('#customerCatalog').get_by_role('button',name='Ver más productos').evaluate("b=>b.click()")
   expect(registered).to_have_count(21)
   assert registered.get_by_role('button',name='Agotado').count()==7
-  assert pg.evaluate("document.querySelector('#customerCatalogView .customer-toolbar').scrollWidth <= document.querySelector('#customerCatalogView .customer-toolbar').clientWidth")
+  aligned('#customerCatalogView .customer-toolbar')
   print('PASS',w,'guest + registered search/category/sort, availability, responsive controls')
   c.close()
  b.close()

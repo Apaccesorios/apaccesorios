@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-catalogo-sin-casilla-v48';
+const CACHE = 'ap-accesorios-campana-y-filtros-v49';
 
 const FILES = [
   './',
@@ -7,7 +7,7 @@ const FILES = [
   './styles.css?v=33-titulo-creditos',
   './ap-purchase-proof.js?v=1',
   './ap-transfer.js?v=2-foto',
-  './app.js?v=48-visual',
+  './app.js?v=49-fila-catalogo',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-guest-review.js?v=2-fotos',
@@ -17,12 +17,12 @@ const FILES = [
   './ap-guest-checkout.js?v=19-volver',
   './ap-guest-checkout.css?v=10-visual',
   './ap-customer-spacing.css?v=1',
-  './ap-public-catalog.css?v=18-filtros',
+  './ap-public-catalog.css?v=19-fila',
   './ap-public-catalog.js?v=17-filtros',
   './ap-product-share.js?v=2-compra-ficha',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=5-cuotas-vigentes',
-  './ap-push.js?v=7-guia',
+  './ap-push.js?v=8-campana',
   './ap-support.js?v=7-contexto',
   './ap-support.css?v=7-contexto',
   './shipping-ui.js?v=4-guia-texto',

@@ -140,7 +140,8 @@
     const on=panel.querySelector('[data-ap-push-enable]');
     const off=panel.querySelector('[data-ap-push-disable]');
     const test=panel.querySelector('[data-ap-push-test]');
-    const section=panel.closest('#adminSection, #customerSection');
+    const section=panel.closest('#adminSection, #customerSection')||
+      (panel.dataset.apPushAccount==='customer'?document.getElementById('customerSection'):null);
     if(!section||!status||!on||!off||!test)continue;
     const admin=section.id==='adminSection', summary=panel.querySelector('summary');
     let uid=null, reg=null, key=null, currentSub=null, trusted=false, canTest=false, active=false;

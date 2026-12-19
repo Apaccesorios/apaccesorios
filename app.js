@@ -1659,7 +1659,6 @@ function showCustomer(profile,userId) {
   if (customerSearch) customerSearch.value = '';
   if (customerCategory) customerCategory.value = '';
   if(document.getElementById('customerSort'))document.getElementById('customerSort').value='name_asc';
-  if(document.getElementById('customerAvailable'))document.getElementById('customerAvailable').checked=false;
 
   mostrarVistaCliente('catalog');
   prepararInterfazCarrito();
@@ -6854,7 +6853,7 @@ function cargarCategoriasClientes() {
 
   todas.value = '';
 
-  todas.textContent = 'Todas las categorías';
+  todas.textContent = 'Todas';
 
   customerCategory.appendChild(todas);
 
@@ -7009,22 +7008,11 @@ function mostrarProductosClientes() {
   const search=catalogText(customerSearch?.value);
   const terms=search?search.split(' '):[];
   const category=catalogText(customerCategory?.value);
-  const availableControl=document.getElementById('customerAvailable');
-  if(availableControl){
-    availableControl.disabled=customerProducts.some(product=>typeof product.available!=='boolean');
-    if(availableControl.disabled)availableControl.checked=false;
-    const label=availableControl.closest('label');
-    if(label)label.title=availableControl.disabled?'Disponibilidad por verificar.':'';
-    const explanation=document.getElementById('customerAvailableHint');
-    if(explanation)explanation.hidden=!availableControl.disabled;
-  }
-  const availableOnly=!!availableControl?.checked;
   const order=document.getElementById('customerSort')?.value;
   const filtrados=customerProducts.filter(product=>{
     const productCategory=catalogText(product.category);
     const text=catalogText([product.name,product.description,product.category].filter(Boolean).join(' '));
-    return (!category||productCategory===category)&&terms.every(term=>text.includes(term))
-      &&(!availableOnly||product.available===true);
+    return (!category||productCategory===category)&&terms.every(term=>text.includes(term));
   });
   const collator=new Intl.Collator('es',{sensitivity:'base'});
   filtrados.sort((a,b)=>{
@@ -7043,16 +7031,15 @@ function mostrarProductosClientes() {
     const message=document.createElement('p');
     message.textContent=catalogLoadingMore?'Buscando en el resto del catálogo…'
       :catalogPartial?'Sin coincidencias en los productos cargados.'
-      :search||category||availableOnly?'No encontramos productos con esos filtros.'
+      :search||category?'No encontramos productos con esos filtros.'
       :'Todavía no hay productos disponibles.';
     empty.append(message);
-    if(search||category||availableOnly){
+    if(search||category){
       const reset=document.createElement('button');
       reset.type='button';reset.className='secondary-btn';reset.textContent='Limpiar filtros';
       reset.addEventListener('click',()=>{
         if(customerSearch)customerSearch.value='';
         if(customerCategory)customerCategory.value='';
-        if(document.getElementById('customerAvailable'))document.getElementById('customerAvailable').checked=false;
         mostrarProductosClientes();
         customerSearch?.focus({preventScroll:true});
       });
@@ -7105,7 +7092,6 @@ customerCategory?.addEventListener(
 );
 
 document.getElementById('customerSort')?.addEventListener('change',mostrarProductosClientes);
-document.getElementById('customerAvailable')?.addEventListener('change',mostrarProductosClientes);
 
 // ==================================================
 // CAMBIAR TEMA
