@@ -33,7 +33,7 @@ with sync_playwright() as p:
   query.fill('tecnologia');expect(cards).to_have_count(2)
   query.fill('fixture-speaker');expect(cards).to_have_count(1)
   assert page.evaluate("AP_CALLS.filter(x=>x.fn==='admin_obtener_productos').length")==qcount
-  assert view.locator('.ap-admin-product-search').evaluate('(e)=>e.scrollWidth<=e.clientWidth')
+  assert view.locator('.ap-admin-inventory-toolbar').evaluate('(e)=>e.scrollWidth<=e.clientWidth')
   cards.first.get_by_role('button',name='Editar').click()
   expect(page.locator('#productName')).to_have_value('Parlante de prueba')
   page.locator('#adminBottomNav [data-admin-view=products]').click()
