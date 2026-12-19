@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-ayuda-invitado-carrito-v55';
+const CACHE = 'ap-accesorios-ayuda-opciones-v56';
 
 const FILES = [
   './',
@@ -13,20 +13,20 @@ const FILES = [
   './ap-guest-review.js?v=2-fotos',
   './ap-review-photos.js?v=1',
   './ap-guest-support.js?v=2-tema',
-  './ap-guest-faq.js?v=1',
+  './ap-guest-faq.js?v=2-opciones',
   './ap-overlay-dismiss.js?v=1',
   './ap-guest-support.css?v=1',
   './ap-guest-checkout.js?v=19-volver',
   './ap-guest-checkout.css?v=10-visual',
   './ap-customer-spacing.css?v=1',
-  './ap-public-catalog.css?v=20-ayuda-invitado',
+  './ap-public-catalog.css?v=21-opciones',
   './ap-public-catalog.js?v=17-filtros',
   './ap-product-share.js?v=2-compra-ficha',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './credit-payments.js?v=5-cuotas-vigentes',
   './ap-push.js?v=8-campana',
-  './ap-support.js?v=8-menu-numerico',
-  './ap-support.css?v=9-menu-numerico',
+  './ap-support.js?v=9-opciones',
+  './ap-support.css?v=10-opciones',
   './shipping-ui.js?v=4-guia-texto',
   './shipping-ui.css?v=4-guia-texto',
   './product-gallery.js?v=4-fotos-ligeras',

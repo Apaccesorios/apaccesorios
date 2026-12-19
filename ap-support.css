@@ -66,16 +66,17 @@ body.light #apSupportFab{color:#68480d;background:#fcf1d3;border-color:#9b752a}
 #apSupport button:disabled{opacity:.55;cursor:default}
 #apSupport :focus-visible,#apSupportFab:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 
-/* Bot choices are quiet, readable rows rather than a second set of buttons. */
+/* Numbered options support both a tap and entering their number. */
 #apSupport .aps-number-list {
   display:grid; gap:6px; flex:none; align-self:flex-start; width:min(100%,410px);
   margin:0; padding:0; list-style:none;
 }
-#apSupport .aps-number-list li {
+#apSupport .aps-number-option {
   display:grid; grid-template-columns:1.8rem minmax(0,1fr); align-items:center; gap:9px;
-  padding:6px 10px; min-height:34px; border:1px solid var(--aps-border); border-radius:10px;
+  width:100%;padding:6px 10px; min-height:44px; border:1px solid var(--aps-border); border-radius:10px;
   background:var(--aps-in); color:var(--aps-ink); text-align:left; overflow-wrap:anywhere;
 }
+#apSupport .aps-number-option:not(:disabled):hover { border-color:var(--aps-accent); }
 #apSupport .aps-number {
   display:grid; place-items:center; min-height:1.55rem; border-radius:6px;
   background:var(--aps-bg); color:var(--aps-accent); font-variant-numeric:tabular-nums;

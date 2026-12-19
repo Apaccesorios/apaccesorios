@@ -14,17 +14,21 @@
     4:['Seguimiento o ayuda con un pedido','Abre Mis pedidos en la misma pestaña de tu compra, o usa el enlace privado si lo guardaste. Ahí puedes revisar el estado y usar «Necesito ayuda con este pedido» para escribirle a la tienda.'],
     5:['Crédito','Puedes comprar de contado sin registrarte. Para solicitar crédito y consultar tu cupo sí necesitas una cuenta.'],
   };
-  for(const [label] of Object.values(answers)){
-    const row=document.createElement('li');row.textContent=label;list.append(row);
+  for(const [number,[label]] of Object.entries(answers)){
+    const row=document.createElement('li'), option=document.createElement('button');
+    option.type='button';option.className='secondary-btn';
+    option.textContent=number+'. '+label;
+    option.addEventListener('click',()=>respond(number));
+    row.append(option);list.append(row);
   }
   const active=()=>!catalog.hidden&&!login.hidden;
   function menu(){
-    output.textContent='¡Hola! ¿En qué te puedo ayudar? Escribe el número de tu opción.';
+    output.textContent='¡Hola! ¿En qué te puedo ayudar? Toca una opción o escribe su número.';
     list.hidden=false;showOrders.hidden=true;input.value='';
   }
-  function respond(){
+  function respond(selection=input.value){
     if(!panel.open||!active())return;
-    const value=input.value.trim();
+    const value=selection.trim();
     if(value==='0'){menu();return;}
     if(!Object.hasOwn(answers,value)){
       output.textContent='Escribe un número del 1 al 5, o 0 para volver al menú.';
@@ -37,7 +41,7 @@
   launcher.addEventListener('click',()=>{if(active()&&!panel.open){menu();panel.showModal();}});
   panel.querySelector('form').addEventListener('submit',event=>event.preventDefault());
   panel.querySelector('[data-faq-close]').addEventListener('click',()=>panel.close());
-  send.addEventListener('click',respond);
+  send.addEventListener('click',()=>respond());
   showOrders.addEventListener('click',()=>{
     if(!active())return;
     panel.close();

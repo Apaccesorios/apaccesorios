@@ -63,10 +63,16 @@
     const list=element('ul','aps-number-list');list.setAttribute('aria-label','Opciones numeradas');
     for(const item of options){
       const row=element('li','');
-      row.append(element('strong','aps-number',String(item.number)),element('span','',item.label));
-      list.append(row);
+      const choice=element('button','aps-number-option');
+      choice.type='button';choice.disabled=busy||!ready;
+      choice.append(element('strong','aps-number',String(item.number)),element('span','',item.label));
+      choice.addEventListener('click',()=>{
+        if(!busy&&ready)log.focus({preventScroll:true});
+        submitText(String(item.number),true);
+      });
+      row.append(choice);list.append(row);
     }
-    parent.append(list,element('p','aps-number-hint','Escribe el número de tu opción y toca Enviar.'));
+    parent.append(list,element('p','aps-number-hint','Toca una opción o escribe su número y toca Enviar.'));
   }
 
   let role=null, uid=null, epoch=0, serial=0, unread=0;
@@ -272,7 +278,7 @@
     rememberDraft();thread=null;selectedName='';ready=false;lastOp=null;setDraft();warn();render(true);void refresh(true);
   };
   input.addEventListener('input',()=>{rememberDraft();fitDraft()});
-  function submitText(value){
+  function submitText(value,preserveDraft=false){
     const body=value.trim();
     if(!body||busy||!ready)return;
     const id=lastOp&&lastOp.body===body&&lastOp.thread===thread?lastOp.id:crypto.randomUUID();
@@ -280,7 +286,7 @@
     const args={p_body:body,p_request:id};if(thread)args.p_thread=thread;
     void action('ap_support_send',args,()=>{
       lastOp=null;
-      input.value='';rememberDraft();fitDraft();
+      if(!preserveDraft){input.value='';rememberDraft();fitDraft();}
     });
   }
   form.addEventListener('submit',e=>e.preventDefault());

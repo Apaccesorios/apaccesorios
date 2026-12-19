@@ -275,8 +275,8 @@ body.light .ap-public-home #apGuestSupportFab { background:#fcf1d3;color:#68480d
 .ap-guest-faq-panel header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .ap-guest-faq-panel header :is(h2,p) { margin:0; }
 .ap-guest-faq-panel p[data-faq-message] { white-space:pre-line; margin:.35rem 0 .6rem; }
-.ap-guest-faq-panel ol { display:grid; gap:7px; margin:0; padding-left:1.5rem; }
-.ap-guest-faq-panel ol li::marker { font-weight:750; color:var(--gold2); }
+.ap-guest-faq-panel ol { display:grid; gap:7px; margin:0; padding:0;list-style:none; }
+.ap-guest-faq-panel ol button { width:100%;text-align:left; }
 .ap-guest-faq-panel form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
 .ap-guest-faq-panel form input { box-sizing:border-box; min-width:0; width:100%; font-size:16px; min-height:44px; }
 .ap-guest-faq-panel button { min-width:44px; min-height:44px; }
