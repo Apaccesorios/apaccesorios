@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-limpiar-notificaciones-v61';
+const CACHE = 'ap-accesorios-cerrar-sesion-v62';
 
 const FILES = [
   './',
