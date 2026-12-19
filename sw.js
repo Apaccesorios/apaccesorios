@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-ayuda-numerada-v53';
+const CACHE = 'ap-accesorios-fila-inventario-v54';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=33-titulo-creditos',
+  './styles.css?v=34-fila-inventario',
   './ap-purchase-proof.js?v=1',
   './ap-transfer.js?v=2-foto',
   './app.js?v=49-fila-catalogo',

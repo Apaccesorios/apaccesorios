@@ -105,7 +105,7 @@
   <script defer src="ap-guest-inbox.js?v=1"></script>
   <link rel="stylesheet" href="ap-posventa.css?v=1">
   <link rel="stylesheet" href="ap-care-visual.css?v=1">
-  <link rel="stylesheet" href="styles.css?v=33-titulo-creditos" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
+  <link rel="stylesheet" href="styles.css?v=34-fila-inventario" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
 
   <link rel="stylesheet" href="ap-visual-polish.css?v=3-anclaje">
   <link rel="stylesheet" href="ap-loan-pilot.css?v=1" media="print" onload="this.media='all'">
@@ -776,32 +776,20 @@
           </div>
         </div>
 
-        <div class="ap-admin-product-search" role="search" aria-label="Buscar en el inventario">
-          <label for="adminProductSearch">Buscar productos</label>
-          <div>
-            <input id="adminProductSearch" type="search" placeholder="Nombre, categoría o descripción" maxlength="100" autocomplete="off" aria-controls="productList">
-            <button type="button" id="clearAdminProductSearch" class="secondary-btn" hidden>Limpiar filtros</button>
+        <div class="ap-admin-inventory-toolbar" role="search" aria-label="Buscar y ordenar el inventario">
+          <div class="ap-admin-inventory-query">
+            <input id="adminProductSearch" type="search" aria-label="Buscar productos" placeholder="Buscar…" maxlength="100" autocomplete="off" aria-controls="productList">
+            <button type="button" id="clearAdminProductSearch" class="secondary-btn" aria-label="Limpiar filtros" title="Limpiar filtros" hidden>×</button>
           </div>
-        </div>
-
-        <div class="ap-admin-inventory-filters">
-          <label for="adminInventorySort">Ordenar por
-            <select id="adminInventorySort" aria-controls="productList">
-              <option value="recent">Más recientes</option>
-              <option value="name-asc">Nombre: A–Z</option>
-              <option value="name-desc">Nombre: Z–A</option>
-              <option value="price-asc">Precio de venta: menor a mayor</option>
-              <option value="price-desc">Precio de venta: mayor a menor</option>
-              <option value="stock-asc">Stock: menor a mayor</option>
-              <option value="stock-desc">Stock: mayor a menor</option>
-            </select>
-          </label>
-          <label for="adminInventoryStock">Stock
-            <select id="adminInventoryStock" aria-controls="productList">
-              <option value="all">Todo el stock</option>
-              <option value="out">Sin stock</option>
-            </select>
-          </label>
+          <select id="adminInventorySort" aria-label="Ordenar por" aria-controls="productList">
+            <option value="recent">Más recientes</option>
+            <option value="name-asc">Nombre: A–Z</option>
+            <option value="name-desc">Nombre: Z–A</option>
+            <option value="price-asc">Precio de venta: menor a mayor</option>
+            <option value="price-desc">Precio de venta: mayor a menor</option>
+            <option value="stock-asc">Stock: menor a mayor</option>
+            <option value="stock-desc">Stock: mayor a menor</option>
+          </select>
         </div>
 
         <div id="adminCategoryTabs" class="category-tabs">

@@ -17,7 +17,7 @@ with sync_playwright() as p:
    if theme=='light':page.evaluate('themeButton.click()')
    page.locator('#adminBottomNav [data-admin-view=products]').click()
    v=page.locator('#adminProductsView')
-   sort=v.locator('#adminInventorySort');stock=v.locator('#adminInventoryStock')
+   sort=v.locator('#adminInventorySort')
    q=v.get_by_role('searchbox',name='Buscar productos')
    rows=v.locator('#productList .product-card')
    def in_order(*expected):
@@ -29,20 +29,22 @@ with sync_playwright() as p:
      ('name-desc',('Gamma','Beta','Álfa')),('price-asc',('Álfa','Gamma','Beta')),
      ('price-desc',('Beta','Gamma','Álfa')),('stock-asc',('Beta','Gamma','Álfa')),('stock-desc',('Álfa','Gamma','Beta'))]:
     sort.select_option(order);in_order(*names)
-   expect(stock.locator('option[value=in]')).to_have_count(0)
-   stock.select_option('out');in_order('Beta')
+   expect(v.locator('#adminInventoryStock')).to_have_count(0)
+   assert abs(sort.bounding_box()['y']-q.bounding_box()['y'])<1
+   assert q.bounding_box()['x']+q.bounding_box()['width']<sort.bounding_box()['x']
+   assert v.locator('.ap-admin-inventory-toolbar').evaluate('e=>e.scrollWidth<=e.clientWidth')
    v.get_by_role('button',name='Gafas',exact=True).click()
-   expect(rows).to_have_count(0)
+   in_order('Gamma')
    v.get_by_role('button',name='Tecnología',exact=True).click()
-   q.fill('negro');in_order('Beta')
+   q.fill('Beta');in_order('Beta')
    v.get_by_role('button',name='Limpiar filtros').click()
-   expect(sort).to_have_value('recent');expect(stock).to_have_value('all');expect(q).to_have_value('')
+   expect(sort).to_have_value('recent');expect(q).to_have_value('')
    in_order('Beta','Álfa','Gamma')
-   for el in (q,stock,sort):
+   for el in (q,sort):
     assert el.evaluate('(e)=>getComputedStyle(e).colorScheme')==theme
     assert el.bounding_box()['height']>=44
    assert v.evaluate('(e)=>e.scrollWidth<=e.clientWidth')
    assert page.evaluate("AP_CALLS.filter(x=>x.fn==='admin_obtener_productos').length") == initial_calls
-   print('PASS',width,theme,'sorting, availability, combined filters, reset, theme, no extra RPC')
+   print('PASS',width,theme,'sorting, compact row, combined filters, reset, theme, no extra RPC')
    c.close()
  b.close()
