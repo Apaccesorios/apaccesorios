@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-pulido-visual-v44';
+const CACHE = 'ap-accesorios-casilla-catalogo-v45';
 
 const FILES = [
   './',
@@ -17,7 +17,7 @@ const FILES = [
   './ap-guest-checkout.js?v=19-volver',
   './ap-guest-checkout.css?v=10-visual',
   './ap-customer-spacing.css?v=1',
-  './ap-public-catalog.css?v=16-visual',
+  './ap-public-catalog.css?v=17-casilla',
   './ap-public-catalog.js?v=16-volver',
   './ap-product-share.js?v=2-compra-ficha',
   './vendor/supabase-2.120.1.js?v=2.120.1',
