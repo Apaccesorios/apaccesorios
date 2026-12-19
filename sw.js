@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-foco-neutro-v42b';
+const CACHE = 'ap-accesorios-titulo-creditos-v43';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=32-foco-neutro',
+  './styles.css?v=33-titulo-creditos',
   './ap-purchase-proof.js?v=1',
   './ap-transfer.js?v=2-foto',
   './app.js?v=47-volver',
