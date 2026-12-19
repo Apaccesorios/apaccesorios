@@ -740,9 +740,18 @@ function mostrarVistaAdmin(nombre) {
   return customersLoad;
 }
 
-function showAdmin() {
+function showAdmin(profile) {
   if(cartOwner||catalogOwner)clearCustomerCartSession();
   ocultarTodasLasPantallas();
+  const fullName = typeof profile?.full_name === 'string' ? profile.full_name.trim() : '';
+  const owner = /^(carlos )?andres perez(?: cortez)?$/.test(catalogText(fullName));
+  const firstName = owner ? 'Andrés' : fullName.split(/\s+/)[0].slice(0,60);
+  const greeting = document.getElementById('apAdminGreeting');
+  const welcome = document.getElementById('apAdminWelcome');
+  if (greeting) greeting.textContent = firstName ? '¡Hola, ' + firstName + '!' : '¡Hola!';
+  if (welcome) welcome.textContent = owner
+    ? 'Bienvenido a casa. AP Accesorios lleva tu sello.'
+    : 'Qué bueno tenerte de vuelta en AP Accesorios.';
   if (adminSection) adminSection.hidden = false;
 
   const connStatus = document.getElementById('connectionStatus');
@@ -1890,8 +1899,7 @@ async function dirigirSegunRol(user) {
   }
 
   if (profile.role === 'admin') {
-    notify('Bienvenido al panel administrativo');
-    showAdmin();
+    showAdmin(profile);
     return;
   }
 

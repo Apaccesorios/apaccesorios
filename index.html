@@ -86,7 +86,7 @@
   <script defer src="ap-transfer.js?v=2-foto"></script>
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=49-fila-catalogo" onerror="apBoot.error()"></script>
+  <script defer src="app.js?v=50-bienvenida" onerror="apBoot.error()"></script>
   <script defer src="ap-product-share.js?v=2-compra-ficha"></script>
   <script defer src="ap-public-catalog.js?v=17-filtros"></script>
   <script defer src="ap-guest-review.js?v=2-fotos"></script>
@@ -655,8 +655,8 @@
 
           <div>
             <p class="eyebrow">PANEL ADMINISTRATIVO</p>
-            <h1>Resumen del negocio</h1>
-            <p class="muted">Cartago, Valle del Cauca</p>
+            <h1 id="apAdminGreeting">¡Hola!</h1>
+            <p class="muted" id="apAdminWelcome">Qué bueno tenerte de vuelta en AP Accesorios.</p>
           </div>
 
           <div class="ap-profile-buttons">
@@ -676,6 +676,7 @@
           </div>
         </details>
 
+        <div class="section-heading"><h2>Resumen del negocio</h2></div>
         <div class="metrics">
 
           <article class="metric">
