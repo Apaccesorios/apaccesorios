@@ -4,7 +4,7 @@ html.light, body.light { --ap-focus-neutral:#373737; --ap-field-focus-neutral:#7
 html body, html body.light, html body :where(button,a,input,textarea,select,summary,[role="button"]){
   -webkit-tap-highlight-color:transparent;
 }
-:root :focus-visible:not(:is(h1,h2,h3,h4,h5,h6,[tabindex="-1"]:not(button,a,input,select,textarea,summary))) {
+:root:not([data-ap-input="pointer"]) :focus-visible:not(:is(h1,h2,h3,h4,h5,h6,[tabindex="-1"]:not(button,a,input,select,textarea,summary))) {
   outline:2px solid var(--ap-focus-neutral) !important;
   outline-offset:2px !important;
 }

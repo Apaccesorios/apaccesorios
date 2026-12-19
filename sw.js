@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-foco-neutro-v42';
+const CACHE = 'ap-accesorios-foco-neutro-v42b';
 
 const FILES = [
   './',
@@ -47,7 +47,7 @@ const FILES = [
   './ap-customer-inbox.js?v=1',
   './ap-customer-directory.js?v=1',
   './ap-focus.js?v=1',
-  './ap-focus.css?v=1',
+  './ap-focus.css?v=2',
   './ap-back.js?v=1',
   './ap-back.css?v=1',
   './ap-customer-directory.css?v=1',
