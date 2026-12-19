@@ -1,0 +1,33 @@
+/* Smaller phones: all three sections remain visible without a horizontal swipe. */
+#customerAPeopleView .apeople-navigation .apeople-tab { min-height: 44px; }
+@media (max-width: 359px) {
+  #customerAPeopleView .apeople-navigation {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    overflow-x: visible;
+  }
+  #customerAPeopleView .apeople-navigation .apeople-tab {
+    min-width: 0;
+    padding: 7px 4px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+#apSupport .aps-heading .aps-control { flex-basis: 44px; min-height: 44px; }
+:is(#apCustomerInboxDialog, #apGuestInboxDialog) .ap-notice-tools button { min-height: 44px; }
+
+#customerCreditsContent .ap-credit-load-error {
+  display: grid;
+  justify-items: start;
+  gap: .65rem;
+  padding: .9rem;
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+#customerCreditsContent .ap-credit-load-error p { margin: 0; color: var(--text); }
+#customerCreditsContent .ap-credit-load-error button { min-height: 44px; }

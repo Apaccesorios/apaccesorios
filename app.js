@@ -4546,10 +4546,25 @@ html += listaCreditos.map(credito => {
 contenedor.innerHTML = html;
 
 } catch (error) {
+  if (creditViewSession !== cartSession) return;
   console.error('ERROR AL CARGAR CRÉDITOS:', error);
 
-  contenedor.textContent =
-    error.message || 'No fue posible consultar los créditos.';
+  if (contenedor === customerCreditsContent && !targetCustomerId) {
+    const aviso = document.createElement('div');
+    aviso.className = 'ap-credit-load-error';
+    const texto = document.createElement('p');
+    texto.setAttribute('role', 'status');
+    texto.textContent = 'No pudimos consultar tus créditos. Vuelve a intentarlo.';
+    const reintentar = document.createElement('button');
+    reintentar.type = 'button';
+    reintentar.className = 'secondary-btn';
+    reintentar.textContent = 'Volver a intentar';
+    reintentar.addEventListener('click', () => void cargarCreditosCliente());
+    aviso.append(texto, reintentar);
+    contenedor.replaceChildren(aviso);
+  } else {
+    contenedor.textContent = error.message || 'No fue posible consultar los créditos.';
+  }
 
 } finally {
   cargandoCreditosCliente = false;

@@ -1,0 +1,76 @@
+/* AP: neutral titles and clearer edges on interactive controls in both themes. */
+body { --ap-control-edge: #747474; }
+body.light { --ap-control-edge: #807a71; }
+
+#adminSection :is(#adminCreditsView, #adminCustomersView) .page-heading h1,
+#adminSection #adminAPeopleView h1 { color: var(--text); }
+
+#adminSection :is(.ap-admin-heading-actions, .ap-referrals-actions, .ap-pay-tabs, .ap-stats-toolbar, .order-category-heading) > button,
+#adminCategoryTabs button,
+:is(#apNoticeDialog, .ap-referrals-dialog, .ap-guest-admin-help) button:not([role="tab"]) { min-height: 44px; }
+
+:is(#adminProductsView, #adminRegisterView, #adminCustomersView, #adminStatsView, .ap-guest-admin-help,
+  #apCatalogDrafts, #loginForm, #registerForm, #resetPasswordForm, #checkoutDeliveryStep)
+  :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]), select, textarea):not(:disabled):not(:focus) {
+  border-color: var(--ap-control-edge);
+}
+
+.ap-referrals-dialog { border-color: var(--line); }
+
+@media (max-width: 360px) {
+  #checkoutDeliveryStep :is(.ap-delivery-fields, .ap-delivery-recipient) { padding-inline: 6px; }
+}
+
+/* A solid utility strip separates fixed controls from scrollable content.
+   The bottom nav remains unchanged, and the last content can clear the strip. */
+@media (max-width: 600px) {
+  html {
+    --ap-shelf-height: 58px;
+    --ap-shelf-gap: 7px;
+    --ap-shelf-button: 44px;
+  }
+  html:has(body > #apSupportFab:not([hidden])),
+  html:has(#apPublicCartCount:not([hidden])) {
+    scroll-padding-block-end: calc(var(--ap-shelf-height) + 76px + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(> #apSupportFab:not([hidden])) :is(#adminBottomNav,.customer-bottom-nav)::before,
+  .ap-public-home:has(#apPublicCartCount:not([hidden])) .ap-public-bottom::before {
+    content: "";
+    display: block;
+    box-sizing: border-box;
+    position: absolute;
+    inset: auto 0 100%;
+    height: var(--ap-shelf-height);
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+  }
+  body:has(> #apSupportFab:not([hidden])) :is(#adminSection,#customerSection) {
+    padding-block-end: calc(var(--ap-shelf-height) + 76px + env(safe-area-inset-bottom, 0px));
+  }
+  .ap-public-home:has(#apPublicCartCount:not([hidden])) {
+    padding-block-end: calc(var(--ap-public-dock-height) + var(--ap-shelf-height) + 18px);
+  }
+  body > #apSupportFab {
+    z-index: 10000;
+    width: var(--ap-shelf-button);
+    height: var(--ap-shelf-button);
+    bottom: calc(var(--aps-nav-height,66px) + var(--ap-shelf-gap));
+    padding: 7px;
+  }
+  body > #customerCartFab:not([hidden]) {
+    width: var(--ap-shelf-button);
+    height: var(--ap-shelf-button);
+    bottom: calc(var(--ap-customer-nav-height,66px + env(safe-area-inset-bottom)) + var(--ap-shelf-gap)) !important;
+  }
+  .ap-public-home #apPublicCartCount {
+    width: var(--ap-shelf-button);
+    height: var(--ap-shelf-button);
+    bottom: calc(var(--ap-public-dock-height) + var(--ap-shelf-gap));
+  }
+  :is(#apSupportFab,#customerCartFab,#apPublicCartCount) { box-shadow: 0 2px 5px #0003; }
+}
+/* The legacy custom cart is not a native dialog; keep its floating controls
+   below it instead of drawing them across the checkout. */
+body:has(#customerCartModal:not([hidden])) :is(#apSupportFab,#customerCartFab) {
+  z-index: 9998 !important;
+}

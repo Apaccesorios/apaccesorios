@@ -126,6 +126,13 @@ body.light .ap-public-count { background: var(--light-fill); color: var(--light-
 #customerCatalogView .customer-toolbar input[type="search"],
 #customerCatalogView .customer-toolbar select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px}
 #apPublicCatalog .ap-public-controls select{min-height:44px}
+/* Interactive field edges need much more contrast than card dividers. */
+:is(#apPublicCatalog,#customerCatalogView){--ap-catalog-control-edge:#80745f}
+:is(html.light,body.light) :is(#apPublicCatalog,#customerCatalogView){--ap-catalog-control-edge:#8d7956}
+#apPublicCatalog .ap-public-controls :is(input[type="search"],select),
+#customerCatalogView .customer-toolbar :is(input[type="search"],select){
+  border-color:var(--ap-catalog-control-edge);
+}
 #apPublicCatalog .ap-public-controls .ap-sort-check,
 #customerCatalogView .customer-toolbar .ap-sort-check{
   display:flex;align-items:center;justify-content:flex-start;gap:.5rem;min-width:0;min-height:44px;color:var(--text);
