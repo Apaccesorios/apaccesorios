@@ -71,7 +71,7 @@ window.supabase={createClient:(url,key,options)=>{
       if(name==='ap_guest_inbox') {
         if(!isGuest||!guestSession)throw Error('inbox requires existing guest');
         const sale=result().sale_id;
-        return {data:state==='delivered'?['shipped','review'].map(kind=>({kind,key:kind+':'+sale,sale_id:sale,created_at:new Date().toISOString(),seen:false})):[]};
+        return {data:state==='delivered'?(GC.newNotice?['confirmed','shipped','review']:['shipped','review']).map(kind=>({kind,key:kind+':'+sale,sale_id:sale,created_at:new Date().toISOString(),seen:false})):[]};
       }
       if(name==='ap_guest_inbox_seen')return {data:null};
       if(name==='ap_guest_posventa_get')return {data:GC.post||null};
@@ -152,6 +152,19 @@ with sync_playwright() as pw:
         d.get_by_role('button',name='Enviar novedad').click()
         expect(d.locator('.ap-guest-post').get_by_text('Estado: Recibido')).to_be_visible()
         assert pg.evaluate("GC.calls.some(x=>x[0]==='ap_guest_posventa_create'&&x[1].p_sale_id===result().sale_id)&&!GC.published")
+        d.get_by_role('button',name='Cerrar compra sin cuenta',exact=True).click()
+        bell.click()
+        clear=inbox.get_by_role('button',name='Limpiar notificaciones')
+        expect(clear).to_be_enabled()
+        pg.once('dialog',lambda prompt:prompt.accept());clear.click()
+        expect(inbox.locator('li.ap-notice-entry')).to_have_count(0)
+        expect(pg.locator('#apGuestInboxCount')).to_be_hidden()
+        assert pg.evaluate("JSON.parse(sessionStorage.getItem('ap-inbox-cleared-guest-v1')).length===2")
+        pg.evaluate("GC.newNotice=true")
+        inbox.get_by_role('button',name='Actualizar').click()
+        expect(inbox.get_by_text('Confirmamos tu pedido')).to_be_visible()
+        expect(inbox.locator('li.ap-notice-entry')).to_have_count(1)
+        inbox.get_by_role('button',name='Cerrar').click()
         expect(pg.locator('#apLoanLockedBenefit')).to_be_hidden()
         pg.evaluate("showCustomer({full_name:'Cliente prueba'},id(3));mostrarVistaCliente('credits')")
         expect(bell).to_be_hidden()

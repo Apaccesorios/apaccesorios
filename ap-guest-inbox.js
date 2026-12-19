@@ -4,6 +4,8 @@
   const pane=document.getElementById('apGuestInboxDialog'), badge=document.getElementById('apGuestInboxCount'), help=document.getElementById('apGuestHelpEntry');
   if(!bell||!pane||!home||!login||!badge)return;
   const out=pane.querySelector('[role=status]'), list=pane.querySelector('ul'), title=pane.querySelector('h2'), reload=pane.querySelector('[data-update]'), toggle=pane.querySelector('[data-enable]');
+  const clearBtn=pane.querySelector('[data-clear-visitor]');
+  const clearing=window.apInboxClear?.('sessionStorage','ap-inbox-cleared-guest-v1');
   const labels={confirmed:'Confirmamos tu pedido',preparing:'Estamos preparando tu envío',shipped:'Tu pedido fue despachado y va en camino',delivered:'Confirmaste que recibiste el pedido',review:'¿Cómo te fue con tu compra?'};
   const states={received:'Recibido',review:'En revisión',resolved:'Resuelto'};
   const issues={different:'Recibí un producto distinto',incomplete:'Faltó un producto',damaged:'Llegó roto o en mal estado',aroma:'El aroma no era el esperado',function:'El dispositivo no funciona bien',other:'Otra novedad'};
@@ -19,6 +21,7 @@
   const consent=()=>{try{return sessionStorage.getItem(pref)==='yes'&&capability()&&Notification.permission==='granted';}catch{return false;}};
   let rows=[], generation=0, busy=false, mode='list', ready=false, session=false, problem='', source=null, restored=false;
   function count(){
+    if(clearBtn){clearBtn.hidden=mode!=='list';clearBtn.disabled=!session||!rows.length;}
     const n=rows.filter(x=>!x.seen).length;badge.hidden=!n;badge.textContent=n||'';
     bell.setAttribute('aria-label',n?'Notificaciones de invitado, '+n+' sin leer':'Notificaciones de invitado');
     toggle.hidden=mode==='help'||!session;
@@ -85,7 +88,7 @@
       const past=new Set(rows.map(x=>x.key));
       const previous=JSON.stringify(rows);
       session=!reply.unavailable;
-      rows=(reply.data||[]).filter(row=>uuid.test(row?.sale_id)&&Object.hasOwn(labels,row?.kind)&&row.key===row.kind+':'+row.sale_id);
+      rows=(reply.data||[]).filter(row=>uuid.test(row?.sale_id)&&Object.hasOwn(labels,row?.kind)&&row.key===row.kind+':'+row.sale_id&&!clearing?.has(row.key));
       const fresh=restored&&rows.some(row=>!row.seen&&!past.has(row.key));
       const wasReady=ready;ready=true;restored=session;problem='';
       if(mode==='list'&&(force||!wasReady||previous!==JSON.stringify(rows)))render();else count();
@@ -128,6 +131,12 @@
   }
   bell.addEventListener('click',()=>showOpen(bell,'list'));
   help?.addEventListener('click',()=>showOpen(help,'help'));
+  clearBtn?.addEventListener('click',()=>{
+    if(!allowed()||!pane.open||mode!=='list'||!session||!rows.length||!clearing)return;
+    if(!confirm('¿Limpiar los avisos actuales de esta pestaña? Tus pedidos y los avisos nuevos no cambian.'))return;
+    clearing.add(rows.map(row=>row.key));
+    rows=[];problem='Notificaciones limpiadas.';render();reload.focus({preventScroll:true});
+  });
   reload.addEventListener('click',()=>{mode='list';void latest(true);});
   pane.querySelector('[data-close]').addEventListener('click',()=>pane.close());
   pane.addEventListener('close',()=>{mode='list';if(allowed()&&!pane.open&&document.activeElement===document.body)source?.focus({preventScroll:true});});

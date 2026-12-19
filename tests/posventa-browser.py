@@ -14,14 +14,14 @@ const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 window.testSale={id:id(1),status:'delivered',delivered_at:new Date().toISOString(),sale_date:new Date().toISOString(),sale_items:[{id:id(2),product_name:'Perfume prueba',quantity:1,unit_price:10000}],total:10000};
 window.fixture={c:null,calls:[],upload:null,reads:[],reviewCalls:0};
 window.supabase={createClient:()=>({
- auth:{getSession:async()=>({data:{session:null}}),getUser:async()=>({data:{user:{id:id(3)}}}),onAuthStateChange:()=>({})},
+ auth:{getSession:async()=>({data:{session:fixture.own?{user:{id:id(3)}}:null}}),getUser:async()=>({data:{user:{id:id(3)}}}),onAuthStateChange:()=>({})},
  from(table){const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,single:async()=>({data:{id:id(3)}}),then:(ok,bad)=>Promise.resolve({data:table==='sales'&&fixture.dynamic?[testSale]:[]}).then(ok,bad)};return q;},
  storage:{from:bucket=>({
   upload:async (path,file)=>{fixture.upload={bucket,path,size:file.size};return {data:{path}};},
   download:async path=>({data:new Blob(['image'],{type:'image/png'})})
  })},
  rpc:async(name,args)=>{
-  if(name==='ap_customer_inbox')return {data:['shipped','review'].map(kind=>({kind,key:kind+':'+testSale.id,sale_id:testSale.id,created_at:new Date().toISOString(),seen:fixture.reads.includes(kind+':'+testSale.id)}))};
+  if(name==='ap_customer_inbox')return {data:(fixture.newNotice?['confirmed','shipped','review']:['shipped','review']).map(kind=>({kind,key:kind+':'+testSale.id,sale_id:testSale.id,created_at:new Date().toISOString(),seen:fixture.reads.includes(kind+':'+testSale.id)}))};
   if(name==='ap_customer_inbox_seen'){fixture.reads.push(...args.p_keys);return {data:null};}
   if(/publicar|crear_resena/.test(name))fixture.reviewCalls++;
   if(name==='ap_posventa_mios'||name==='ap_posventa_admin_listar')return {data:fixture.c?[fixture.c]:[]};
@@ -38,7 +38,7 @@ window.supabase={createClient:()=>({
  }
 })};
 window.customerTest=()=>{
- showCustomer({full_name:'Cliente prueba'},id(3));
+ fixture.own=true;showCustomer({full_name:'Cliente prueba'},id(3));
  mostrarVistaCliente('orders');
 };
 window.seedCards=()=>{
@@ -114,6 +114,20 @@ with sync_playwright() as p:
         inbox.get_by_role('button',name='¿Cómo te fue con tu compra?',exact=False).click()
         inbox.get_by_role('button',name='Tuve un problema · Abrir reporte privado').click()
         expect(d.get_by_text('Ya te contactamos sobre esta novedad.')).to_be_visible()
+        d.get_by_role('button',name='Cerrar').click()
+        pg.locator('#apCustomerInboxBell').click()
+        clear=inbox.get_by_role('button',name='Limpiar notificaciones')
+        expect(clear).to_be_enabled()
+        pg.once('dialog',lambda prompt:prompt.dismiss());clear.click()
+        expect(inbox.get_by_text('Tu pedido fue despachado y va en camino')).to_be_visible()
+        pg.once('dialog',lambda prompt:prompt.accept());clear.click()
+        expect(inbox.locator('li.ap-notice-entry')).to_have_count(0)
+        expect(pg.locator('#apCustomerInboxCount')).to_be_hidden()
+        assert pg.evaluate("JSON.parse(localStorage.getItem('ap-inbox-cleared-customer:'+id(3))).length===2")
+        pg.evaluate("fixture.newNotice=true")
+        inbox.get_by_role('button',name='Actualizar').click()
+        expect(inbox.get_by_text('Confirmamos tu pedido')).to_be_visible()
+        expect(inbox.locator('li.ap-notice-entry')).to_have_count(1)
         pg.evaluate("showLogin('',true)")
         expect(pg.locator('#apCustomerInboxBell')).to_be_hidden()
         print('OK',w,theme,'delivered-only, three days, photo, bell and status loop',flush=True)

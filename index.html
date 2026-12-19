@@ -97,14 +97,15 @@
   <script defer src="ap-guest-checkout.js?v=19-volver"></script>
   <script defer src="ap-share.js?v=1"></script>
   <script defer src="ap-posventa.js?v=2-foco"></script>
-  <script defer src="ap-customer-inbox.js?v=1"></script>
+  <script defer src="ap-inbox-clear.js?v=1"></script>
+  <script defer src="ap-customer-inbox.js?v=2-limpiar"></script>
   <script defer src="ap-customer-directory.js?v=2-limpiar"></script>
   <script defer src="ap-focus.js?v=1"></script>
   <link rel="stylesheet" href="ap-focus.css?v=2">
   <script defer src="ap-back.js?v=2-visor"></script>
   <link rel="stylesheet" href="ap-back.css?v=2-visor">
   <link rel="stylesheet" href="ap-customer-directory.css?v=2-limpiar">
-  <script defer src="ap-guest-inbox.js?v=1"></script>
+  <script defer src="ap-guest-inbox.js?v=2-limpiar"></script>
   <link rel="stylesheet" href="ap-posventa.css?v=1">
   <link rel="stylesheet" href="ap-care-visual.css?v=1">
   <link rel="stylesheet" href="styles.css?v=34-fila-inventario" media="print" onload="this.media='all';apBoot.styles()" onerror="apBoot.error()">
@@ -2286,7 +2287,7 @@
 <dialog id="apGuestInboxDialog" aria-labelledby="apGuestInboxTitle">
   <div class="ap-notice-sheet">
     <header><h2 id="apGuestInboxTitle">Notificaciones de invitado</h2><button type="button" class="secondary-btn" data-close>Cerrar</button></header>
-    <div class="ap-notice-tools"><button type="button" class="secondary-btn" data-update>Actualizar</button><button type="button" class="secondary-btn" data-enable hidden>Activar avisos con la app abierta</button></div>
+    <div class="ap-notice-tools"><button type="button" class="secondary-btn" data-update>Actualizar</button><button type="button" class="secondary-btn" data-clear-visitor disabled>Limpiar notificaciones</button><button type="button" class="secondary-btn" data-enable hidden>Activar avisos con la app abierta</button></div>
     <p class="ap-notice-status" role="status"></p>
     <ul class="ap-notice-list"></ul>
   </div>
@@ -2294,7 +2295,7 @@
 <dialog id="apCustomerInboxDialog" aria-labelledby="apCustomerInboxTitle">
   <div class="ap-notice-sheet">
     <header><h2 id="apCustomerInboxTitle">Mis notificaciones</h2><button type="button" class="secondary-btn" data-close>Cerrar</button></header>
-    <div class="ap-notice-tools"><button type="button" class="secondary-btn" data-update>Actualizar</button></div>
+    <div class="ap-notice-tools"><button type="button" class="secondary-btn" data-update>Actualizar</button><button type="button" class="secondary-btn" data-clear-visitor disabled>Limpiar notificaciones</button></div>
     <p class="ap-notice-status" role="status"></p>
     <ul class="ap-notice-list"></ul>
     <details class="metric ap-push" data-ap-push data-ap-push-account="customer" hidden>
