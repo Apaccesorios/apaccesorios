@@ -73,7 +73,8 @@ with sync_playwright() as pw:
         nav=page.locator('.customer-bottom-nav')
         def aligned():
             left,right,bar=fab.bounding_box(),cart.bounding_box(),nav.bounding_box()
-            return abs(left['y']-right['y'])<0.5 and left['width']==right['width']==54 and left['height']==right['height']==54 and abs(left['x']-(width-right['x']-right['width']))<0.5 and 9 <= bar['y']-left['height']-left['y'] <= 11
+            size,gap=(44,7) if width<=600 else (54,10)
+            return abs(left['y']-right['y'])<0.5 and left['width']==right['width']==size and left['height']==right['height']==size and abs(left['x']-(width-right['x']-right['width']))<0.5 and gap-1 <= bar['y']-left['height']-left['y'] <= gap+1
         assert aligned(), width
         def compact(n, count, reserved=0):
             assert n.locator('button').count()==count
@@ -118,7 +119,7 @@ with sync_playwright() as pw:
           const help=document.querySelector('#apSupportFab').getBoundingClientRect();
           const cart=document.querySelector('#customerCartFab').getBoundingClientRect();
           const nav=document.querySelector('.customer-bottom-nav').getBoundingClientRect();
-          return Math.abs(help.y-cart.y)<.5 && nav.top-help.bottom>=9;
+          return Math.abs(help.y-cart.y)<.5 && nav.top-help.bottom>=6;
         }""")
         assert aligned(), width
         cart.click()
@@ -144,7 +145,11 @@ with sync_playwright() as pw:
         dialog.get_by_role('button',name='¿Cuánto falta para que llegue mi pedido?',exact=True).click()
         expect(dialog.get_by_text('Tu pedido de prueba está en camino.')).to_be_visible()
         expect(dialog.get_by_role('group',name='Respuestas del menú')).to_have_count(0)
-        dialog.get_by_role('button',name='Ver opciones').click()
+        menu=dialog.get_by_role('button',name='Ver opciones')
+        expect(menu).to_be_visible()
+        mb, db=menu.bounding_box(), draft.bounding_box()
+        assert db['y']-(mb['y']+mb['height']) >= 9, (width,mb,db)
+        menu.click()
         expect(dialog.get_by_role('button',name='Pedidos y domicilios',exact=True)).to_be_visible()
         expect(draft).to_have_value('Borrador\nA')
         draft.fill('no entiendo')

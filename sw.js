@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-menu-anclado-v51';
+const CACHE = 'ap-accesorios-espacio-chat-v52';
 
 const FILES = [
   './',
@@ -24,7 +24,7 @@ const FILES = [
   './credit-payments.js?v=5-cuotas-vigentes',
   './ap-push.js?v=8-campana',
   './ap-support.js?v=7-contexto',
-  './ap-support.css?v=7-contexto',
+  './ap-support.css?v=8-espacio-opciones',
   './shipping-ui.js?v=4-guia-texto',
   './shipping-ui.css?v=4-guia-texto',
   './product-gallery.js?v=4-fotos-ligeras',

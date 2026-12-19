@@ -77,3 +77,8 @@ body.light #apSupportFab{color:#68480d;background:#fcf1d3;border-color:#9b752a}
   overflow-wrap:anywhere; max-width:100%;
 }
 #apSupport .aps-choice:hover{background:var(--aps-out)}
+
+/* Separate the optional shortcut from the composer without adding an empty gap. */
+#apSupport .aps-menu-shortcut:not([hidden]) {
+  margin-block:2px 10px;
+}
