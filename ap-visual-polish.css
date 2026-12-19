@@ -21,51 +21,57 @@ body.light { --ap-control-edge: #807a71; }
   #checkoutDeliveryStep :is(.ap-delivery-fields, .ap-delivery-recipient) { padding-inline: 6px; }
 }
 
-/* A solid utility strip separates fixed controls from scrollable content.
-   The bottom nav remains unchanged, and the last content can clear the strip. */
+/* Keep the navigation and floating buttons on the visible viewport edge.
+   Only the buttons float over content; there is no full-width utility strip. */
+:is(.customer-tabs.customer-bottom-nav, #adminBottomNav, .ap-public-bottom) {
+  bottom: var(--ap-viewport-bottom, 0px) !important;
+  will-change: transform;
+}
+
+body > #customerCartFab:not([hidden]) {
+  bottom: calc(var(--ap-viewport-bottom, 0px) + var(--ap-customer-nav-height, 66px + env(safe-area-inset-bottom)) + 10px) !important;
+}
+body > #apSupportFab {
+  bottom: calc(var(--ap-viewport-bottom, 0px) + var(--aps-nav-height, 66px) + 10px);
+}
+.ap-public-home #apPublicCartCount {
+  bottom: calc(var(--ap-viewport-bottom, 0px) + var(--ap-public-dock-height) + var(--ap-public-fab-gap));
+}
+
 @media (max-width: 600px) {
   html {
-    --ap-shelf-height: 58px;
-    --ap-shelf-gap: 7px;
-    --ap-shelf-button: 44px;
+    --ap-float-gap: 7px;
+    --ap-float-size: 44px;
+    --ap-float-clearance: calc(var(--ap-float-size) + var(--ap-float-gap) + 8px);
   }
   html:has(body > #apSupportFab:not([hidden])),
-  html:has(#apPublicCartCount:not([hidden])) {
-    scroll-padding-block-end: calc(var(--ap-shelf-height) + 76px + env(safe-area-inset-bottom, 0px));
-  }
-  body:has(> #apSupportFab:not([hidden])) :is(#adminBottomNav,.customer-bottom-nav)::before,
-  .ap-public-home:has(#apPublicCartCount:not([hidden])) .ap-public-bottom::before {
-    content: "";
-    display: block;
-    box-sizing: border-box;
-    position: absolute;
-    inset: auto 0 100%;
-    height: var(--ap-shelf-height);
-    background: var(--panel);
-    border-top: 1px solid var(--line);
+  html:has(.ap-public-home:not([hidden]) #apPublicCartCount:not([hidden])) {
+    scroll-padding-block-end: calc(var(--ap-viewport-bottom, 0px) + var(--ap-float-clearance) + 66px + env(safe-area-inset-bottom, 0px));
   }
   body:has(> #apSupportFab:not([hidden])) :is(#adminSection,#customerSection) {
-    padding-block-end: calc(var(--ap-shelf-height) + 76px + env(safe-area-inset-bottom, 0px));
+    padding-block-end: calc(var(--ap-viewport-bottom, 0px) + var(--ap-float-clearance) + 66px + env(safe-area-inset-bottom, 0px));
   }
-  .ap-public-home:has(#apPublicCartCount:not([hidden])) {
-    padding-block-end: calc(var(--ap-public-dock-height) + var(--ap-shelf-height) + 18px);
+  .ap-public-home {
+    --ap-public-fab-size: var(--ap-float-size);
+    --ap-public-fab-gap: var(--ap-float-gap);
+    padding-block-end: calc(var(--ap-viewport-bottom, 0px) + var(--ap-public-dock-height) + var(--ap-float-clearance));
   }
   body > #apSupportFab {
     z-index: 10000;
-    width: var(--ap-shelf-button);
-    height: var(--ap-shelf-button);
-    bottom: calc(var(--aps-nav-height,66px) + var(--ap-shelf-gap));
+    width: var(--ap-float-size);
+    height: var(--ap-float-size);
+    bottom: calc(var(--ap-viewport-bottom, 0px) + var(--aps-nav-height, 66px) + var(--ap-float-gap));
     padding: 7px;
   }
   body > #customerCartFab:not([hidden]) {
-    width: var(--ap-shelf-button);
-    height: var(--ap-shelf-button);
-    bottom: calc(var(--ap-customer-nav-height,66px + env(safe-area-inset-bottom)) + var(--ap-shelf-gap)) !important;
+    width: var(--ap-float-size);
+    height: var(--ap-float-size);
+    bottom: calc(var(--ap-viewport-bottom, 0px) + var(--ap-customer-nav-height, 66px + env(safe-area-inset-bottom)) + var(--ap-float-gap)) !important;
   }
   .ap-public-home #apPublicCartCount {
-    width: var(--ap-shelf-button);
-    height: var(--ap-shelf-button);
-    bottom: calc(var(--ap-public-dock-height) + var(--ap-shelf-gap));
+    width: var(--ap-float-size);
+    height: var(--ap-float-size);
+    bottom: calc(var(--ap-viewport-bottom, 0px) + var(--ap-public-dock-height) + var(--ap-float-gap));
   }
   :is(#apSupportFab,#customerCartFab,#apPublicCartCount) { box-shadow: 0 2px 5px #0003; }
 }
