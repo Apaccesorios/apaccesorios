@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-cerrar-sesion-v62';
+const CACHE = 'ap-accesorios-inicio-actualizado-v63';
 
 const FILES = [
   './',
@@ -192,11 +192,12 @@ self.addEventListener('fetch', event => {
   if (isStart) {
     const cached = caches.open(CACHE).then(cache => cache.match(request))
       .catch(() => undefined);
-    // Refresh only the public shell, never authenticated pages or URL parameters.
+    // Prefer the latest public shell online. Keep a short offline/slow-network fallback.
     const network = fetch(request, { cache: 'no-store' });
+    const usable = response => response.ok && !response.redirected &&
+      response.headers.get('content-type')?.includes('text/html');
     const refresh = network.then(async response => {
-      if (response.ok && !response.redirected &&
-          response.headers.get('content-type')?.includes('text/html')) {
+      if (usable(response)) {
         const copy = response.clone();
         const cache = await caches.open(CACHE);
         await cache.put(request, copy);
@@ -205,15 +206,18 @@ self.addEventListener('fetch', event => {
     event.waitUntil(refresh);
     event.respondWith((async () => {
       const fallback = await cached;
-      if (fallback) {
-        return fallback;
-      }
+      if (!fallback) return network;
+      let timer;
       try {
-        const response = await network;
-        return response.status >= 500 && fallback ? fallback : response;
-      } catch (error) {
-        if (fallback) return fallback;
-        throw error;
+        const response = await Promise.race([
+          network,
+          new Promise(resolve => { timer = setTimeout(() => resolve(null), 1500); })
+        ]);
+        return response && (usable(response) || response.redirected) ? response : fallback;
+      } catch {
+        return fallback;
+      } finally {
+        clearTimeout(timer);
       }
     })());
     return;
