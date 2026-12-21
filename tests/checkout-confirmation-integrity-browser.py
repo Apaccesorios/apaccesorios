@@ -96,6 +96,7 @@ with sync_playwright() as pw:
   expect(visibleCTA).to_be_visible()
   assert visibleCTA.bounding_box()['height']>=44
   d.get_by_role('button',name='Cerrar').click()
+  pg.locator('#customerOrdersList .ap-order-fold:not([open]) > summary').first.click()
   pg.get_by_role('button',name='Adjuntar comprobante',exact=True).click()
   expect(d).to_be_visible()
   with pg.expect_file_chooser() as picker:

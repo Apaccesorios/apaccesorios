@@ -180,13 +180,19 @@ function reconcileCustomerCart(products,complete=false){
   }
   if(complete)storeCustomerCart();
 }
+function abrirDetallePedidoCliente(card,block='nearest'){
+  if(!card)return;
+  const fold=card.querySelector('.ap-order-fold');
+  if(fold)fold.open=true;
+  (fold?.querySelector('summary')||card).focus({preventScroll:true});
+  card.scrollIntoView({block});
+}
 function focusNewCustomerOrder(){
   if(!orderToFocus||customerSection?.hidden||customerOrdersView?.hidden)return;
   const card=customerOrdersList?.querySelector(`[data-ap-customer-order="${orderToFocus}"]`);
   if(!card)return;
   orderToFocus=null;
-  card.focus({preventScroll:true});
-  card.scrollIntoView({block:'nearest'});
+  abrirDetallePedidoCliente(card);
   window.apCustomerInbox?.onOrderFocused(card);
 }
 function showCustomerOrderResult(id){
@@ -374,6 +380,46 @@ function instalarEstilosPedidosCliente() {
       border-radius: 16px;
       background: var(--card, #171717);
     }
+
+    .ap-order-fold > summary {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: .45rem .75rem;
+      list-style: none;
+      cursor: pointer;
+      min-height: 48px;
+      border-radius: 7px;
+    }
+
+    .ap-order-fold > summary::-webkit-details-marker { display: none; }
+    .ap-order-fold > summary:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 4px;
+    }
+    .ap-order-summary-main { display: grid; gap: .28rem; min-width: 0; }
+    .ap-order-summary-title { font-weight: 800; color: var(--gold2); }
+    .ap-order-summary-status { color: var(--text); font-size: .9em; }
+    .ap-order-summary-total { font-weight: 800; white-space: nowrap; }
+    .ap-order-summary-cta {
+      grid-column: 1 / -1;
+      color: var(--muted);
+      font-size: .85em;
+    }
+    .ap-order-summary-cta::after {
+      content: '';
+      display: inline-block;
+      margin: 0 0 .14em .5em;
+      width: .42em;
+      height: .42em;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg);
+    }
+    .ap-order-fold[open] .ap-order-summary-cta::after { transform: rotate(225deg); }
+    .ap-order-fold[open] .ap-order-show,
+    .ap-order-fold:not([open]) .ap-order-hide { display: none; }
+    .ap-order-details { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 3px; }
 
     .customer-order-card h3 {
       margin: 0 0 10px;
@@ -3834,7 +3880,7 @@ async function cargarPedidosCliente() {
       act.type='button';act.className='secondary-btn';act.textContent='Ver pedido #'+String(first.id).slice(0,8);
       act.addEventListener('click',()=>{
         const target=[...customerOrdersList.querySelectorAll('[data-ap-customer-order]')].find(card=>card.dataset.apCustomerOrder===first.id);
-        target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});
+        abrirDetallePedidoCliente(target,'start');
       });
       next.append(title,label,act);
       customerOrdersList.prepend(next);
@@ -3889,8 +3935,10 @@ async function cargarPedidosCliente() {
 function mostrarPedidosCliente(orders) {
   if (!customerOrdersList) return;
 
+  const openIds=new Set([...customerOrdersList.querySelectorAll('.ap-order-fold[open]')]
+    .map(fold=>fold.closest('[data-ap-customer-order]')?.dataset.apCustomerOrder));
   const cards=document.createDocumentFragment();
-  for(const order of orders)cards.append(crearTarjetaPedidoCliente(order));
+  for(const order of orders)cards.append(crearTarjetaPedidoCliente(order,openIds.has(order.id)));
   customerOrdersList.replaceChildren(cards);
 
   if (customerOrdersCount) {
@@ -4663,7 +4711,7 @@ async function cargarBonosPedidosCliente(orders) {
     for(const order of orders) order.referralDiscount=discounts.get(order.id);
   } catch { /* Unavailable metadata must not block access to orders. */ }
 }
-function crearTarjetaPedidoCliente(order) {
+function crearTarjetaPedidoCliente(order,expanded=false) {
   const card = document.createElement('article');
   card.className = 'customer-order-card';
   if(typeof order.id==='string'&&cartIdPattern.test(order.id)){
@@ -4671,9 +4719,27 @@ function crearTarjetaPedidoCliente(order) {
     card.tabIndex=-1;
   }
 
-  const title = document.createElement('h3');
-  title.textContent =
-    'Pedido #' + String(order.id).slice(0, 8);
+  const fold=document.createElement('details');
+  fold.className='ap-order-fold';
+  fold.open=expanded;
+  const summary=document.createElement('summary');
+  const label=(value,cls)=>{
+    const span=document.createElement('span');
+    span.className=cls;
+    span.textContent=value;
+    return span;
+  };
+  const orderStatus=etiquetasEstadoPedido[order.status]||'Estado no disponible';
+  const orderTitle='Pedido #'+String(order.id).slice(0,8);
+  const summaryMain=label('','ap-order-summary-main');
+  summaryMain.append(label(orderTitle,'ap-order-summary-title'),label(orderStatus,'ap-order-summary-status'));
+  const cta=label('','ap-order-summary-cta');
+  cta.append(label('Ver detalles','ap-order-show'),label('Ocultar detalles','ap-order-hide'));
+  summary.append(summaryMain,label('Total: '+money(order.total),'ap-order-summary-total'),cta);
+  const details=document.createElement('div');
+  details.className='ap-order-details';
+  fold.append(summary,details);
+  card.append(fold);
 
   const date = document.createElement('p');
   date.textContent =
@@ -4805,8 +4871,7 @@ total.textContent = 'Total: ' + money(order.total);
 // AGREGAR INFORMACIÓN A LA TARJETA
 // ==================================================
 
-card.append(
-  title,
+details.append(
   date,
   status,
   progress,
@@ -4841,10 +4906,10 @@ if(order.payment_type==='contado' && order.payment_mode==='transferencia'){
 }
 
 // ==================================================
-window.apShipping?.renderDeliveryDetails(card,order);
-mostrarDestinatarioPedido(card, order);
-void window.apShipping?.guideBox(card,order);
-transferModule()?.customerBox(card,order,cargarPedidosCliente);
+window.apShipping?.renderDeliveryDetails(details,order);
+mostrarDestinatarioPedido(details, order);
+void window.apShipping?.guideBox(details,order);
+transferModule()?.customerBox(details,order,cargarPedidosCliente);
 
 // CONFIRMAR RECEPCIÓN DEL PEDIDO
 // ==================================================
@@ -4865,7 +4930,7 @@ if (order.status === 'shipped') {
     confirmarRecepcionPedido(order.id, deliveryButton, order.shipping_scope==='national');
   });
 
-  card.appendChild(deliveryButton);
+  details.appendChild(deliveryButton);
 }
 
 // ==================================================
@@ -4879,7 +4944,7 @@ if (order.status === 'delivered' && order.delivered_at) {
     'Recepción confirmada: ' +
     formatoFecha(order.delivered_at);
 
-  card.appendChild(delivered);
+  details.appendChild(delivered);
 
   const accesoAPeople = document.getElementById(
     'customerAPeopleTab'
@@ -4902,7 +4967,7 @@ if (order.status === 'delivered' && order.delivered_at) {
       });
     });
 
-    card.appendChild(calificar);
+    details.appendChild(calificar);
   }
 }
 
@@ -4910,7 +4975,7 @@ if (order.status === 'delivered' && order.delivered_at) {
 // DEVOLVER TARJETA DEL PEDIDO
 // ==================================================
 
-window.apPosventa?.mount(card,order);
+window.apPosventa?.mount(details,order);
 return card;
 
 }

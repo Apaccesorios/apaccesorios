@@ -1,0 +1,48 @@
+from pathlib import Path
+fixture=Path(__file__).with_name('audit-transfer-browser.py').read_text().split('\nwith sync_playwright() as pw:')[0]
+exec(compile(fixture,__file__,'exec'))
+stub=stub.replace("sale_items:[]}]:[]", """sale_items:[{product_name:'Reloj clásico de prueba',quantity:1,unit_price:30000}]} ,
+ {id:id(502),sale_date:'2026-12-17',status:'shipped',total:10000,payment_type:'contado',payment_mode:'contra_entrega',sale_items:[]}]:[]""")
+stub=stub.replace("   if(name==='ap_transfer_methods')", """   if(name==='ap_order_delivery_details')return {data:[{sale_id:id(501),shipping_city:'Cartago',shipping_address:'Dirección de prueba privada'}]};
+   if(name==='ap_transfer_methods')""")
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.environ['CHROMIUM_PATH'],args=['--no-sandbox','--disable-dev-shm-usage'])
+ for width,theme in ((320,'dark'),(390,'light'),(1024,'dark')):
+  ctx=b.new_context(viewport={'width':width,'height':800},service_workers='block')
+  ctx.route('**/vendor/supabase-2.120.1.js*',lambda r:r.fulfill(content_type='application/javascript',body=stub))
+  ctx.route('https://*.supabase.co/**',lambda r:r.abort())
+  pg=ctx.new_page();pg.set_default_timeout(6500)
+  pg.goto(url)
+  pg.locator('#customerCatalog article').first.wait_for()
+  if theme=='light':pg.locator('#themeBtn').click()
+  pg.locator('[data-customer-view="orders"]').click()
+  orders=pg.locator('#customerOrdersList [data-ap-customer-order]')
+  expect(orders).to_have_count(2)
+  first=orders.first;second=orders.last
+  summary=first.locator('summary')
+  details=first.locator('.ap-order-details')
+  expect(summary).to_contain_text('Pendiente')
+  expect(summary).to_contain_text('30.000')
+  expect(summary).to_contain_text('Ver detalles')
+  expect(details.get_by_text('Productos de tu pedido')).to_be_hidden()
+  expect(details.get_by_text('Dirección: Dirección de prueba privada')).to_be_hidden()
+  expect(second.get_by_role('button',name='Confirmar que recibí mi pedido')).to_be_hidden()
+  summary.focus();summary.press('Enter')
+  expect(details.get_by_text('Reloj clásico de prueba',exact=False)).to_be_visible()
+  expect(details.get_by_text('Dirección: Dirección de prueba privada')).to_be_visible()
+  expect(first.locator('details')).to_have_attribute('open','')
+  assert second.locator('details').get_attribute('open') is None
+  pg.locator('#refreshCustomerOrdersBtn').click()
+  pg.wait_for_function('!cargandoPedidosCliente')
+  expect(first.locator('details')).to_have_attribute('open','')
+  summary.click()
+  expect(details.get_by_text('Productos de tu pedido')).to_be_hidden()
+  pg.locator('#apOrdersNextAction button').click()
+  expect(first.locator('details')).to_have_attribute('open','')
+  pg.evaluate("orderToFocus='00000000-0000-4000-8000-000000000502';focusNewCustomerOrder()")
+  expect(second.get_by_role('button',name='Confirmar que recibí mi pedido')).to_be_visible()
+  expect(second.locator('summary')).to_be_focused()
+  assert first.evaluate('e=>e.scrollWidth<=e.clientWidth')
+  print('OK',width,theme,'resumen, detalle, recarga, enlace y acciones',flush=True)
+  ctx.close()
+ b.close()
