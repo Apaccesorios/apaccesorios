@@ -839,6 +839,8 @@ document.getElementById('adminCustomersList')
 // SOLICITUDES DE CRÉDITO - ADMINISTRADOR
 // ==================================================
 
+const AP_INITIAL_CREDIT_MINIMUM = 200000;
+
 let creditFoldersSelected = 'pending';
 let creditFoldersData = null;
 let creditFoldersLoad = 0;
@@ -1042,10 +1044,14 @@ async function mostrarCarpetaCreditoAdmin() {
               <input
                 type="number"
                 class="credit-approved-limit"
-                min="1"
-                step="1000"
-                value="${Number(solicitud.requested_limit)}"
+                min="${AP_INITIAL_CREDIT_MINIMUM}"
+                step="1"
+                value="${Math.max(AP_INITIAL_CREDIT_MINIMUM, Number(solicitud.requested_limit) || 0)}"
+                aria-label="Cupo que deseas aprobar"
+                aria-describedby="credit-minimum-${escapeHTML(solicitud.id)}"
               >
+
+              <p class="muted" id="credit-minimum-${escapeHTML(solicitud.id)}">Mínimo ${money(AP_INITIAL_CREDIT_MINIMUM)}. Puedes aumentar el valor antes de aprobar.</p>
 
               <label>
                 Observaciones administrativas
@@ -1147,14 +1153,15 @@ document.getElementById('adminCreditApplications')?.addEventListener('click', as
       ficha.querySelector('.credit-approved-limit')?.value
     );
 
-    if (!Number.isFinite(cupoAprobado) || cupoAprobado <= 0) {
-      alert('Ingresa un cupo aprobado válido.');
+    if (!Number.isSafeInteger(cupoAprobado) || cupoAprobado < AP_INITIAL_CREDIT_MINIMUM) {
+      alert('Ingresa un cupo de al menos ' + money(AP_INITIAL_CREDIT_MINIMUM) + ', en pesos enteros.');
+      ficha.querySelector('.credit-approved-limit')?.focus();
       return;
     }
   }
 
   const mensajes = {
-    approved: '¿Confirmas que deseas aprobar esta solicitud?',
+    approved: '¿Confirmas que deseas aprobar un cupo de ' + money(cupoAprobado) + '?',
     rejected: '¿Confirmas que deseas rechazar esta solicitud?',
     correction_required: '¿Deseas solicitar correcciones al cliente?'
   };
@@ -4182,7 +4189,7 @@ if (!cupoVigente && (!solicitud || corrigiendo || solicitud.status === 'cancelle
       <p>
         ${corrigiendo
           ? 'Revisa las observaciones y adjunta solo las imágenes que deben corregirse. Conservaremos las demás.'
-          : 'Solicita tu cupo inicial de <strong>' + money(100000) + '</strong>.'}
+          : 'Solicita un cupo inicial de <strong>' + money(AP_INITIAL_CREDIT_MINIMUM) + '</strong>, sujeto a aprobación.'}
       </p>
 
       <form id="creditApplicationForm" class="metric">
@@ -4395,7 +4402,7 @@ if (creditForm) {
           .from('credit_applications')
           .insert({
             customer_id: customerId,
-            requested_limit: 100000,
+            requested_limit: AP_INITIAL_CREDIT_MINIMUM,
             status: 'pending',
             document_front_path: rutas.document_front_path,
             document_back_path: rutas.document_back_path,
@@ -4413,7 +4420,7 @@ if (creditForm) {
 
           <p>
             ${corrigiendo ? 'Tu solicitud corregida volvió a la fila de revisión.'
-              : 'Tu solicitud de crédito por ' + money(100000) + ' fue enviada correctamente.'}
+              : 'Tu solicitud de crédito por ' + money(AP_INITIAL_CREDIT_MINIMUM) + ' fue enviada correctamente.'}
           </p>
 
           <p>
