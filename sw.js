@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-cupo-inicial-v70';
+const CACHE = 'ap-accesorios-aviso-festivos-v71';
 
 const FILES = [
   './',
@@ -16,7 +16,8 @@ const FILES = [
   './ap-guest-faq.js?v=2-opciones',
   './ap-overlay-dismiss.js?v=1',
   './ap-guest-support.css?v=1',
-  './ap-guest-checkout.js?v=20-seguimiento',
+  './ap-holiday-delivery.js?v=1',
+  './ap-guest-checkout.js?v=21-festivos',
   './ap-guest-checkout.css?v=10-visual',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=21-opciones',
@@ -27,7 +28,7 @@ const FILES = [
   './ap-push.js?v=8-campana',
   './ap-support.js?v=9-opciones',
   './ap-support.css?v=10-opciones',
-  './shipping-ui.js?v=4-guia-texto',
+  './shipping-ui.js?v=5-festivos',
   './shipping-ui.css?v=4-guia-texto',
   './product-gallery.js?v=4-fotos-ligeras',
   './product-gallery.css?v=2-vitrina',

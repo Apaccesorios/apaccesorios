@@ -50,6 +50,7 @@
       <p data-gc-payment-city></p>
       <p data-gc-product-amount></p>
       <p data-gc-shipping></p>
+      <p data-gc-holiday hidden></p>
       <p class="muted" data-gc-payee></p>
       <button class="secondary-btn" type="button" data-gc-correct-city hidden>¿La entrega es en Cartago? Corrige la ciudad</button>
       <label class="ap-gc-mode" data-gc-cod><input type="radio" name="mode" value="contra_entrega" aria-label="Pago contra entrega" required><span>Pago contra entrega<small class="muted" data-gc-cod-hint hidden>Disponible solo en Cartago, Valle del Cauca.</small></span></label>
@@ -397,6 +398,9 @@
     q('product-amount').textContent='Productos · estimado: '+money(estimated());
     q('shipping').textContent=local?'Domicilio en Cartago: gratis.':
       'Envío: la transportadora fija el valor del flete. No está incluido; se lo pagas a la transportadora cuando recibas.';
+    const holiday=q('holiday');
+    holiday.textContent=local?(window.apHolidayDeliveryMessage?.() || ''):'';
+    holiday.hidden=!holiday.textContent;
     q('payee').textContent=local?'A AP Accesorios le pagas solo los productos, con la forma de pago que elijas.':
       'A AP Accesorios le pagas solo los productos por transferencia. No transfieras hasta que se confirme la reserva y veas el monto exacto.';
     say(''); showPart('summary','payment');

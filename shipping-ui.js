@@ -27,6 +27,10 @@
         el('p','','Recibe: '+(receiver.name || 'Cualquier persona en la dirección de entrega')));
       if(delivery.reference)node.append(el('p','', 'Punto de referencia: '+delivery.reference));
       if(delivery.instructions)node.append(el('p','ap-delivery-note','Instrucciones: '+delivery.instructions));
+      if(context.shipping_scope==='local'){
+        const holiday=window.apHolidayDeliveryMessage?.();
+        if(holiday)node.append(el('p','ap-delivery-note',holiday));
+      }
       if(context.shipping_scope==='national'){
         node.append(el('p','muted',context.national_enabled
           ? 'Paga el producto por transferencia o consignación. Despachamos después de verificar el comprobante. El flete no está incluido: se lo pagas a la transportadora al recibir.'

@@ -4,6 +4,7 @@ from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from threading import Thread
 from playwright.sync_api import sync_playwright,expect
 import os,shutil
+from datetime import datetime, timezone
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
@@ -52,6 +53,10 @@ window.supabase={createClient:(url,key,options)=>{
         return {data:{path}};
     }};}},
     rpc:async(name,args)=>{
+      if(name==='ap_shipping_destination_context'){
+        const local=args.p_city==='Cartago';
+        return {data:{shipping_scope:local?'local':'national',shipping_city:args.p_city,national_enabled:true}};
+      }
       if(name.startsWith('ap_guest_'))GC.calls.push([name,args]);
       if(name==='ap_guest_order_create'||name==='ap_guest_order_create_referred'){
         if(GC.blockTransfer)return {error:{code:'22023',message:'Ya tienes un pedido pendiente de transferir. Ábrelo en Pedidos para continuarlo o cancelarlo.'}};
@@ -100,7 +105,25 @@ with sync_playwright() as pw:
         errors=[]
         page.on('pageerror',lambda error:errors.append(str(error)))
         fake_mode(ctx,enabled=width!=1024)
+        page.clock.set_fixed_time(datetime(2026,12,21,20,tzinfo=timezone.utc))
         page.goto(url)
+        if width==320:
+            result=page.evaluate('''async () => {
+              const box=document.createElement('div');box.id='apShippingCheckout';document.body.append(box);
+              const destination={city:'Cartago',address:'Calle de prueba',barrio:'Centro',phone:'3101111111'};
+              await apShipping.checkout(destination,{name:'Cliente de prueba'});
+              const local=box.textContent;
+              await apShipping.checkout({...destination,city:'Pereira'}, {});
+              const national=box.textContent;
+              const showJan=apHolidayDeliveryMessage(Date.UTC(2026,11,26,5));
+              const expired=apHolidayDeliveryMessage(Date.UTC(2027,0,2,5));
+              box.remove();
+              return {local,national,showJan,expired};
+            }''')
+            assert '25 de diciembre ni el 1 de enero' in result['local']
+            assert '1 de enero' not in result['national'] and 'flete' in result['national']
+            assert '1 de enero' in result['showJan'] and '25 de diciembre' not in result['showJan']
+            assert result['expired']==''
         page.evaluate('guestOpen()')
         d=page.get_by_role('dialog',name='Comprar sin cuenta')
         expect(d).to_be_visible()
@@ -138,6 +161,12 @@ with sync_playwright() as pw:
             assert page.evaluate('GC.calls.length===0')
         fill(d,'Cartago Valle Colombia' if width==320 else 'Pereira')
         expect(d.get_by_text('TEST-4242')).to_have_count(0)
+        notice=d.locator('[data-gc-holiday]')
+        if width==320:
+            expect(notice).to_be_visible()
+            expect(notice).to_contain_text('25 de diciembre ni el 1 de enero')
+        else:
+            expect(notice).to_be_hidden()
         if width==320:
             d.get_by_label('Pago contra entrega',exact=True).check()
             d.get_by_role('button',name='Confirmar pedido').click()
