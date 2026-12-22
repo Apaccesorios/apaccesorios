@@ -7,6 +7,12 @@
   const consent=uid=>'ap-push-remember-v2:'+uid;
   const stopKey=uid=>'ap-push-off-v1:'+uid;
   const welcomeKey=uid=>'ap-push-welcome-v1:'+uid+':app';
+  // A lost permission/local cache must never make an existing account look new.
+  const newCustomer=user=>{
+    const created=Date.parse(user?.created_at||'');
+    const age=Date.now()-created;
+    return Number.isFinite(created)&&age>=0&&age<24*60*60*1000;
+  };
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
   const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   const capable=()=>isSecureContext&&'serviceWorker' in navigator&&'Notification' in window&&'PushManager' in window;
@@ -159,8 +165,11 @@
       if(admin&&summary)summary.textContent=active
         ? 'Notificaciones · activas en este dispositivo' : 'Notificaciones';
     }
-    function showWelcome(){
-      if(!welcome?.showModal||welcome.open||!uid||!visible()||read(stopKey(uid))==='1'||
+    function showWelcome(user){
+      // The administrator always has manual controls in Inicio. Do not interrupt
+      // a returning customer even if iOS clears permission or local storage.
+      if(admin||!newCustomer(user)||!welcome?.showModal||welcome.open||!uid||!visible()||
+          currentSub||marker()?.uid===uid||read(consent(uid))==='1'||read(stopKey(uid))==='1'||
           Notification.permission!=='default'||read(welcomeKey(uid))==='1'||on.disabled)return;
       write(welcomeKey(uid),'1'); // Seeing it once is enough, even when an app tab closes.
       openActions={section,enable};
@@ -201,6 +210,8 @@
         if(uid!==auth.user.id){
           uid=auth.user.id;reg=null;key=null;currentSub=null;trusted=false;canTest=false;buttons('inactive');
         }
+        if(openActions?.section===section&&(admin||!newCustomer(auth.user)||
+            Notification.permission!=='default'||read(consent(uid))==='1'||marker()?.uid===uid))closeWelcome();
         if(!active)say('Comprobando los avisos de este dispositivo…');
         const [ready,config]=await Promise.all([
           registration(),
@@ -271,7 +282,7 @@
           buttons('inactive');
           if(Notification.permission==='granted')say('El permiso ya está activo. Si hace falta, toca Vincular para registrar este dispositivo.');
           else say('Activa los avisos si quieres recibirlos en este dispositivo.');
-          showWelcome();
+          showWelcome(auth.user);
         }
         attempts=0;
         last=Date.now();
@@ -338,7 +349,12 @@
           say(Notification.permission==='granted'
             ? 'El permiso sigue activo. Reintentaremos guardar el registro.'
             : 'El dispositivo no concedió permiso. Puedes seguir usando la app.');
-          if(Notification.permission==='granted')nextTry();
+          if(Notification.permission==='granted'){
+            // The operating system already accepted the request; do not leave
+            // the welcome sheet blocking the app while registration retries.
+            if(openActions?.section===section)closeWelcome();
+            nextTry();
+          }
         }
       }finally{
         changing=false;
