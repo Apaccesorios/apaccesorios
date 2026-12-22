@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-rendimiento-v77';
+const CACHE = 'ap-accesorios-corte-ventas-v78';
 
 const FILES = [
   './',
@@ -24,7 +24,7 @@ const FILES = [
   './ap-public-catalog.js?v=17-filtros',
   './ap-product-share.js?v=2-compra-ficha',
   './vendor/supabase-2.120.1.js?v=2.120.1',
-  './ap-account-modules.js?v=871c1c5764dc',
+  './ap-account-modules.js?v=37ab9229fc13',
 
 
   './ap-support.css?v=10-opciones',
@@ -63,7 +63,7 @@ const FILES = [
 
 
 
-  './admin-stats.css?v=1',
+  './admin-stats.css?v=2-corte-ventas',
   './manifest.webmanifest?v=3',
   './ap-icon-180.png?v=3',
   './ap-icon-192.png?v=3',

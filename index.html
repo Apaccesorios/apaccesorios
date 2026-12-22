@@ -176,7 +176,7 @@
       stroke-linejoin: round;
     }
   </style>
-  <link rel="stylesheet" href="admin-stats.css?v=1" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="admin-stats.css?v=2-corte-ventas" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-support.css?v=10-opciones" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="shipping-ui.css?v=4-guia-texto" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="product-gallery.css?v=2-vitrina" media="print" onload="this.media='all'">
@@ -1429,11 +1429,12 @@
             <p class="muted">Pedidos, abonos de crédito e inventario.</p></div>
         </div>
         <div class="ap-stats-toolbar">
-          <label>Fecha de operación <input type="date" data-stats-date></label>
+          <label>Ventas <select data-stats-period aria-label="Período de ventas"><option value="launch">Desde lanzamiento</option><option value="daily">Solo el día seleccionado</option></select></label>
+          <label>Fecha de corte <input type="date" data-stats-date min="2026-12-22"></label>
           <button type="button" class="secondary-btn" data-stats-refresh>Actualizar</button>
           <button type="button" class="primary-btn" data-stats-download disabled>Descargar Excel</button>
         </div>
-        <p class="muted">Los pedidos se agrupan por su fecha de registro en Colombia. Inventario y cartera muestran su estado actual. Los pedidos aprobados no equivalen a dinero recibido.</p>
+        <p class="muted">Ventas contables desde el 22/12/2026 (hora de Colombia). Los abonos y solicitudes corresponden a la fecha seleccionada; la cartera, las cuotas pendientes y el inventario conservan su estado real. Los pedidos aprobados no equivalen a dinero recibido.</p>
         <p data-stats-status role="status"></p>
         <div class="ap-stats-grid" data-stats-output></div>
       </section>
@@ -2344,7 +2345,7 @@
   </div>
 </dialog>
 
-<script defer src="ap-account-modules.js?v=871c1c5764dc"></script>
+<script defer src="ap-account-modules.js?v=37ab9229fc13"></script>
 
 
 

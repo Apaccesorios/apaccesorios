@@ -389,6 +389,9 @@ window.apAdminStats = (() => {
   if (!root) return {open(){},reset(){}};
   const find = s => root.querySelector(s);
   const date = find('[data-stats-date]');
+  const period = find('[data-stats-period]');
+  // Accounting reporting cutover only. Never changes stored orders or credit balances.
+  const launchDay = '2026-12-22';
   const output = find('[data-stats-output]');
   const status = find('[data-stats-status]');
   const download = find('[data-stats-download]');
@@ -418,7 +421,7 @@ window.apAdminStats = (() => {
     }
     throw Error('El conjunto supera el límite del informe. No se descargaron datos parciales.');
   }
-  function compute({orders,payments,requests,accounts,inventory,dues},day) {
+  function compute({orders,payments,requests,accounts,inventory,dues},day,salesFrom) {
     const orderCounts={}; const products=new Map();
     for(const o of orders){
       const key=o.status||'unknown'; orderCounts[key]=(orderCounts[key]||0)+1;
@@ -436,8 +439,8 @@ window.apAdminStats = (() => {
     const portfolio=sum(accounts,'used_balance');
     const due=dues.reduce((t,r)=>t+Math.max(0,n(r.amount)-n(r.paid_amount)),0);
     const productRows=[...products.values()].sort((a,b)=>b.qty-a.qty||b.value-a.value||a.name.localeCompare(b.name));
-    return {day,orderCounts,productRows,inventory,orders,payments,requests,dues,billed,verified,requested,stock,portfolio,due,
-      tiles:[['Pedidos del día',orders.length],['Pedidos aprobados del día',money(billed)],['Abonos verificados del día',money(verified)],['Solicitudes del día',requests.length],['Cartera utilizada actual',money(portfolio)],['Saldo pendiente de cuotas al día de hoy',money(due)],['Unidades en inventario activo',stock]]};
+    return {day,salesFrom,orderCounts,productRows,inventory,orders,payments,requests,dues,billed,verified,requested,stock,portfolio,due,
+      tiles:[['Pedidos del período',orders.length],['Pedidos aprobados del período',money(billed)],['Abonos verificados del día',money(verified)],['Solicitudes del día',requests.length],['Cartera utilizada actual',money(portfolio)],['Saldo pendiente de cuotas al día de hoy',money(due)],['Unidades en inventario activo',stock]]};
   }
   function xlsx(d) {
     const xml = x => String(x ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ud800-\udfff\ufffe\uffff]/gu,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -446,7 +449,7 @@ window.apAdminStats = (() => {
     const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
     const pkg = 'http://schemas.openxmlformats.org/package/2006/relationships';
     const sheets=[
-      ['Resumen',[['Indicador','Valor','Referencia'],['Pedidos',d.orders.length,d.day],['Pedidos aprobados (no caja)',d.billed,d.day],['Abonos verificados',d.verified,d.day],['Solicitudes de crédito',d.requests.length,d.day],['Cupo utilizado actual',d.portfolio,today()],['Saldo de cuotas con vencimiento hasta hoy',d.due,today()],['Unidades activas en inventario',d.stock,today()]]],
+      ['Resumen',[['Indicador','Valor','Referencia'],['Inicio de ventas contables',launchDay,'Hora Colombia'],['Inicio del período de ventas',d.salesFrom,'Inclusive'],['Fin del período de ventas',d.day,'Inclusive'],['Pedidos',d.orders.length,d.salesFrom+' a '+d.day],['Pedidos aprobados (no caja)',d.billed,d.salesFrom+' a '+d.day],['Abonos verificados',d.verified,d.day],['Solicitudes de crédito',d.requests.length,d.day],['Cupo utilizado actual',d.portfolio,today()],['Saldo de cuotas con vencimiento hasta hoy',d.due,today()],['Unidades activas en inventario',d.stock,today()]]],
       ['Pedidos',[['Estado','Cantidad'],...Object.entries(d.orderCounts).map(([k,v])=>[orderNames[k]||k,v])]],
       ['Productos vendidos',[['Producto','Unidades','Valor COP'],...d.productRows.map(p=>[p.name,p.qty,p.value])]],
       ['Abonos verificados',[['Fecha Colombia','Valor COP'],...d.payments.map(p=>[d.day,n(p.amount)])]],
@@ -497,25 +500,29 @@ window.apAdminStats = (() => {
     const statuses=Object.entries(d.orderCounts).map(([k,v])=>[orderNames[k]||k,v]);
     output.replaceChildren(
       section('Indicadores',d.tiles),
-      section('Pedidos por estado',statuses,'No hay pedidos registrados en esta fecha.'),
-      section('Productos más vendidos',d.productRows.slice(0,8).map(p=>[p.name,p.qty+' u. · '+money(p.value)]),'No hay productos de pedidos aprobados en esta fecha.'),
+      section('Pedidos por estado',statuses,'No hay pedidos registrados en este período.'),
+      section('Productos más vendidos',d.productRows.slice(0,8).map(p=>[p.name,p.qty+' u. · '+money(p.value)]),'No hay productos de pedidos aprobados en este período.'),
       section('Inventario con poco stock',d.inventory.filter(p=>p.active&&n(p.stock)<=3).sort((a,b)=>n(a.stock)-n(b.stock)).slice(0,8).map(p=>[p.name,n(p.stock)+' u.']),'No hay productos activos con 3 unidades o menos.'));
   }
   let snapshot = null;
   const isVisible=()=>!root.hidden&&!document.getElementById('adminSection')?.hidden;
   async function open(){
     if(!isVisible()) return;
-    if(!date.value) date.value=today();
-    date.max=today();
+    const now=today();
+    date.min=launchDay;date.max=now;
+    if(!date.value||date.value<launchDay||date.value>now) date.value=now;
     const token=++run, day=date.value;
+    const salesFrom=period?.value==='daily'?day:launchDay;
     snapshot=null;download.disabled=true;output.replaceChildren();status.textContent='Consultando estadísticas…';
     try {
       const allowed=await supabaseClient.rpc('is_admin');
       if(allowed.error||allowed.data!==true||token!==run||!isVisible())throw Error('No autorizado');
+      if(day<launchDay)throw Error('Fecha anterior al lanzamiento');
       const [start,end]=dateBounds(day);
-      const dayQuery=(table,fields,col)=>()=>supabaseClient.from(table).select(fields).gte(col,start).lt(col,end).order('id',{ascending:true});
+      const [salesStart]=dateBounds(salesFrom);
+      const dayQuery=(table,fields,col,from=start)=>()=>supabaseClient.from(table).select(fields).gte(col,from).lt(col,end).order('id',{ascending:true});
       const [orders,payments,requests,accounts,dues,products]=await Promise.all([
-        paged(dayQuery('sales','id,total,status,sale_items!sale_items_sale_id_fkey(product_id,product_name,quantity,subtotal)','sale_date')),
+        paged(dayQuery('sales','id,total,status,sale_items!sale_items_sale_id_fkey(product_id,product_name,quantity,subtotal)','sale_date',salesStart)),
         paged(dayQuery('payments','id,amount','payment_date')),
         paged(dayQuery('credit_applications','id,requested_limit,status','created_at')),
         paged(()=>supabaseClient.from('credit_accounts').select('id,used_balance').order('id',{ascending:true})),
@@ -525,7 +532,7 @@ window.apAdminStats = (() => {
       if(token!==run||!isVisible())return;
       const collectible=dues.filter(row=>row.credits&&!cancelled.has(row.status)&&
         !cancelled.has(row.credits.status)&&n(row.amount)>n(row.paid_amount));
-      snapshot=compute({orders,payments,requests,accounts,inventory:products,dues:collectible},day);
+      snapshot=compute({orders,payments,requests,accounts,inventory:products,dues:collectible},day,salesFrom);
       render(snapshot);download.disabled=false;status.textContent='';
     } catch(err){
       if(token!==run||!isVisible()) return;
@@ -535,13 +542,14 @@ window.apAdminStats = (() => {
   function reset(){run++;snapshot=null;download.disabled=true;output.replaceChildren();status.textContent='';}
   find('[data-stats-refresh]').addEventListener('click',open);
   date.addEventListener('change',open);
+  period?.addEventListener('change',open);
   download.addEventListener('click',async ()=>{
     const token=run, current=snapshot;
     if(!current||!isVisible())return;
     const a=await supabaseClient.rpc('is_admin');
     if(a.error||a.data!==true||token!==run||!isVisible())return;
     const url=URL.createObjectURL(xlsx(current));
-    const link=document.createElement('a');link.href=url;link.download='AP-ACCESORIOS-'+current.day+'.xlsx';
+    const link=document.createElement('a');link.href=url;link.download='AP-ACCESORIOS-'+(current.salesFrom===current.day?current.day:current.salesFrom+'-a-'+current.day)+'.xlsx';
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   return {open,reset};
