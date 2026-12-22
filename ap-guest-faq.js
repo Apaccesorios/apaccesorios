@@ -12,7 +12,7 @@
     2:['Formas de pago','La app te muestra las opciones según la entrega. En Cartago puedes elegir contraentrega cuando esté disponible. Si eliges transferencia, reserva primero el pedido y adjunta tu comprobante desde ese mismo pedido.'],
     3:['Domicilios y envíos','En Cartago el domicilio es gratis. Para otras ciudades, los productos se pagan por transferencia y el flete se paga a la transportadora al recibir.'],
     4:['Seguimiento o ayuda con un pedido','Abre Mis pedidos en la misma pestaña de tu compra, o usa el enlace privado si lo guardaste. Ahí puedes revisar el estado y usar «Necesito ayuda con este pedido» para escribirle a la tienda.'],
-    5:['Crédito','Puedes comprar de contado sin registrarte. Para solicitar crédito y consultar tu cupo sí necesitas una cuenta.'],
+    5:['Crédito','Puedes comprar de contado sin registrarte. Con una cuenta puedes elegir Comprar a crédito en el pedido de Cartago para que AP lo revise manualmente. No pedimos fotografías ni una solicitud separada.'],
   };
   for(const [number,[label]] of Object.entries(answers)){
     const row=document.createElement('li'), option=document.createElement('button');

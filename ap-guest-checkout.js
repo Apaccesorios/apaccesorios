@@ -110,7 +110,7 @@
       <div data-gc-order-list></div>
     </section>
     <div class="ap-gc-actions">
-      <button class="secondary-btn" type="button" data-gc-credit>Crear cuenta para solicitar crédito</button>
+      <button class="secondary-btn" type="button" data-gc-credit>Crear cuenta para comprar a crédito</button>
     </div>
   </div>`;
   document.body.append(dialog);

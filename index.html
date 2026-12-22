@@ -94,16 +94,16 @@
   <script defer src="ap-transfer.js?v=4-confirmacion"></script>
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=56-cupo-inicial" onerror="apBoot.error()"></script>
+  <script defer src="app.js?v=57-credito-directo" onerror="apBoot.error()"></script>
   <script defer src="ap-product-share.js?v=2-compra-ficha"></script>
   <script defer src="ap-public-catalog.js?v=17-filtros"></script>
   <script defer src="ap-guest-review.js?v=2-fotos"></script>
-  <script defer src="ap-guest-faq.js?v=2-opciones"></script>
+  <script defer src="ap-guest-faq.js?v=3-credito-directo"></script>
   <script defer src="ap-overlay-dismiss.js?v=1"></script>
   <script defer src="ap-guest-support.js?v=2-tema"></script>
   <link rel="stylesheet" href="ap-guest-support.css?v=1">
   <script defer src="ap-holiday-delivery.js?v=1"></script>
-  <script defer src="ap-guest-checkout.js?v=21-festivos"></script>
+  <script defer src="ap-guest-checkout.js?v=22-credito-directo"></script>
   <script defer src="ap-share.js?v=1"></script>
   <script defer src="ap-posventa.js?v=3-resueltos"></script>
   <script defer src="ap-inbox-clear.js?v=1"></script>
@@ -520,7 +520,7 @@
         <h2 id="apCreditSteps">Antes de crear tu cuenta</h2>
         <p>El crédito está disponible en Cartago, Valle del Cauca. Crear una cuenta no equivale a solicitar ni a aprobar un crédito.</p>
         <p class="muted">Para crearla, te pediremos nombre, cédula, celular, correo y dirección. Usamos el correo para activar tu cuenta, la cédula para identificarte y tus datos de contacto y dirección para gestionar tu cuenta y tus entregas.</p>
-        <p class="muted">Después de activar tu cuenta, entra a Créditos. Allí verás qué documentos necesitas y podrás decidir si envías la solicitud.</p>
+        <p class="muted">Después de activar tu cuenta, elige los productos del catálogo y selecciona Comprar a crédito al pagar. AP revisará manualmente tu pedido, sin pedirte fotografías ni una solicitud separada.</p>
         <button type="button" class="primary-btn" id="apCreditContinue">Continuar a crear mi cuenta</button>
       </section>
       <form id="registerForm" class="metric" aria-describedby="registerDataUse" hidden>
@@ -1455,7 +1455,7 @@
             <p class="eyebrow">GESTIÓN FINANCIERA</p>
             <h1>Créditos</h1>
             <p class="muted">
-              Solicitudes, aprobación de cupos y seguimiento.
+              Consulta cuotas, saldos e historial de créditos. Las compras nuevas se aprueban desde Pedidos.
             </p>
           </div>
 
@@ -1470,11 +1470,10 @@
 
         <div class="customer-detail-section">
 
-          <h3>Solicitudes de crédito</h3>
+          <h3>Solicitudes de cupo anteriores</h3>
 
           <p class="muted">
-            Revisa las solicitudes recibidas y verifica
-            los documentos de cada cliente.
+            Conservamos el historial de las solicitudes antiguas. Para una nueva compra a crédito, revisa Pedidos y apruébala allí.
           </p>
 
           <div id="adminCreditFolders" class="credit-folders orders-categories" role="group" aria-label="Carpetas de solicitudes de crédito">
@@ -2183,7 +2182,7 @@
             <p class="eyebrow">FINANCIACIÓN</p>
             <h2>Mis créditos</h2>
             <p class="muted">
-              Consulta tu cupo y tus solicitudes de crédito.
+              Consulta tu cupo, cuotas y pagos de compras aprobadas.
             </p>
           </div>
 

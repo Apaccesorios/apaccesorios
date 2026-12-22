@@ -108,12 +108,37 @@ const cartIdPattern=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 let cartOwner=null,cartStorageKey=null,cartSession=0,cartReady=Promise.resolve();
 let cartPending=new Map(),orderToFocus=null;
 let enviandoPedido = false;
+// Only a non-sensitive digest and request UUID are retained to make a network retry safe.
+let directCreditAttempt=null;
+async function directCreditRequestId(payload){
+  const generation=cartSession;
+  const storageKey=cartStorageKey?cartStorageKey+':credit-request':null;
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(payload)));
+  const key=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+  if(generation!==cartSession)throw new Error('Tu sesión cambió. Vuelve a revisar el pedido.');
+  let attempt=directCreditAttempt;
+  try{
+    const stored=storageKey?JSON.parse(localStorage.getItem(storageKey)||'null'):null;
+    if(stored&&typeof stored.key==='string'&&cartIdPattern.test(stored.id||''))attempt=stored;
+  }catch{}
+  if(!attempt||attempt.key!==key||!cartIdPattern.test(attempt.id||'')){
+    attempt={key,id:crypto.randomUUID()};
+    try{if(storageKey)localStorage.setItem(storageKey,JSON.stringify(attempt));}catch{}
+  }
+  directCreditAttempt=attempt;
+  return attempt.id;
+}
+function clearDirectCreditAttempt(){
+  directCreditAttempt=null;
+  try{if(cartStorageKey)localStorage.removeItem(cartStorageKey+':credit-request');}catch{}
+}
+
 
 function clearCustomerCartSession(){
   if(cartOwner||catalogOwner){++catalogRequest;catalogOwner=null;catalogMoreObserver?.disconnect();catalogMoreObserver=null;}
   ++cartSession;
   window.apTransfer?.reset();
-  cartOwner=null;cartStorageKey=null;cartReady=Promise.resolve();
+  directCreditAttempt=null;cartOwner=null;cartStorageKey=null;cartReady=Promise.resolve();
   cartPending.clear();carrito.clear();orderToFocus=null;
   customerOrders=[];cargandoPedidosCliente=false;
   customerOrdersList?.replaceChildren();
@@ -195,13 +220,13 @@ function focusNewCustomerOrder(){
   abrirDetallePedidoCliente(card);
   window.apCustomerInbox?.onOrderFocused(card);
 }
-function showCustomerOrderResult(id){
+function showCustomerOrderResult(id,directCredit=false){
   document.getElementById('customerOrderResult')?.remove();
   if(!customerCatalogView||customerSection?.hidden)return;
   const result=document.createElement('section');
   result.id='customerOrderResult';result.className='metric';
   const notice=document.createElement('p');notice.setAttribute('role','status');
-  notice.textContent='¡Pedido registrado! Ya puedes consultar su estado.';
+  notice.textContent=directCredit?'Solicitud de compra a crédito enviada. AP la revisará manualmente; todavía no tienes una deuda por este pedido.':'¡Pedido registrado! Ya puedes consultar su estado.';
   const view=document.createElement('button');view.type='button';view.className='secondary-btn';view.textContent='Ver pedido';
   const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='secondary-btn';dismiss.textContent='Cerrar aviso';
   view.addEventListener('click',()=>{
@@ -2968,7 +2993,7 @@ async function cargarPedidos() {
     const orders = data || [];
     if (!liveOrders()) return;
     const [removed] = await Promise.all([
-      exclusions, cargarDestinatariosPedidos(orders), window.apShipping?.loadDeliveryDetails(orders),
+      exclusions, cargarDestinatariosPedidos(orders), cargarRecibosCreditoDirecto(orders), window.apShipping?.loadDeliveryDetails(orders),
       cargarFotosHistoricasPedidosAdmin(orders), window.apCod?.load(orders),
       transferModule()?.adminFlags(orders).catch(()=>{})
     ]);
@@ -3214,6 +3239,37 @@ function controlPendienteDespacho(order){
   return area;
 }
 
+async function cargarRecibosCreditoDirecto(orders){
+  const creditOrders=orders.filter(o=>o.payment_type==='credito'&&cartIdPattern.test(o.id||''));
+  const byId=new Map(creditOrders.map(o=>[o.id,o]));
+  const ids=[...byId.keys()];
+  for(let i=0;i<ids.length;i+=100){
+    try{
+      const {data,error}=await supabaseClient.rpc('ap_credit_direct_receipts',{p_sale_ids:ids.slice(i,i+100)});
+      if(!error&&Array.isArray(data))for(const row of data){const order=byId.get(row?.sale_id);if(order&&row.terms_quote?.terms_version==='AP-CREDITO-DIRECTO-1')order.directCreditReceipt=row;}
+    }catch{/* Receipt read failure should not hide ordinary orders. */}
+  }
+}
+function renderReciboCreditoDirecto(container,order,admin=false){
+  const receipt=order.directCreditReceipt;
+  if(!receipt)return;
+  const q=receipt.terms_quote;
+  const d=document.createElement('details');d.className='order-delivery-details';
+  const title=document.createElement('summary');title.textContent='Condiciones aceptadas del crédito';
+  const status=document.createElement('p');
+  status.textContent=order.status==='pending'?'Pendiente de aprobación manual. No se ha generado deuda ni cupo nuevo.':
+    order.status==='cancelled'?'Solicitud cancelada. No se crearon obligaciones nuevas por una solicitud sin aprobar.':
+    'Compra aprobada. Consulta las fechas definitivas y los pagos en Créditos.';
+  const amounts=document.createElement('p');amounts.textContent='Total financiado: '+money(Number(q.total))+' · Intereses: 0% E.A. · Cargos: '+money(Number(q.charges));
+  const rows=document.createElement('ol');
+  for(const row of Array.isArray(q.installments)?q.installments:[]){
+    const li=document.createElement('li');li.textContent=money(Number(row.amount))+' · '+row.days_after_approval+' días desde la aprobación';rows.append(li);
+  }
+  const terms=document.createElement('p');terms.textContent=typeof q.terms_text==='string'?q.terms_text:'';
+  const accepted=document.createElement('p');accepted.className='muted';accepted.textContent='Aceptación: '+formatoFecha(receipt.accepted_at);
+  d.append(title,status,amounts,rows,terms,accepted);if(admin&&order.status==='pending')d.open=true;container.append(d);
+}
+
 function crearTarjetaPedido(order) {
   const card = document.createElement('article');
   card.className = 'product-card order-card';
@@ -3232,9 +3288,8 @@ function crearTarjetaPedido(order) {
 
   const status = document.createElement('p');
   status.className = 'order-status';
-  status.textContent =
-    'Estado: ' +
-    (etiquetasEstadoPedido[order.status] || order.status);
+  status.textContent = order.payment_type==='credito'&&order.status==='pending'?'Estado: compra a crédito pendiente de aprobación manual':
+    'Estado: ' + (etiquetasEstadoPedido[order.status] || order.status);
 
   const date = document.createElement('p');
   date.textContent = 'Fecha: ' + formatoFecha(order.sale_date);
@@ -3312,6 +3367,7 @@ function crearTarjetaPedido(order) {
   );
 
   window.apCod?.renderDiscount(total,order);
+  renderReciboCreditoDirecto(card,order,true);
   const paymentMode = document.createElement('p');
 
   if (order.payment_type === 'contado') {
@@ -3630,14 +3686,14 @@ function crearTarjetaPedido(order) {
     nextStates.forEach(nextStatus => {
       const option = document.createElement('option');
       option.value = nextStatus;
-      option.textContent = etiquetasEstadoPedido[nextStatus];
+      option.textContent = order.payment_type==='credito'&&order.status==='pending'&&nextStatus==='confirmed'?'Aprobar compra a crédito':etiquetasEstadoPedido[nextStatus];
       select.appendChild(option);
     });
 
     const updateButton = document.createElement('button');
     updateButton.type = 'button';
     updateButton.className = 'secondary-btn';
-    updateButton.textContent = 'Actualizar estado';
+    updateButton.textContent = order.payment_type==='credito'&&order.status==='pending'?'Aprobar compra a crédito':'Actualizar estado';
 
     updateButton.addEventListener('click', async () => {
       if (!select.value) {
@@ -3645,6 +3701,7 @@ function crearTarjetaPedido(order) {
         return;
       }
 
+      if(order.payment_type==='credito'&&order.status==='pending'&&select.value==='confirmed'&&!confirm('¿Apruebas manualmente este pedido a crédito por '+money(order.total)+'? Se generarán las cuotas y, si hace falta, se aumentará el cupo por el valor necesario.'))return;
       await actualizarEstadoPedido(
         order.id,
         select.value,
@@ -3662,7 +3719,7 @@ function crearTarjetaPedido(order) {
     const cancelButton = document.createElement('button');
     cancelButton.type = 'button';
     cancelButton.className = 'secondary-btn';
-    cancelButton.textContent = 'Cancelar pedido';
+    cancelButton.textContent = order.payment_type==='credito'&&order.status==='pending'?'Rechazar compra a crédito':'Cancelar pedido';
 
     cancelButton.addEventListener('click', async () => {
       const accepted = confirm(
@@ -3865,7 +3922,7 @@ async function cargarPedidosCliente() {
     if(!Array.isArray(data)||data.some(row=>!row||!cartIdPattern.test(row.id||'')))
       throw new Error('No recibimos una lista válida de pedidos.');
     const orders = data;
-    await Promise.all([cargarDestinatariosPedidos(orders), window.apShipping?.loadDeliveryDetails(orders),
+    await Promise.all([cargarDestinatariosPedidos(orders), cargarRecibosCreditoDirecto(orders), window.apShipping?.loadDeliveryDetails(orders),
       cargarBonosPedidosCliente(orders),
       transferModule()?.loadOrders(orders).catch(()=>{})]);
     if(!ordersLive())return;
@@ -4126,14 +4183,14 @@ if (account) {
       <p>Estado de la cuenta:
         <strong>${escapeHTML(estadoCuenta[account.account_status]||account.account_status)}</strong>
       </p>
-      ${cupoVigente?'<p class="muted">Ya tienes un cupo aprobado. No necesitas enviar otra solicitud para usarlo.</p>':''}
+      ${cupoVigente?'<p class="muted">Puedes usar tu cupo en el pago de una compra o solicitar una aprobación manual si necesitas más.</p>':''}
     </div>
   `;
 } else {
   contenido += `
     <div class="customer-detail-section">
       <h3>Mi cupo de crédito</h3>
-      <p>Aún no tienes una cuenta de crédito aprobada.</p>
+      <p>Tu primera compra a crédito será revisada por AP. El cupo inicial se establece por el valor financiado al aprobarla.</p>
     </div>
   `;
 }
@@ -4153,7 +4210,7 @@ if (solicitud) {
 
   contenido += `
     <div class="customer-detail-section">
-      <h3>Mi solicitud</h3>
+      <h3>Historial de la solicitud anterior</h3>
 
       <p>Cupo solicitado:
         <strong>${money(solicitud.requested_limit)}</strong>
@@ -4176,89 +4233,25 @@ if (solicitud) {
     </div>
   `;
 }
-if (!cupoVigente && (!solicitud || corrigiendo || solicitud.status === 'cancelled')) {
-
-// ==================================================
-// FORMULARIO PARA SOLICITAR CRÉDITO
-// ==================================================
-
   contenido += `
     <div class="customer-detail-section">
-      <h3>${corrigiendo ? 'Corregir solicitud' : 'Solicitar crédito'}</h3>
-
-      <p>
-        ${corrigiendo
-          ? 'Revisa las observaciones y adjunta solo las imágenes que deben corregirse. Conservaremos las demás.'
-          : 'Solicita un cupo inicial de <strong>' + money(AP_INITIAL_CREDIT_MINIMUM) + '</strong>, sujeto a aprobación.'}
-      </p>
-
-      <form id="creditApplicationForm" class="metric">
-
-        <label for="creditDocumentFront">
-          Cédula - parte frontal
-        </label>
-
-        <input
-          type="file"
-          id="creditDocumentFront"
-          accept="image/jpeg,image/png,image/webp"
-          ${corrigiendo ? '' : 'required'}
-        >
-
-        <label for="creditDocumentBack">
-          Cédula - parte posterior
-        </label>
-
-        <input
-          type="file"
-          id="creditDocumentBack"
-          accept="image/jpeg,image/png,image/webp"
-          ${corrigiendo ? '' : 'required'}
-        >
-
-        <label for="creditDocumentSelfie">
-          Foto tipo selfie
-        </label>
-
-        <input
-          type="file"
-          id="creditDocumentSelfie"
-          accept="image/jpeg,image/png,image/webp"
-          ${corrigiendo ? '' : 'required'}
-        >
-
-        <p class="muted">
-          Formatos permitidos: JPG, PNG y WEBP.
-          Tamaño máximo: 5 MB por imagen.
-        </p>
-
-        <button type="submit" class="primary-btn">
-          ${corrigiendo ? 'Reenviar solicitud' : 'Enviar solicitud de crédito'}
-        </button>
-
-        <p
-          id="creditApplicationMessage"
-          class="message"
-          aria-live="polite"
-        ></p>
-
-      </form>
+      <h3>Compras a crédito</h3>
+      <p>Elige un producto del catálogo, inicia tu pedido y selecciona <strong>Comprar a crédito</strong>. No necesitas enviar fotografías ni solicitar cupo por separado. AP revisa manualmente tu compra. Si la aprueba, encontrarás las cuotas en esta sección.</p>
+      <p class="muted">Si el valor supera el cupo disponible, también puedes solicitar la aprobación manual. Mantén tus pagos al día para volver a comprar a crédito.</p>
+      <button type="button" id="apDirectCreditCatalog" class="primary-btn">Explorar catálogo</button>
     </div>
   `;
-}
-
 // ==================================================
 // INSERTAR INFORMACIÓN EN PANTALLA
 // ==================================================
 
 contenedor.innerHTML = contenido;
+contenedor.querySelector('#apDirectCreditCatalog')?.addEventListener('click',()=>mostrarVistaCliente('catalog'));
 
 const retirar = contenedor.querySelector('#withdrawCreditApplication');
 retirar?.addEventListener('click', async () => {
   if (retirar.disabled || !window.confirm('¿Cancelar esta solicitud de crédito? No se modificarán tus créditos ni saldos. Podrás presentar una solicitud nueva.')) return;
   retirar.disabled = true;
-  const enviar = contenedor.querySelector('#creditApplicationForm button[type="submit"]');
-  if (enviar) enviar.disabled = true;
   const message = contenedor.querySelector('#withdrawCreditMessage');
   try {
     const {data,error} = await supabaseClient.rpc('ap_cliente_cancelar_solicitud',{
@@ -4271,187 +4264,8 @@ retirar?.addEventListener('click', async () => {
   } catch (error) {
     message.textContent = error?.code === 'P0001' ? error.message : 'No se confirmó la cancelación. Actualiza antes de reintentar.';
     retirar.disabled = false;
-    if (enviar) enviar.disabled = false;
   }
 });
-
-const creditForm = document.getElementById(
-  'creditApplicationForm'
-);
-
-
-// ==================================================
-// ENVIAR SOLICITUD DE CRÉDITO
-// ==================================================
-
-if (creditForm) {
-  creditForm.addEventListener('submit', async event => {
-    event.preventDefault();
-
-    const message = document.getElementById(
-      'creditApplicationMessage'
-    );
-
-    const button = creditForm.querySelector(
-      'button[type="submit"]'
-    );
-
-    const files = [
-      {
-        input: 'creditDocumentFront',
-        column: 'document_front_path'
-      },
-      {
-        input: 'creditDocumentBack',
-        column: 'document_back_path'
-      },
-      {
-        input: 'creditDocumentSelfie',
-        column: 'selfie_path'
-      }
-    ];
-
-    const imagenes = files.map(item => ({
-      ...item,
-      file: document.getElementById(item.input).files[0]
-    }));
-
-    const tiposPermitidos = [
-      'image/jpeg',
-      'image/png',
-      'image/webp'
-    ];
-
-    const elegidas = corrigiendo ? imagenes.filter(imagen => imagen.file) : imagenes;
-    if (!elegidas.length) {
-      message.textContent = 'Selecciona al menos una imagen corregida.';
-      return;
-    }
-
-    // VALIDAR DOCUMENTOS
-
-    for (const imagen of elegidas) {
-      if (!imagen.file) {
-        message.textContent =
-          'Debes seleccionar las tres fotografías.';
-        return;
-      }
-
-      if (!tiposPermitidos.includes(imagen.file.type)) {
-        message.textContent =
-          'Solo se permiten imágenes JPG, PNG o WEBP.';
-        return;
-      }
-
-      if (imagen.file.size > 5 * 1024 * 1024) {
-        message.textContent =
-          'Cada imagen debe pesar máximo 5 MB.';
-        return;
-      }
-    }
-
-    if (button) button.disabled = true;
-    if (retirar) retirar.disabled = true;
-
-    if (message) {
-      message.textContent =
-        'Subiendo documentos y enviando solicitud...';
-    }
-
-    try {
-      const rutas = {};
-
-      // SUBIR DOCUMENTOS A SUPABASE STORAGE
-
-      for (const imagen of elegidas) {
-        const extension = imagen.file.type === 'image/jpeg'
-          ? 'jpg'
-          : imagen.file.type.split('/')[1];
-
-        const ruta =
-          `${authUserId}/${corrigiendo ? 'credit-corrections/' : ''}${crypto.randomUUID()}.${extension}`;
-
-        const { error: uploadError } =
-          await supabaseClient.storage
-            .from('documentos_credito')
-            .upload(ruta, imagen.file, {
-              cacheControl: '3600',
-              upsert: false,
-              contentType: imagen.file.type
-            });
-
-        if (uploadError) throw uploadError;
-
-        rutas[imagen.column] = ruta;
-      }
-
-      // REGISTRAR SOLICITUD
-
-      if (corrigiendo) {
-        const { data, error } = await supabaseClient.rpc('ap_cliente_corregir_solicitud', {
-          p_application_id: solicitud.id,
-          p_expected_review: solicitud.reviewed_at,
-          p_front: rutas.document_front_path || null,
-          p_back: rutas.document_back_path || null,
-          p_selfie: rutas.selfie_path || null
-        });
-        if (error || !data) throw error || new Error('No se confirmó el reenvío.');
-      } else {
-      const { error: insertError } =
-        await supabaseClient
-          .from('credit_applications')
-          .insert({
-            customer_id: customerId,
-            requested_limit: AP_INITIAL_CREDIT_MINIMUM,
-            status: 'pending',
-            document_front_path: rutas.document_front_path,
-            document_back_path: rutas.document_back_path,
-            selfie_path: rutas.selfie_path
-          });
-
-      if (insertError) throw insertError;
-      }
-
-      // CONFIRMACIÓN
-
-      contenedor.innerHTML = `
-        <div class="customer-detail-section">
-          <h3>${corrigiendo ? 'Correcciones enviadas' : 'Solicitud enviada'}</h3>
-
-          <p>
-            ${corrigiendo ? 'Tu solicitud corregida volvió a la fila de revisión.'
-              : 'Tu solicitud de crédito por ' + money(AP_INITIAL_CREDIT_MINIMUM) + ' fue enviada correctamente.'}
-          </p>
-
-          <p>
-            Estado:
-            <strong>Pendiente de revisión</strong>
-          </p>
-
-          <p>
-            Te informaremos cuando sea revisada
-            por el administrador.
-          </p>
-        </div>
-      `;
-
-    } catch (error) {
-      console.error(
-        'ERROR AL ENVIAR SOLICITUD DE CRÉDITO:',
-        error
-      );
-
-      if (message) {
-        message.textContent =
-          error.message ||
-          'No fue posible enviar tu solicitud. Intenta nuevamente.';
-      }
-
-      if (button) button.disabled = false;
-      if (retirar) retirar.disabled = false;
-    }
-  });
-}
 
 // ==================================================
 // FINALIZAR VISTA DEL CLIENTE
@@ -4887,6 +4701,7 @@ details.append(
   payment,
   total
 );
+renderReciboCreditoDirecto(details,order);
 if (order.referralDiscount > 0) {
   const discount=document.createElement('p');
   discount.textContent='Bono de referidos: −'+money(order.referralDiscount);
@@ -5229,7 +5044,7 @@ function prepararInterfazCarrito() {
             <span>
               <strong>Comprar a crédito</strong>
               <small>
-                Disponible para clientes con crédito aprobado y activo.
+                Disponible en Cartago, sujeto a revisión y aprobación manual de AP.
               </small>
             </span>
           </label>
@@ -5741,14 +5556,14 @@ function actualizarCupoConBono() {
   if (!credit || !prior || context?.shipping_scope !== 'local') return false;
   const available = credit.available_balance != null ? Number(credit.available_balance) : null;
   const insufficient = Number.isFinite(available) && available < totalBonoCheckout().net;
-  const canCredit = credit.eligible && !insufficient;
+  const canCredit = credit.eligible;
   window.apShipping.approveCheckout(prior.delivery,prior.receiver,canCredit);
   const option = document.querySelector('input[name="checkoutPaymentType"][value="credito"]');
   if (option) option.disabled = !canCredit;
   const info = document.getElementById('checkoutCreditAvailability');
   if (info && credit.eligible) {
-    info.hidden = canCredit;
-    info.textContent = canCredit ? '' : 'El total supera tu cupo disponible. Puedes pagar de contado.';
+    info.hidden = !insufficient;
+    info.textContent = insufficient ? 'Este pedido requiere que AP apruebe manualmente el valor solicitado. Aún no se amplía tu cupo.' : '';
   }
   if (tipoPagoSeleccionado !== 'credito' || canCredit) return false;
   tipoPagoSeleccionado = 'contado';
@@ -5819,14 +5634,14 @@ async function prepararPagoConDestino(){
     let credit={eligible:false,reason:'unavailable'};
     if(!national){
       try{
-        const out=await supabaseClient.rpc('ap_checkout_credit_status');
+        const out=await supabaseClient.rpc('ap_checkout_direct_credit_status');
         if(!out.error&&out.data&&typeof out.data.eligible==='boolean')credit=out.data;
       }catch{/* El pago de contado sigue disponible. */}
     }
     if(!checkoutAbierto||generation!==checkoutShippingGeneration)return;
     const available=credit.available_balance!=null?Number(credit.available_balance):null;
     const insufficient=Number.isFinite(available)&&available<calcularTotalCarrito();
-    const canCredit=credit.eligible&&!insufficient;
+    const canCredit=credit.eligible;
     window.apShipping.approveCheckout(delivery,receiver,canCredit);
     const canCheckout=!national||shipping.national_enabled===true;
     if(national&&canCheckout)modalidadContadoSeleccionada='transferencia';
@@ -5837,12 +5652,11 @@ async function prepararPagoConDestino(){
     const info=document.getElementById('checkoutCreditAvailability');
     const reasons={
       overdue:'No puedes comprar a crédito mientras tengas cuotas vencidas. Puedes pagar de contado o ponerte al día en Créditos.',
-      no_active_credit:'Para comprar a crédito necesitas una cuenta aprobada y activa.',
-      no_available_credit:'No tienes cupo disponible para comprar a crédito.',
+      inactive:'Tu cuenta de crédito no está activa. Consulta Ayuda AP o paga de contado.',
       unavailable:'No pudimos verificar el crédito. El pago de contado sigue disponible.'
     };
-    info.hidden=national||canCredit;
-    info.textContent=insufficient&&credit.eligible?'El total supera tu cupo disponible. Puedes pagar de contado.':reasons[credit.reason]||reasons.unavailable;
+    info.hidden=national||(canCredit&&!insufficient);
+    info.textContent=insufficient&&credit.eligible?'Este pedido requiere que AP apruebe manualmente el valor solicitado. Aún no se amplía tu cupo.':reasons[credit.reason]||reasons.unavailable;
     document.getElementById('checkoutPaymentStep').hidden=false;
     document.getElementById('checkoutDeliveryStep').hidden=true;
     document.getElementById('checkoutSubmitBtn').disabled=!canCheckout;
@@ -5987,7 +5801,7 @@ async function actualizarOpcionesCheckout() {
 
   if (message) message.textContent = '';
   const submit=document.getElementById('checkoutSubmitBtn');
-  if(submit)submit.textContent=tipoPagoSeleccionado==='contado'&&modalidadContadoSeleccionada==='transferencia'?'Reservar pedido':'Confirmar pedido';
+  if(submit)submit.textContent=tipoPagoSeleccionado==='contado'&&modalidadContadoSeleccionada==='transferencia'?'Reservar pedido':tipoPagoSeleccionado==='credito'?'Solicitar compra a crédito':'Confirmar pedido';
   actualizarResumenCheckout();
   actualizarCupoConBono();
 
@@ -6277,8 +6091,8 @@ async function actualizarOpcionesCheckout() {
     const note = document.createElement('p');
 
     note.textContent =
-      'La compra a crédito requiere una cuenta aprobada y activa. ' +
-      'El sistema verificará tu cupo al confirmar.';
+      'AP revisará esta solicitud antes de confirmar la compra. ' +
+      'Si se aprueba, se generarán tus cuotas por el valor aceptado.';
 
     area.append(field, note);
   }
@@ -6425,7 +6239,7 @@ function mostrarConfirmacionCredito(quote,delivery,recipient,frequency){
   [
     ['Productos',amount(quote.gross)],
     ...(Number(quote.discount)>0?[['Bono de referidos','−'+amount(quote.discount)]]:[]),
-    ['Capital',amount(quote.principal)],['Intereses y cargos',amount(quote.charges)],['Total a pagar',amount(quote.total)]
+    ['Capital',amount(quote.principal)],['Intereses y cargos',amount(quote.charges)],['Tasa de interés efectiva anual','0%'],['Total a pagar',amount(quote.total)]
   ].forEach(([label,value])=>{
     const dt=document.createElement('dt');const dd=document.createElement('dd');
     dt.textContent=label;dd.textContent=value;list.append(dt,dd);
@@ -6445,13 +6259,20 @@ function mostrarConfirmacionCredito(quote,delivery,recipient,frequency){
     (recipient.name||'Cualquier persona en la dirección')+'.';
   const form=document.createElement('form');
   form.method='dialog';form.className='checkout-actions';
-  const back=document.createElement('button');back.value='back';back.className='secondary-btn';back.textContent='Volver';back.autofocus=true;
-  const proceed=document.createElement('button');proceed.value='confirm';proceed.className='primary-btn';proceed.textContent='Confirmar compra a crédito';
-  form.append(back,proceed);
-  dialog.append(title,list,description,rows,destination,form);
+  const terms=document.createElement('p');terms.className='muted';terms.textContent=quote.terms_text;
+  const acceptance=document.createElement('label');
+  acceptance.className='checkout-option';
+  const check=document.createElement('input');check.type='checkbox';check.required=true;
+  const acceptanceText=document.createElement('span');acceptanceText.textContent='Acepto el valor, las cuotas y estas condiciones. Entiendo que AP debe aprobar manualmente mi solicitud antes de generar una deuda.';
+  acceptance.append(check,acceptanceText);
+  const back=document.createElement('button');back.value='back';back.className='secondary-btn';back.textContent='Volver';back.autofocus=true;back.formNoValidate=true;
+  const proceed=document.createElement('button');proceed.value='confirm';proceed.className='primary-btn';proceed.textContent='Solicitar compra a crédito';proceed.disabled=true;
+  check.addEventListener('change',()=>{proceed.disabled=!check.checked;});
+  form.append(acceptance,back,proceed);
+  dialog.append(title,list,description,rows,destination,terms,form);
   document.body.append(dialog);
   return new Promise((resolve,reject)=>{
-    dialog.addEventListener('close',()=>{const ok=dialog.returnValue==='confirm';dialog.remove();resolve(ok);},{once:true});
+    dialog.addEventListener('close',()=>{const ok=dialog.returnValue==='confirm'&&check.checked;dialog.remove();resolve(ok);},{once:true});
     try{dialog.showModal();}catch(error){dialog.remove();reject(error);}
   });
 }
@@ -6533,7 +6354,7 @@ async function confirmarPedido() {
     let cotizacion=null;
     if(esCredito){
       message.textContent='Calculando tus cuotas…';
-      const out=await supabaseClient.rpc('ap_cotizar_compra_credito',{
+      const out=await supabaseClient.rpc('ap_cotizar_solicitud_credito',{
         p_productos:productosParaEnviar,p_frequency:frecuenciaCotizada,p_coupon:useReferralCoupon
       });
       if(out.error)throw out.error;
@@ -6548,10 +6369,10 @@ async function confirmarPedido() {
       const values=[q?.gross,q?.discount,q?.principal,q?.charges,q?.total].map(asCents);
       const [grossCents,discountCents,principalCents,chargesCents,totalCents]=values;
       const days=frecuenciaCotizada==='weekly'?7:15;
-      if(q?.currency!=='COP'||!/^\d{4}-\d{2}-\d{2}$/.test(q.reference_date)||
+      if(q?.terms_version!=='AP-CREDITO-DIRECTO-1'||typeof q.terms_text!=='string'||!q.terms_text.trim()||Number(q.interest_rate)!==0||q?.currency!=='COP'||!/^\d{4}-\d{2}-\d{2}$/.test(q.reference_date)||
           !Array.isArray(q.installments)||q.installments.length!==expectedCount||
           !values.every(Number.isSafeInteger)||grossCents<=0||discountCents<0||principalCents<=0||chargesCents<0||
-          grossCents-discountCents!==principalCents||principalCents+chargesCents!==totalCents||
+          grossCents-discountCents!==principalCents||principalCents+chargesCents!==totalCents||chargesCents!==0||
           !q.installments.every((row,index)=>row&&row.number===index+1&&asCents(row.amount)>0&&
             row.days_after_approval===days*(index+1)&&/^\d{4}-\d{2}-\d{2}$/.test(row.example_due_date))||
           q.installments.reduce((sum,row)=>sum+asCents(row.amount),0)!==totalCents){
@@ -6631,14 +6452,17 @@ async function confirmarPedido() {
     if(!checkoutLive())return;
     message.textContent = 'Registrando tu pedido...';
 
-    const { data, error } = await supabaseClient.rpc(
-      esCredito ? 'ap_confirmar_compra_credito' : useReferralCoupon ? 'confirmar_pedido_cliente_v6' : 'confirmar_pedido_cliente_v5',
-      esCredito ? {
+    const directPayload=esCredito?{
         p_products:productosParaEnviar,p_frequency:frecuenciaCotizada,p_coupon:useReferralCoupon,
         p_expected_gross:cotizacion.gross,p_expected_total:cotizacion.total,
         p_recipient_mode:destinatario.mode,p_recipient_name:destinatario.name,
-        p_delivery:delivery,p_confirm_delivery:true
-      } : {
+        p_delivery:delivery,p_confirm_delivery:true,p_terms_version:cotizacion.terms_version,p_accept_terms:true
+      }:null;
+    if(esCredito)directPayload.p_request_id=await directCreditRequestId(directPayload);
+    if(!checkoutLive())return;
+    const { data, error } = await supabaseClient.rpc(
+      esCredito ? 'ap_solicitar_compra_credito' : useReferralCoupon ? 'confirmar_pedido_cliente_v6' : 'confirmar_pedido_cliente_v5',
+      esCredito ? directPayload : {
         ...(useReferralCoupon ? {p_expected_merchandise:gross} : {}),
         p_productos: productosParaEnviar,
 
@@ -6681,6 +6505,7 @@ async function confirmarPedido() {
     // LIMPIAR CARRITO Y REINICIAR CHECKOUT
     // ==================================================
 
+    if(esCredito)clearDirectCreditAttempt();
     carrito.clear();
     cartPending.clear();
     storeCustomerCart();
@@ -6727,7 +6552,7 @@ tipoPagoSeleccionado = 'contado';
 
     if(!transferOrder){
       cerrarCarrito();
-      showCustomerOrderResult(data);
+      showCustomerOrderResult(data,esCredito);
       void cargarCatalogoClientes();
       return;
     }
@@ -6751,7 +6576,9 @@ tipoPagoSeleccionado = 'contado';
 
     const errorLower = mensajeError.toLowerCase();
 
-    if (
+    if (tipoPagoSeleccionado==='credito'&&(errorLower.includes('cuotas vencidas')||errorLower.includes('cuenta de crédito')||errorLower.includes('correo confirmado'))) {
+      mensajeError=error.message;
+    } else if (
       errorLower.includes('existencias insuficientes') ||
       errorLower.includes('stock insuficiente')
     ) {
@@ -6776,7 +6603,7 @@ tipoPagoSeleccionado = 'contado';
       errorLower.includes('cuenta de crédito')
     ) {
       mensajeError =
-        'No tienes un crédito aprobado y activo. Puedes solicitar tu cupo desde la sección de crédito.';
+        'AP no pudo validar esta solicitud de compra a crédito. Consulta Ayuda AP o compra de contado.';
 
     } else if (
       errorLower.includes('medio de pago')
@@ -6798,7 +6625,7 @@ tipoPagoSeleccionado = 'contado';
         'Tu sesión no está activa. Inicia sesión nuevamente.';
     }
 
-    message.textContent = 'Error: ' + mensajeError;
+    message.textContent = 'Error: ' + mensajeError + (tipoPagoSeleccionado==='credito'?' Si la conexión falló, revisa Mis pedidos antes de hacer otra solicitud. Puedes reintentar la misma solicitud sin duplicarla.':'');
 
     notify('No se pudo confirmar el pedido');
 
@@ -6813,7 +6640,7 @@ tipoPagoSeleccionado = 'contado';
 
       if (confirmButton) {
         confirmButton.disabled = false;
-        confirmButton.textContent = checkoutAbierto&&tipoPagoSeleccionado==='contado'&&modalidadContadoSeleccionada==='transferencia'?'Reservar pedido':'Confirmar pedido';
+        confirmButton.textContent = checkoutAbierto&&tipoPagoSeleccionado==='contado'&&modalidadContadoSeleccionada==='transferencia'?'Reservar pedido':tipoPagoSeleccionado==='credito'?'Solicitar compra a crédito':'Confirmar pedido';
       }
 
       renderizarCarrito();
