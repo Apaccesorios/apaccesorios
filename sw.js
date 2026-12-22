@@ -1,68 +1,68 @@
 
-const CACHE = 'ap-accesorios-header-redes-v76';
+const CACHE = 'ap-accesorios-rendimiento-v77';
 
 const FILES = [
   './',
   './index.html',
   './styles.css?v=39-header-redes',
-  './ap-purchase-proof.js?v=1',
-  './ap-transfer.js?v=4-confirmacion',
-  './app.js?v=57-credito-directo',
+  './ap-start-modules.js?v=fb8b2e2b7764',
+
+  './app.js?v=58-rendimiento',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
-  './ap-guest-review.js?v=2-fotos',
-  './ap-review-photos.js?v=1',
-  './ap-guest-support.js?v=2-tema',
-  './ap-guest-faq.js?v=3-credito-directo',
-  './ap-overlay-dismiss.js?v=1',
+  './ap-store-modules.js?v=8cc20b9f3d40',
+
+
+
+
   './ap-guest-support.css?v=1',
-  './ap-holiday-delivery.js?v=1',
-  './ap-guest-checkout.js?v=22-credito-directo',
+
+
   './ap-guest-checkout.css?v=10-visual',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=21-opciones',
   './ap-public-catalog.js?v=17-filtros',
   './ap-product-share.js?v=2-compra-ficha',
   './vendor/supabase-2.120.1.js?v=2.120.1',
-  './credit-payments.js?v=5-cuotas-vigentes',
-  './ap-push.js?v=8-campana',
-  './ap-support.js?v=9-opciones',
+  './ap-account-modules.js?v=871c1c5764dc',
+
+
   './ap-support.css?v=10-opciones',
-  './shipping-ui.js?v=5-festivos',
+
   './shipping-ui.css?v=4-guia-texto',
   './product-gallery.js?v=4-fotos-ligeras',
   './product-gallery.css?v=2-vitrina',
-  './ap-profile.js?v=2-reintentar',
+
   './ap-profile.css?v=3-compacto',
-  './ap-notices.js?v=5-posventa',
-  './ap-suggestions.js?v=5-foco',
+
+
   './ap-suggestions.css?v=2-tema',
   './ap-notices.css?v=3-invitado',
-  './ap-referrals.js?v=7-usados',
-  './ap-cod.js?v=2-bonos',
+
+
   './ap-referrals.css?v=3-usados',
   './ap-loan-pilot.css?v=1',
-  './ap-loan-pilot.js?v=2-foco',
+
   './ap-catalog-drafts.css?v=2-archivar',
-  './ap-catalog-drafts.js?v=2-archivar',
-  './ap-share.js?v=1',
-  './ap-posventa.js?v=3-resueltos',
-  './ap-inbox-clear.js?v=1',
-  './ap-customer-inbox.js?v=2-limpiar',
-  './ap-customer-directory.js?v=2-limpiar',
-  './ap-focus.js?v=1',
+
+
+
+
+
+
+
   './ap-focus.css?v=2',
   './ap-care-visual.css?v=1',
   './ap-visual-polish.css?v=4-ayuda-invitado',
-  './ap-back.js?v=2-visor',
+
   './ap-back.css?v=3-header',
   './ap-customer-directory.css?v=2-limpiar',
-  './ap-guest-inbox.js?v=2-limpiar',
+
   './ap-posventa.css?v=1',
   './ap-install.js?v=5-confirmar',
-  './admin-stats.js?v=2-cuotas-vigentes',
-  './ap-credit-export.js?v=1',
-  './ap-manual-credit.js?v=1',
+
+
+
   './admin-stats.css?v=1',
   './manifest.webmanifest?v=3',
   './ap-icon-180.png?v=3',
@@ -213,7 +213,7 @@ self.addEventListener('fetch', event => {
       try {
         const response = await Promise.race([
           network,
-          new Promise(resolve => { timer = setTimeout(() => resolve(null), 1500); })
+          new Promise(resolve => { timer = setTimeout(() => resolve(null), 650); })
         ]);
         return response && (usable(response) || response.redirected) ? response : fallback;
       } catch {

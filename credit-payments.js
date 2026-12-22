@@ -46,7 +46,10 @@ window.apCreditPayments = (() => {
     clearInterval(timer);
     clearTimeout(refreshDebounce);
     timer = refreshDebounce = null;
-    if (stream) void supabaseClient.removeChannel(stream);
+    if(stream){
+      if(typeof supabaseClient.removeChannel==='function')void supabaseClient.removeChannel(stream);
+      else stream.unsubscribe?.();
+    }
     stream = null;
     if (customerBox) { customerBox.hidden = true; customerBox.replaceChildren(); }
     adminTicket++;
@@ -56,11 +59,12 @@ window.apCreditPayments = (() => {
   }
 
   async function getCustomer() {
-    const {data,error} = await supabaseClient.auth.getUser();
+    const {data,error} = await apReadAuthUser();
     if (error) throw error;
     const user = data?.user;
     if (!user) return null;
-    const result = await supabaseClient.from('customers').select('id').eq('user_id',user.id).maybeSingle();
+    const result = await apReadCustomerId(user.id);
+    if(result.error?.code==='PGRST116')return null;
     if (result.error) throw result.error;
     return result.data ? {id:result.data.id,userId:user.id} : null;
   }

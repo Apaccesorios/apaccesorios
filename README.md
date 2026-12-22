@@ -14,3 +14,12 @@ Here are some ideas to get you started:
 - 😄 Pronouns: ...
 - ⚡ Fun fact: ...
 -->
+
+### Rendimiento: archivos agrupados (v77)
+Las fuentes JavaScript individuales siguen siendo las fuentes editables. Los tres archivos
+`ap-*-modules.js` reducen las solicitudes HTTP al abrir la aplicación; se generan con
+`python scripts/build-perf-bundles.py`. Cualquier cambio a una fuente agrupada exige ejecutar
+este comando antes de publicar; actualiza también la huella del contenido referenciada en
+`index.html` y `sw.js`. Ejecutar `python scripts/build-perf-bundles.py --check` para detectar
+una compilación desactualizada. Incrementar el nombre de caché del service worker en cada
+publicación. No añadir información privada, respuestas de Supabase ni credenciales a los paquetes.

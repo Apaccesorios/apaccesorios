@@ -67,6 +67,7 @@
     const allowed=()=>token===scrollRev&&currentRole()===state.role&&key(snapshot())===key(state);
     const go=(attempt=0)=>{
       if(!allowed())return;
+      if(state.role==='admin'&&state.view==='products'&&idPattern.test(state.anchor))adminInventoryEnsure?.(state.anchor);
       const call=document.querySelectorAll('['+state.anchorType+']');
       const anchor=idPattern.test(state.anchor)?[...call].find(node=>node.getAttribute(state.anchorType)===state.anchor&&visible(node)):null;
       if(anchor){

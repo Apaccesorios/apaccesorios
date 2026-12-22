@@ -97,6 +97,8 @@ function saveCatalog(owner,rows){
 let adminProducts = [];
 let adminInventoryLoad = null;
 let adminInventoryState = 'loading';
+let adminInventoryMoreObserver=null;
+let adminInventoryEnsure=null;
 let editingProductCategory = '';
 let editingProductStock = null;
 let adminCustomers = [];
@@ -107,6 +109,26 @@ const CART_PRODUCT_LIMIT=100, CART_QUANTITY_LIMIT=10000;
 const cartIdPattern=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 let cartOwner=null,cartStorageKey=null,cartSession=0,cartReady=Promise.resolve();
 let cartPending=new Map(),orderToFocus=null;
+let apAuthRead=null;
+const apCustomerIdReads=new Map();
+function apReadAuthUser(){
+  const generation=cartSession;
+  if(apAuthRead?.generation===generation)return apAuthRead.promise;
+  const entry={generation,promise:null};
+  entry.promise=Promise.resolve().then(()=>supabaseClient.auth.getUser()).finally(()=>{
+    if(apAuthRead===entry)apAuthRead=null;
+  });
+  apAuthRead=entry;
+  return entry.promise;
+}
+function apReadCustomerId(userId){
+  const key=cartSession+':'+userId;
+  if(apCustomerIdReads.has(key))return apCustomerIdReads.get(key);
+  const request=Promise.resolve().then(()=>supabaseClient.from('customers').select('id').eq('user_id',userId).single())
+    .finally(()=>{if(apCustomerIdReads.get(key)===request)apCustomerIdReads.delete(key);});
+  apCustomerIdReads.set(key,request);
+  return request;
+}
 let enviandoPedido = false;
 // Only a non-sensitive digest and request UUID are retained to make a network retry safe.
 let directCreditAttempt=null;
@@ -301,18 +323,16 @@ function notify(message) {
 // FORMATO DE DINERO
 // ==================================================
 
-function money(value) {
-  return new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0
-  }).format(Number(value) || 0);
-}
+const moneyFormatter = new Intl.NumberFormat('es-CO', {
+  style: 'currency', currency: 'COP', maximumFractionDigits: 0
+});
+function money(value) { return moneyFormatter.format(Number(value) || 0); }
 
 // ==================================================
 // FORMATO DE FECHA
 // ==================================================
 
+const apDateFormatter = new Intl.DateTimeFormat('es-CO', {dateStyle:'medium',timeStyle:'short'});
 function formatoFecha(fecha) {
   if (!fecha) return 'Fecha no disponible';
 
@@ -322,10 +342,7 @@ function formatoFecha(fecha) {
     return 'Fecha no disponible';
   }
 
-  return new Intl.DateTimeFormat('es-CO', {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(date);
+  return apDateFormatter.format(date);
 }
 
 // ==================================================
@@ -711,6 +728,7 @@ function instalarEstilosCheckout() {
 // ==================================================
 
 function ocultarTodasLasPantallas() {
+  apAuthRead=null;apCustomerIdReads.clear();
   window.apCustomerDirectory?.reset();
   window.apPosventa?.reset();
   window.apCustomerInbox?.reset();
@@ -1698,7 +1716,7 @@ async function cargarResumenCupoCliente() {
     if(!document.getElementById('customerCreditProgress'))return;
 
     const { data: userData, error: userError } =
-      await supabaseClient.auth.getUser();
+      await apReadAuthUser();
 
     if (userError) throw userError;
 
@@ -1706,11 +1724,7 @@ async function cargarResumenCupoCliente() {
     if (!user) throw new Error('Sesión no activa.');
 
     const { data: customer, error: customerError } =
-      await supabaseClient
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
+      await apReadCustomerId(user.id);
 
     if (customerError) throw customerError;
 
@@ -2173,6 +2187,8 @@ async function cerrarSesion() {
   try{localStorage.removeItem(AP_CATALOG_SNAPSHOT);}catch{}
   adminProducts = [];
   adminInventoryLoad = null;
+  adminInventoryMoreObserver?.disconnect();adminInventoryMoreObserver=null;adminInventoryEnsure=null;
+  productList?.replaceChildren();
   adminInventoryState = 'loading';
   clearTimeout(adminProductSearchTimer);
   selectedAdminCategory = '';
@@ -2618,6 +2634,7 @@ function updateInventoryReset(){
 function mostrarProductosAdmin() {
   clearTimeout(adminProductSearchTimer);
   if (!productList) return;
+  adminInventoryMoreObserver?.disconnect();adminInventoryMoreObserver=null;adminInventoryEnsure=null;
   productList.replaceChildren();
   const query=catalogText(adminProductSearch?.value);
   const terms=query?query.split(' '):[];
@@ -2670,9 +2687,31 @@ function mostrarProductosAdmin() {
     return;
   }
 
-  filtrados.forEach(product => {
-    productList.appendChild(crearTarjeta(product));
-  });
+  const more=document.createElement('button');
+  more.type='button';more.className='secondary-btn';more.style.gridColumn='1 / -1';
+  more.textContent='Ver más productos';
+  let rendered=0;
+  const next=()=>{
+    if(!more.isConnected||adminSection?.hidden||adminViews.products?.hidden)return;
+    const end=Math.min(rendered+24,filtrados.length);
+    const cards=document.createDocumentFragment();
+    for(;rendered<end;rendered++)cards.append(crearTarjeta(filtrados[rendered]));
+    more.before(cards);
+    if(rendered===filtrados.length){adminInventoryMoreObserver?.disconnect();adminInventoryMoreObserver=null;more.remove();}
+  };
+  adminInventoryEnsure=id=>{
+    const target=filtrados.findIndex(row=>row.id===id);
+    if(target<0)return;
+    while(rendered<=target&&more.isConnected&&!adminViews.products?.hidden&&!adminSection?.hidden)next();
+  };
+  more.addEventListener('click',next);
+  productList.append(more);next();
+  if(more.isConnected&&'IntersectionObserver' in window){
+    adminInventoryMoreObserver=new IntersectionObserver(records=>{
+      if(records.some(r=>r.isIntersecting))next();
+    },{rootMargin:'350px 0px'});
+    adminInventoryMoreObserver.observe(more);
+  }
 }
 
 // ==================================================
@@ -2712,15 +2751,17 @@ function cargarProductos() {
       if (adminInventoryLoad !== request) return;
       if (error) throw error;
 
-      adminProducts = (data || []).sort((a, b) =>
+      const rows = (data || []).sort((a, b) =>
         new Date(b.created_at || 0) - new Date(a.created_at || 0)
       );
+      const unchanged=adminInventoryState==='ready'&&JSON.stringify(adminProducts)===JSON.stringify(rows);
+      adminProducts=rows;
       adminInventoryState = 'ready';
 
       const productCountEl = document.getElementById('productCount');
       if (productCountEl) productCountEl.textContent = adminProducts.length;
 
-      if (!adminViews.products?.hidden && !adminSection?.hidden) {
+      if (!unchanged && !adminViews.products?.hidden && !adminSection?.hidden) {
         cargarCategoriasAdmin();
         mostrarProductosAdmin();
       }
@@ -3088,14 +3129,13 @@ async function cargarFotosHistoricasPedidosAdmin(orders) {
     .filter(item => item.product_snapshot_captured !== true && item.product_id);
   const ids = [...new Set(historical.map(item => item.product_id))];
   const photos = new Map();
-  for (let start = 0; start < ids.length; start += 100) {
-    try {
-      const { data, error } = await supabaseClient.rpc('admin_pedido_fotos', {
-        p_product_ids: ids.slice(start, start + 100)
-      });
-      if (error) { console.warn('Las fotos históricas no están disponibles.', error.code); break; }
-      for (const product of data || []) photos.set(product.product_id, product.image_url);
-    } catch { break; }
+  for (let start=0;start<ids.length;start+=300) {
+    await Promise.all([start,start+100,start+200].filter(i=>i<ids.length).map(async i=>{
+      try {
+        const {data,error}=await supabaseClient.rpc('admin_pedido_fotos',{p_product_ids:ids.slice(i,i+100)});
+        if(!error)for(const product of data||[])photos.set(product.product_id,product.image_url);
+      }catch{}
+    }));
   }
   for (const item of historical) item.products = {image_url:photos.get(item.product_id)};
 }
@@ -3843,7 +3883,7 @@ async function cargarPedidosCliente() {
 
   try {
     const { data: userData, error: userError } =
-      await supabaseClient.auth.getUser();
+      await apReadAuthUser();
 
     if(!ordersLive())return;
     if (userError) throw userError;
@@ -3860,11 +3900,7 @@ async function cargarPedidosCliente() {
     }
 
     const { data: customer, error: customerError } =
-      await supabaseClient
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
+      await apReadCustomerId(user.id);
 
     if(!ordersLive())return;
     if (customerError) {
@@ -4059,7 +4095,7 @@ async function cargarCreditosCliente(
     let authUserId = null;
 
     const { data: userData, error: userError } =
-      await supabaseClient.auth.getUser();
+      await apReadAuthUser();
 
     if (userError) throw userError;
 
@@ -4075,11 +4111,7 @@ async function cargarCreditosCliente(
 
     if (!customerId) {
       const { data: customer, error: customerError } =
-        await supabaseClient
-          .from('customers')
-          .select('id')
-          .eq('user_id', user.id)
-          .single();
+        await apReadCustomerId(user.id);
 
       if (customerError) throw customerError;
 
