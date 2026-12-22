@@ -103,7 +103,18 @@ with sync_playwright() as pw:
                 assert brand['x']+brand['width']<=actions['x']+1,(width,brand,actions)
                 assert instagram.bounding_box()['x']+instagram.bounding_box()['width']<=facebook.bounding_box()['x']
                 assert facebook.bounding_box()['x']+facebook.bounding_box()['width']<=whatsapp.bounding_box()['x']
-                assert whatsapp.bounding_box()['x']+whatsapp.bounding_box()['width']<=actions['x']+1
+                nav=page.locator('.ap-brand-subline').bounding_box()
+                assert nav['x']<=brand['x']+1 and nav['x']+nav['width']>=actions['x']+actions['width']-1,(width,nav,brand,actions)
+                assert nav['y']>=max(logo['y']+logo['height'],actions['y']+actions['height'])-1
+                sizes=[a.bounding_box()['width'] for a in (instagram,facebook,whatsapp)]
+                assert max(sizes)-min(sizes)<1.1,sizes
+                for a in (instagram,facebook,whatsapp):
+                    expect(a.locator('span')).to_be_visible()
+                    assert a.bounding_box()['y']>=nav['y'] and a.bounding_box()['y']+a.bounding_box()['height']<=nav['y']+nav['height']+1
+                    label=a.locator('span').bounding_box()
+                    assert label['x']>=a.bounding_box()['x'] and label['x']+label['width']<=a.bounding_box()['x']+a.bounding_box()['width']+1
+                assert page.locator('.topbar').bounding_box()['height']==94
+                assert page.locator('.brand strong').bounding_box()['x']+page.locator('.brand strong').bounding_box()['width']<=actions['x']+1
                 assert instagram.bounding_box()['height']>=24 and whatsapp.bounding_box()['height']>=24
                 assert actions['x']+actions['width']<=width+1,(width,actions)
                 assert page.evaluate("document.documentElement.scrollWidth")<=width+1,width

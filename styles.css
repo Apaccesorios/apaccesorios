@@ -11,6 +11,7 @@
   --line: #292929;
   --gold: #d6ad55;
   --gold2: #f1d58c;
+  --ap-topbar-height: 94px;
   --nav-device-inset: env(safe-area-inset-bottom, 0px);
   --nav-bottom-space: var(--nav-device-inset);
 }
@@ -67,11 +68,14 @@ button {
 }
 
 .topbar {
-  height: 70px;
-  padding: 12px 20px;
-  display: flex;
+  height: var(--ap-topbar-height);
+  padding: 6px 18px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 48px minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
+  column-gap: 8px;
+  row-gap: 0;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
 }
@@ -80,18 +84,18 @@ button {
    the solid color of a full-width fixed header. Reserve its exact height. */
 @media (display-mode: standalone) {
   @supports (-webkit-touch-callout: none) {
-    html { scroll-padding-top: calc(70px + env(safe-area-inset-top) + 8px); }
-    .app { padding-top: calc(70px + env(safe-area-inset-top)); }
+    html { scroll-padding-top: calc(var(--ap-topbar-height) + env(safe-area-inset-top) + 8px); }
+    .app { padding-top: calc(var(--ap-topbar-height) + env(safe-area-inset-top)); }
     .app > .topbar {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       z-index: 30;
-      height: calc(70px + env(safe-area-inset-top));
-      padding-top: calc(12px + env(safe-area-inset-top));
-      padding-left: max(20px, env(safe-area-inset-left), calc((100% - 960px) / 2));
-      padding-right: max(20px, env(safe-area-inset-right), calc((100% - 960px) / 2));
+      height: calc(var(--ap-topbar-height) + env(safe-area-inset-top));
+      padding-top: calc(6px + env(safe-area-inset-top));
+      padding-left: max(18px, env(safe-area-inset-left), calc((100% - 964px) / 2));
+      padding-right: max(18px, env(safe-area-inset-right), calc((100% - 964px) / 2));
       background-color: var(--bg);
     }
   }
@@ -100,7 +104,8 @@ button {
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  min-width: 0;
+  gap: 10px;
 }
 
 .logo {
@@ -119,8 +124,9 @@ button {
 
 .brand strong {
   display: block;
-  font-size: 15px;
-  letter-spacing: 1.5px;
+  font-size: clamp(11px, 3.8vw, 15px);
+  letter-spacing: .09em;
+  white-space: nowrap;
 }
 
 .brand em {
@@ -128,65 +134,50 @@ button {
   color: var(--gold);
 }
 
-.brand small {
-  display: block;
-  color: var(--muted);
-  font-size: 11px;
-  margin-top: 3px;
+/* Full-width social strip. Each direct link has the same clickable area. */
+.ap-brand-subline {
+  grid-column: 1 / -1;
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  min-width: 0;
+  border-top: 1px solid var(--line);
 }
 
-/* Official social profile; a compact secondary link remains visible in every panel. */
-.ap-brand-subline {
+.ap-brand-subline > a {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: clamp(3px, 1.4vw, 8px);
   min-width: 0;
-}
-
-.brand .ap-brand-tagline { margin-top: 0; }
-
-.ap-brand-instagram, .ap-brand-whatsapp, .ap-brand-facebook {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: 0 0 auto;
-  min-height: 24px;
+  min-height: 34px;
   color: var(--gold2);
   text-decoration: none;
-  font-size: 11px;
+  font-size: clamp(10px, 3.2vw, 13px);
   font-weight: 650;
-  line-height: 1;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 
-.ap-brand-instagram:hover,
-.ap-brand-instagram:focus-visible,
-.ap-brand-whatsapp:hover,
-.ap-brand-whatsapp:focus-visible,
-.ap-brand-facebook:hover,
-.ap-brand-facebook:focus-visible { text-decoration: underline; }
-
-@media (max-width: 600px) {
-  .brand .ap-brand-tagline { display: none; }
-  .ap-brand-subline { gap: 6px; }
+.ap-brand-subline > a svg {
+  flex: 0 0 auto;
+  width: clamp(16px, 4.5vw, 19px);
+  height: clamp(16px, 4.5vw, 19px);
 }
 
-/* Only the labels collapse on very narrow screens; links stay accessible. */
-@media (max-width: 415px) {
-  .ap-brand-subline :is(.ap-brand-instagram,.ap-brand-facebook,.ap-brand-whatsapp) {
-    min-width: 26px;
-    justify-content: center;
-  }
-  .ap-brand-subline :is(.ap-brand-instagram,.ap-brand-facebook,.ap-brand-whatsapp) svg { width: 18px; height: 18px; }
-  .ap-brand-subline :is(.ap-brand-instagram,.ap-brand-facebook,.ap-brand-whatsapp) span { display: none; }
+.ap-brand-subline > a + a::before {
+  content: "";
+  position: absolute;
+  inset-block: 24%;
+  inset-inline-start: 0;
+  border-inline-start: 1px solid var(--line);
+  pointer-events: none;
 }
 
-@media (max-width: 530px) {
-  .topbar:has(#apAppBack:not([hidden])) .ap-brand-subline :is(.ap-brand-instagram,.ap-brand-whatsapp,.ap-brand-facebook) {
-    min-width: 24px;
-    justify-content: center;
-  }
-  .topbar:has(#apAppBack:not([hidden])) .ap-brand-subline :is(.ap-brand-instagram,.ap-brand-whatsapp,.ap-brand-facebook) span { display: none; }
-}
+.ap-brand-subline > a:hover,
+.ap-brand-subline > a:focus-visible { text-decoration: underline; }
 
 .icon-btn {
   border: 1px solid var(--line);
@@ -3092,7 +3083,7 @@ dialog.ap-viewer-full-overlay::backdrop { background: transparent; }
 #customerOrdersView .customer-order-step:not(.completed) { color:var(--muted); }
 #customerOrdersView .customer-order-step small { overflow-wrap:anywhere; }
 #customerOrdersView .ap-order-payment-status { color:var(--text); border-inline-start:3px solid var(--gold); padding-inline-start:.65rem; }
-#customerOrdersView .customer-view { scroll-margin-top:6rem; }
+#customerOrdersView .customer-view { scroll-margin-top:calc(var(--ap-topbar-height) + 8px); }
 #registerDataUse { margin:0 0 .9rem; line-height:1.45; }
 
 .ap-credit-checkout-dialog { width:min(34rem,calc(100% - 1.5rem)); max-height:85dvh; overflow:auto; }

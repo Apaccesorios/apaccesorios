@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-credito-directo-v75';
+const CACHE = 'ap-accesorios-header-redes-v76';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=38-redes',
+  './styles.css?v=39-header-redes',
   './ap-purchase-proof.js?v=1',
   './ap-transfer.js?v=4-confirmacion',
   './app.js?v=57-credito-directo',
@@ -55,7 +55,7 @@ const FILES = [
   './ap-care-visual.css?v=1',
   './ap-visual-polish.css?v=4-ayuda-invitado',
   './ap-back.js?v=2-visor',
-  './ap-back.css?v=2-visor',
+  './ap-back.css?v=3-header',
   './ap-customer-directory.css?v=2-limpiar',
   './ap-guest-inbox.js?v=2-limpiar',
   './ap-posventa.css?v=1',

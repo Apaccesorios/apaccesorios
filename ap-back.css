@@ -1,5 +1,5 @@
 #apAppBack{align-items:center;justify-content:center;gap:.4rem;min-width:44px;min-height:44px;padding:.45rem .65rem;white-space:nowrap;color:var(--gold2)}
-:root:has(#apAppBack:not([hidden])) .topbar{position:sticky;top:0;z-index:30;gap:.5rem}
+:root:has(#apAppBack:not([hidden])) .topbar{position:sticky;top:0;z-index:30;column-gap:.5rem}
 @media (display-mode:standalone){@supports (-webkit-touch-callout:none){:root:has(#apAppBack:not([hidden])) .app>.topbar{position:fixed;top:0;}}}
 @media(max-width:470px){
   #apAppBack{padding:0}
@@ -17,7 +17,7 @@
 :is(.ap-notice-sheet,.ap-gc-body) .ap-local-back-row{padding-inline:.75rem}
 .ap-gah-head+.ap-local-back-row,#apGuestCheckout>header+.ap-local-back-row,.ap-notice-sheet>header+.ap-local-back-row{padding-inline:1rem}
 #apPostTitle:focus{outline:none;box-shadow:none}
-[data-ap-back-product],[data-ap-customer-order]{scroll-margin-block-start:5rem}
+[data-ap-back-product],[data-ap-customer-order]{scroll-margin-block-start:calc(var(--ap-topbar-height,70px) + env(safe-area-inset-top) + 12px)}
 
 /* Keep Back with the photo header, never as a separate full-screen grid row. */
 .ap-viewer-back:not([hidden]) {

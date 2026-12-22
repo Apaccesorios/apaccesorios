@@ -17,13 +17,15 @@ with sync_playwright() as p:
         page = browser.new_page(viewport={'width': width,'height': 750})
         page.set_content('''<meta name="viewport" content="width=device-width, initial-scale=1"><div class="app">
         <header class="topbar"><div class="brand"><div class="logo">AP</div><div><strong>AP ACCESORIOS</strong><small>Tu tienda de confianza</small></div></div>
-        <div class="ap-header-actions"><button class="icon-btn ap-notice-bell">○</button><button class="icon-btn">◐</button></div></header>
+        <div class="ap-header-actions"><button class="icon-btn ap-notice-bell">○</button><button class="icon-btn">◐</button></div><nav class="ap-brand-subline"><a href="#">Instagram</a><a href="#">Facebook</a><a href="#">WhatsApp</a></nav></header>
         <main style="height:1800px">Contenido</main></div>''')
         page.add_style_tag(content=css)
         h = page.locator('.topbar'); m=page.locator('main')
         bounds = h.bounding_box()
         assert bounds['x']==0 and bounds['y']==0 and bounds['width']==width
-        assert m.bounding_box()['y'] == bounds['height']
+        assert m.bounding_box()['y'] == bounds['height'] == 94
+        assert page.locator('.ap-brand-subline').bounding_box()['y'] >= page.locator('.ap-header-actions').bounding_box()['y'] + page.locator('.ap-header-actions').bounding_box()['height']
+        assert page.locator('.ap-brand-subline').bounding_box()['y'] + page.locator('.ap-brand-subline').bounding_box()['height'] <= bounds['height']
         assert h.evaluate("e=>getComputedStyle(e).backgroundColor") == 'rgb(9, 9, 9)'
         page.evaluate("scrollTo(0, 380); document.body.classList.add('light')")
         assert h.bounding_box() == bounds
