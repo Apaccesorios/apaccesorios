@@ -145,7 +145,7 @@ button {
 
 .brand .ap-brand-tagline { margin-top: 0; }
 
-.ap-brand-instagram {
+.ap-brand-instagram, .ap-brand-whatsapp, .ap-brand-facebook {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -159,10 +159,33 @@ button {
 }
 
 .ap-brand-instagram:hover,
-.ap-brand-instagram:focus-visible { text-decoration: underline; }
+.ap-brand-instagram:focus-visible,
+.ap-brand-whatsapp:hover,
+.ap-brand-whatsapp:focus-visible,
+.ap-brand-facebook:hover,
+.ap-brand-facebook:focus-visible { text-decoration: underline; }
 
 @media (max-width: 600px) {
   .brand .ap-brand-tagline { display: none; }
+  .ap-brand-subline { gap: 6px; }
+}
+
+/* Only the labels collapse on very narrow screens; links stay accessible. */
+@media (max-width: 415px) {
+  .ap-brand-subline :is(.ap-brand-instagram,.ap-brand-facebook,.ap-brand-whatsapp) {
+    min-width: 26px;
+    justify-content: center;
+  }
+  .ap-brand-subline :is(.ap-brand-instagram,.ap-brand-facebook,.ap-brand-whatsapp) svg { width: 18px; height: 18px; }
+  .ap-brand-subline :is(.ap-brand-instagram,.ap-brand-facebook,.ap-brand-whatsapp) span { display: none; }
+}
+
+@media (max-width: 530px) {
+  .topbar:has(#apAppBack:not([hidden])) .ap-brand-subline :is(.ap-brand-instagram,.ap-brand-whatsapp,.ap-brand-facebook) {
+    min-width: 24px;
+    justify-content: center;
+  }
+  .topbar:has(#apAppBack:not([hidden])) .ap-brand-subline :is(.ap-brand-instagram,.ap-brand-whatsapp,.ap-brand-facebook) span { display: none; }
 }
 
 .icon-btn {

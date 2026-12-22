@@ -30,7 +30,7 @@ for asset in (['ap-icon-180.png?v=3','icon.svg?v=3','manifest.webmanifest?v=3']+
     assert repr('./'+asset) in worker
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox'])
-    for width in [320, 390, 932]:
+    for width in [320, 390, 430, 510, 932]:
         for light in [False,True]:
             c=browser.new_context(viewport={'width':width,'height':844},is_mobile=width<500,has_touch=width<500,service_workers='block')
             c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
@@ -59,6 +59,39 @@ with sync_playwright() as pw:
                 assert popup.url=='https://www.instagram.com/apaccesorioscartago/'
                 assert page.url.startswith(base)
                 popup.close()
+            whatsapp=page.locator('a.ap-brand-whatsapp')
+            expect(whatsapp).to_be_visible()
+            assert whatsapp.get_attribute('href')=='https://wa.me/573000550542'
+            assert whatsapp.get_attribute('target')=='_blank'
+            assert whatsapp.get_attribute('rel')=='noopener noreferrer'
+            assert whatsapp.bounding_box()['height']>=24
+            if width==390 and not light:
+                c.route('https://wa.me/573000550542',lambda r:r.fulfill(content_type='text/html',body='WhatsApp fixture'))
+                with page.expect_popup() as popup_info:
+                    whatsapp.click()
+                popup=popup_info.value
+                popup.wait_for_load_state()
+                assert popup.url=='https://wa.me/573000550542'
+                assert page.url.startswith(base)
+                popup.close()
+            facebook=page.locator('a.ap-brand-facebook')
+            expect(facebook).to_be_visible()
+            assert facebook.get_attribute('href')=='https://www.facebook.com/share/1Fn5gBiM2o/?mibextid=wwXIfr'
+            assert facebook.get_attribute('target')=='_blank'
+            assert facebook.get_attribute('rel')=='noopener noreferrer'
+            assert facebook.bounding_box()['height']>=24
+            assert instagram.bounding_box()['x']+instagram.bounding_box()['width']<=facebook.bounding_box()['x']
+            assert facebook.bounding_box()['x']+facebook.bounding_box()['width']<=whatsapp.bounding_box()['x']
+            if width==390 and not light:
+                c.route('https://www.facebook.com/share/1Fn5gBiM2o/?mibextid=wwXIfr',lambda r:r.fulfill(content_type='text/html',body='Facebook fixture'))
+                with page.expect_popup() as popup_info:
+                    facebook.click()
+                popup=popup_info.value
+                popup.wait_for_load_state()
+                assert popup.url=='https://www.facebook.com/share/1Fn5gBiM2o/?mibextid=wwXIfr'
+                assert page.url.startswith(base)
+                popup.close()
+            assert page.locator('.ap-brand-subline a').evaluate_all('(links)=>links.map(a=>a.className)')==['ap-brand-instagram','ap-brand-facebook','ap-brand-whatsapp']
             # Guest header and compact back header: no overlap or clipping.
             for back in [False,True]:
                 page.evaluate("document.querySelector('#apAppBack').hidden = "+str(not back).lower())
@@ -68,6 +101,10 @@ with sync_playwright() as pw:
                 assert abs(logo['width']-logo['height'])<1,(width,logo)
                 assert logo['x']>=0 and logo['x']+logo['width']<=actions['x'],(width,logo,actions)
                 assert brand['x']+brand['width']<=actions['x']+1,(width,brand,actions)
+                assert instagram.bounding_box()['x']+instagram.bounding_box()['width']<=facebook.bounding_box()['x']
+                assert facebook.bounding_box()['x']+facebook.bounding_box()['width']<=whatsapp.bounding_box()['x']
+                assert whatsapp.bounding_box()['x']+whatsapp.bounding_box()['width']<=actions['x']+1
+                assert instagram.bounding_box()['height']>=24 and whatsapp.bounding_box()['height']>=24
                 assert actions['x']+actions['width']<=width+1,(width,actions)
                 assert page.evaluate("document.documentElement.scrollWidth")<=width+1,width
             if width==390:

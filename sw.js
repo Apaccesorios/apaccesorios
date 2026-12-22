@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-instagram-v73';
+const CACHE = 'ap-accesorios-redes-v74';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=37-instagram',
+  './styles.css?v=38-redes',
   './ap-purchase-proof.js?v=1',
   './ap-transfer.js?v=4-confirmacion',
   './app.js?v=56-cupo-inicial',
