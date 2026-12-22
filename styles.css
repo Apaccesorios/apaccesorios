@@ -104,18 +104,17 @@ button {
 }
 
 .logo {
-  font-size: 29px;
-  font-weight: 900;
-  letter-spacing: -5px;
+  flex: 0 0 auto;
   width: 48px;
 }
 
-.logo span {
-  color: #d8d8d8;
-}
-
-.logo b {
-  color: var(--gold);
+.logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 8px;
 }
 
 .brand strong {
@@ -2676,7 +2675,6 @@ body.light #adminOrdersView .order-status-select { color-scheme: light; }
 }
 
 /* Modo claro compartido: solo actúa con el tema claro seleccionado. */
-body.light .logo span { color: var(--text); }
 
 /* Fichas y formularios que antes mantenían el fondo del modo oscuro. */
 body.light .customer-detail-section,

@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-aviso-festivos-v71';
+const CACHE = 'ap-accesorios-identidad-v72';
 
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=35-acciones-admin',
+  './styles.css?v=36-identidad',
   './ap-purchase-proof.js?v=1',
   './ap-transfer.js?v=4-confirmacion',
   './app.js?v=56-cupo-inicial',
@@ -64,11 +64,12 @@ const FILES = [
   './ap-credit-export.js?v=1',
   './ap-manual-credit.js?v=1',
   './admin-stats.css?v=1',
-  './manifest.webmanifest?v=2',
-  './ap-icon-180.png',
-  './ap-icon-192.png',
-  './ap-icon-512.png',
-  './icon.svg?v=2',
+  './manifest.webmanifest?v=3',
+  './ap-icon-180.png?v=3',
+  './ap-icon-192.png?v=3',
+  './ap-icon-512.png?v=3',
+  './ap-icon-maskable-512.png?v=3',
+  './icon.svg?v=3',
   './icon.svg'
 ];
 
