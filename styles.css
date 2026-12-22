@@ -135,6 +135,36 @@ button {
   margin-top: 3px;
 }
 
+/* Official social profile; a compact secondary link remains visible in every panel. */
+.ap-brand-subline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand .ap-brand-tagline { margin-top: 0; }
+
+.ap-brand-instagram {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  min-height: 24px;
+  color: var(--gold2);
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.ap-brand-instagram:hover,
+.ap-brand-instagram:focus-visible { text-decoration: underline; }
+
+@media (max-width: 600px) {
+  .brand .ap-brand-tagline { display: none; }
+}
+
 .icon-btn {
   border: 1px solid var(--line);
   border-radius: 12px;

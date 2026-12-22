@@ -42,6 +42,23 @@ with sync_playwright() as pw:
             assert page.locator('.logo img').get_attribute('src')=='ap-icon-192.png?v=3'
             assert page.locator('[data-ap-boot] img').get_attribute('src')=='ap-icon-192.png?v=3'
             assert page.locator('meta[property="og:image"]').get_attribute('content').endswith('/ap-brand-share-v72.jpg')
+            instagram=page.locator('a.ap-brand-instagram')
+            expect(instagram).to_be_visible()
+            assert instagram.get_attribute('href')=='https://www.instagram.com/apaccesorioscartago/'
+            assert instagram.get_attribute('target')=='_blank'
+            assert instagram.get_attribute('rel')=='noopener noreferrer'
+            assert instagram.bounding_box()['height']>=24
+            # Confirm browser opens a separate tab at the official URL. Use a local fixture,
+            # not a real Instagram session; the existing page remains on the store.
+            if width==390 and not light:
+                c.route('https://www.instagram.com/apaccesorioscartago/',lambda r:r.fulfill(content_type='text/html',body='Official profile fixture'))
+                with page.expect_popup() as popup_info:
+                    instagram.click()
+                popup=popup_info.value
+                popup.wait_for_load_state()
+                assert popup.url=='https://www.instagram.com/apaccesorioscartago/'
+                assert page.url.startswith(base)
+                popup.close()
             # Guest header and compact back header: no overlap or clipping.
             for back in [False,True]:
                 page.evaluate("document.querySelector('#apAppBack').hidden = "+str(not back).lower())
