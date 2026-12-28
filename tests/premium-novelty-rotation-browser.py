@@ -50,7 +50,10 @@ with sync_playwright() as p:
   for theme in ['dark','light']:
    page.evaluate("(theme)=>document.body.classList.toggle('light',theme==='light')",theme)
    image=tiles.first.locator('img');expect(image).to_have_css('object-fit','cover')
-   assert image.evaluate("e=>{const a=e.getBoundingClientRect(),b=e.parentElement.getBoundingClientRect();return Math.abs(a.width-(b.width-2))<2&&Math.abs(a.height-(b.height-2))<2}"),w
+   assert image.evaluate("e=>{const a=e.getBoundingClientRect(),b=e.parentElement.getBoundingClientRect();return Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1}"),w
+   cards=tiles.evaluate_all("""xs=>xs.map(x=>{const photo=x.querySelector('.ap-premium-tile-photo'), name=x.querySelector('.ap-premium-tile-name'), price=x.querySelector('.ap-premium-tile-price');const r=x.getBoundingClientRect(), p=price.getBoundingClientRect(), f=photo.getBoundingClientRect(), n=name.getBoundingClientRect();return {top:p.top,bottom:p.bottom,covered:Math.abs(f.top-r.top-1)<1.5 && Math.abs(f.width-r.width+2)<1.5 && Math.abs(p.width-r.width+2)<1.5 && Math.abs(p.bottom-r.bottom+1)<1.5 && Math.abs(n.bottom-p.top)<1.5,bg:getComputedStyle(price).backgroundColor,color:getComputedStyle(price).color,overflow:getComputedStyle(x).overflow,border:getComputedStyle(x).borderTopWidth}})""")
+   assert all(x['covered'] and x['bg']=='rgb(227, 183, 93)' and x['color']=='rgb(23, 18, 10)' and x['overflow']=='hidden' and x['border']=='1px' for x in cards),(w,theme,cards)
+   assert max(x['top'] for x in cards)-min(x['top'] for x in cards)<1.5,(w,theme,cards)
   # No rotation on ordinary category/render updates; only on a new app entry.
   page.locator('#apPremiumGuestHome').click();assert selection()==first
   page.reload();expect(tiles).to_have_count(6)
