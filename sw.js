@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-vitrina-v83-whatsapp';
+const CACHE = 'ap-accesorios-vitrina-v84';
 
 const FILES = [
   './',
   './index.html',
-  './ap-premium.css?v=3',
+  './ap-premium.css?v=4',
   './ap-premium.js?v=2',
   './styles.css?v=39-header-redes',
   './ap-start-modules.js?v=fb8b2e2b7764',
@@ -26,7 +26,7 @@ const FILES = [
   './ap-public-catalog.js?v=18-vitrina',
   './ap-product-share.js?v=3-vitrina',
   './vendor/supabase-2.120.1.js?v=2.120.1',
-  './ap-account-modules.js?v=d2dd7069c19a',
+  './ap-account-modules.js?v=c1236f6d9af2',
 
 
   './ap-support.css?v=10-opciones',

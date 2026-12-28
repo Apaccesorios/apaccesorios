@@ -50,3 +50,9 @@ main:has(#apPublicCatalog:not([hidden])) ,main:has(#customerSection:not([hidden]
 #loginSection:has(#apPublicCatalog:not([hidden])),#customerSection:has(#customerCatalogView:not([hidden])){margin-top:0}
 /* Crop and emphasize the actual product photograph, never alter the listing image. */
 .ap-premium-hero-visual .ap-premium-product-image{object-position:70% 28%;transform:scale(1.42);transform-origin:70% 29%}
+
+/* APeople uses the approved AP monogram without its outer app-icon frame. */
+#customerSection .customer-bottom-nav #customerAPeopleTab .nav-icon svg.ap-people-monogram,
+#adminBottomNav #adminAPeopleBtn .nav-icon svg.ap-people-monogram { width:30px; height:25px; flex:none; }
+body.light #adminAPeopleBtn .ap-people-letter-a { fill:#171717; }
+body.light #adminAPeopleBtn .ap-people-letter-p { fill:#95681e; }

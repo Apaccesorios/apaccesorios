@@ -56,6 +56,19 @@ with sync_playwright() as p:
   customer=page.locator('#apPremiumCustomer');expect(customer).to_be_visible()
   expect(customer.locator('.ap-premium-tile')).to_have_count(2)
   expect(page.locator('.customer-bottom-nav button:not([hidden])')).to_have_count(5)
+  community=page.locator('#customerAPeopleTab')
+  expect(community).to_be_visible()
+  assert page.locator('.customer-bottom-nav button:not([hidden])').nth(2).get_attribute('id')=='customerAPeopleTab'
+  for theme in ['dark','light']:
+   page.evaluate("(theme)=>document.body.classList.toggle('light',theme==='light')",theme)
+   expect(community.locator('.ap-people-monogram')).to_have_css('width','30px')
+   expect(community.locator('.ap-people-letter-a')).to_have_css('fill','rgb(255, 245, 217)')
+   expect(community.locator('.ap-people-letter-p')).to_have_css('fill','rgb(251, 189, 62)')
+  community.click();expect(page.locator('#customerAPeopleView')).to_be_visible()
+  expect(community.locator('.ap-people-monogram')).to_be_visible()
+  page.locator('.customer-bottom-nav [data-customer-view=home]').click()
+  expect(customer).to_be_visible()
+
   expect(page.locator('#customerAccountView')).to_be_hidden()
   page.locator('.customer-bottom-nav [data-customer-view=account]').click()
   expect(page.locator('#customerAccountView')).to_be_visible();expect(page.locator('#customerCreditSummary')).to_be_visible()
@@ -67,6 +80,17 @@ with sync_playwright() as p:
   expect(page.locator('#customerCatalog .customer-product')).to_have_count(2)
   page.locator('.customer-bottom-nav [data-customer-view=orders]').click();expect(page.locator('#customerOrdersView')).to_be_visible()
   page.evaluate('showAdmin()');expect(page.locator('#adminSection')).to_be_visible();expect(customer).to_be_hidden()
+  admin_community=page.locator('#adminAPeopleBtn')
+  expect(admin_community).to_be_visible()
+  assert page.locator('#adminBottomNav button:not([hidden])').nth(2).get_attribute('id')=='adminAPeopleBtn'
+  for theme in ['dark','light']:
+   page.evaluate("(theme)=>document.body.classList.toggle('light',theme==='light')",theme)
+   expect(admin_community.locator('.ap-people-monogram')).to_have_css('width','30px')
+   expect(admin_community.locator('.ap-people-letter-a')).to_have_css('fill','rgb(23, 23, 23)' if theme=='light' else 'rgb(255, 245, 217)')
+   expect(admin_community.locator('.ap-people-letter-p')).to_have_css('fill','rgb(149, 104, 30)' if theme=='light' else 'rgb(251, 189, 62)')
+  admin_community.click();expect(page.locator('#adminAPeopleView')).to_be_visible()
+  expect(admin_community.locator('.ap-people-monogram')).to_be_visible()
+
   assert not errors,errors
   print('PASS',w,'guest storefront, product detail, category, cart, customer 5 tabs, account and credits, orders, admin isolation',flush=True)
   c.close()
