@@ -3,7 +3,9 @@
   const el=id=>document.getElementById(id);
   const guest=el('apPremiumGuest'), customer=el('apPremiumCustomer');
   if(!guest||!customer)return;
-  const ids=['b636c3a7-195f-4763-9bdf-966ced4009ea','0f68255b-7feb-4836-b3a2-ac8028483a24','3b7cf131-8451-4161-ae45-69b12a5932d8','06c8728a-a9b1-4488-b3f9-6a3fc3cc1609','08d532ba-eea5-433c-ab6f-d5c591352a42','3bf9bbd6-080a-443c-baf0-3c03ba028f9a'];
+  const heroId='b636c3a7-195f-4763-9bdf-966ced4009ea';
+  const noveltyKey='ap-premium-novedades-v2';
+  const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   const format=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',minimumFractionDigits:0,maximumFractionDigits:2});
   const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
   const visible=n=>n&&!n.closest('[hidden]');
@@ -11,14 +13,19 @@
   const safePhoto=value=>{
     try {const u=new URL(value);return u.protocol==='https:'&&u.origin===new URL(SUPABASE_URL).origin&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/storage\/v1\/object\/public\/productos\/[\w-]{1,151}\.(jpe?g|png|webp)$/i.test(u.pathname)?u.href:null;}catch{return null;}
   };
-  let cached=[], last=0, pending=false;
+  let cached=[], heroProduct=null, heroLoaded=false, entry=0, completed=0, pending=false, activeRole='';
+  let previous=[];
+  try {const raw=JSON.parse(localStorage.getItem(noveltyKey)||'[]');if(Array.isArray(raw))previous=raw.filter(x=>typeof x==='string'&&uuid.test(x)).slice(0,6);}catch{}
+  const shuffle=array=>{const out=[...array];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;};
+  const eligible=p=>p&&uuid.test(p.id)&&p.available===true&&typeof p.name==='string'&&Number(p.sale_price)>0&&Number.isFinite(Number(p.sale_price))&&safePhoto(p.image_url);
+  const currentRole=()=>visible(customer)?'customer':visible(guest)?'guest':'';
+  const categoryValues=role=>[...el(role==='customer'?'customerCategory':'apPublicCategory').options].map(o=>o.value).filter(Boolean);
   function guestMode(home){
     guest.hidden=!home;
     el('apPremiumGuestHome')?.toggleAttribute('aria-current',home);
     el('apPublicCatalogTab')?.toggleAttribute('aria-current',!home);
     if(home)el('apPremiumGuestHome')?.setAttribute('aria-current','page');
     else el('apPublicCatalogTab')?.setAttribute('aria-current','page');
-    if(home)void refresh();
   }
   function scrollCatalog(isCustomer){
     const toolbar=document.querySelector(isCustomer?'#customerCatalogView .customer-toolbar':'#apPublicCatalog .ap-public-controls');
@@ -74,7 +81,7 @@
       card.addEventListener('click',()=>window.apProductShare?.open(p.id));rail.append(card);
     }
     section.hidden=!rows.length;
-    const hero=root.querySelector('.ap-premium-hero-visual img'), primary=rows.find(p=>p.id===ids[0]);
+    const hero=root.querySelector('.ap-premium-hero-visual img'), primary=heroProduct;
     const url=primary?safePhoto(primary.image_url):null;
     if(url){
       if(hero.dataset.source!==url){
@@ -87,27 +94,86 @@
       delete hero.dataset.source;hero.alt='';hero.classList.remove('ap-premium-product-image');hero.src='ap-icon-512.png?v=3';
     }
   }
-  async function refresh(){
-    if(!visible(guest)&&!visible(customer))return;
-    if(pending||Date.now()-last<60000)return;
-    pending=true;
+  function choose(rows,prior){
+    const unique=[...new Map(rows.filter(eligible).map(p=>[p.id,p])).values()];
+    const shuffled=shuffle(unique), seen=new Set(prior);
+    const result=[...shuffled.filter(p=>!seen.has(p.id)),...shuffled.filter(p=>seen.has(p.id))].slice(0,6);
+    if(result.length>1&&result.map(p=>p.id).join('|')===prior.join('|'))result.push(result.shift());
+    return result;
+  }
+  const sorts=['name_asc','name_desc','price_asc','price_desc'];
+  async function page(category,limit=8){
     try{
-      const {data,error}=await supabaseClient.rpc('ap_public_catalogue',{p_ids:ids});
-      if(error||!Array.isArray(data))throw Error('catalogue');
-      cached=ids.map(id=>data.find(p=>p?.id===id)).filter(p=>p&&p.available!==false&&typeof p.name==='string'&&Number(p.sale_price)>0&&Number.isFinite(Number(p.sale_price))&&safePhoto(p.image_url));
-      last=Date.now();
-    }catch{cached=[];last=0;}
-    finally{pending=false;draw(guest,cached);draw(customer,cached);}
+      const {data,error}=await supabaseClient.rpc('ap_public_catalogue_v2',{
+        p_category:category,p_sort:sorts[Math.floor(Math.random()*sorts.length)],p_offset:0,p_available_only:true,p_limit:limit
+      });
+      return error||!Array.isArray(data)?null:data;
+    }catch{return null;}
+  }
+  async function loadHero(){
+    if(heroLoaded)return;
+    try{
+      const {data,error}=await supabaseClient.rpc('ap_public_catalogue',{p_ids:[heroId]});
+      if(error||!Array.isArray(data))return;
+      heroProduct=data.find(p=>p?.id===heroId&&safePhoto(p.image_url))||null;
+      heroLoaded=true;
+    }catch{}
+  }
+  async function refresh(){
+    const role=currentRole(), version=entry;
+    if(!role||document.hidden||pending||completed===version)return;
+    // Wait for the first public catalogue/categories so the showcase does not delay opening.
+    const controls=categoryValues(role);
+    const existing=el(role==='customer'?'customerCatalog':'apPublicResults')?.querySelector('article');
+    if(!controls.length&&!existing)return;
+    pending=true;completed=version;
+    try{
+      const selected=shuffle(controls).slice(0,3);
+      const heroTask=loadHero();
+      const groups=await Promise.all((selected.length?selected:['']).map(c=>page(c)));
+      let rows=groups.flatMap(x=>x||[]);
+      const unseen=new Set(rows.filter(eligible).filter(p=>!previous.includes(p.id)).map(p=>p.id));
+      if(unseen.size<6){
+        const fallback=await page('',18);
+        if(fallback)rows.push(...fallback);
+      }
+      // Keep the hero separate: it is not a promised available item or a rotating tile.
+      await heroTask;
+      if(version!==entry||!currentRole())return;
+      const fresh=choose(rows,previous);
+      cached=fresh;
+      if(fresh.length){
+        previous=fresh.map(p=>p.id);
+        try{localStorage.setItem(noveltyKey,JSON.stringify(previous));}catch{}
+      }
+      draw(guest,cached);draw(customer,cached);
+    }finally{
+      pending=false;
+      if(entry!==version&&currentRole())void refresh();
+    }
+  }
+  function syncEntry(){
+    const role=currentRole();
+    if(role!==activeRole){activeRole=role;if(role)++entry;}
+    if(role)void refresh();
   }
   for(const [root,role] of [[guest,false],[customer,true]]){
     for(const b of root.querySelectorAll('.ap-premium-explore,.ap-premium-all'))b.addEventListener('click',()=>browse(role,''));
     const select=el(role?'customerCategory':'apPublicCategory');
-    if(select)new MutationObserver(()=>categories(root,role)).observe(select,{childList:true});
+    if(select)new MutationObserver(()=>{categories(root,role);syncEntry();}).observe(select,{childList:true});
     categories(root,role);
   }
-  document.addEventListener('ap:catalogue-ready',()=>{categories(guest,false);categories(customer,true);void refresh();});
+  document.addEventListener('ap:catalogue-ready',()=>{categories(guest,false);categories(customer,true);syncEntry();});
   window.apPremium={guestHome:()=>guestMode(true),guestCatalog:()=>guestMode(false)};
-  const roles=new MutationObserver(()=>{if(visible(guest)||visible(customer))void refresh();});
+  const roles=new MutationObserver(syncEntry);
   for(const n of [guest,customer,el('apPublicCatalog'),el('loginSection'),el('customerSection')])if(n)roles.observe(n,{attributes:true,attributeFilter:['hidden']});
-  if(visible(guest)||visible(customer))void refresh();
+  // A PWA can be resumed rather than reloaded. Refresh once when it returns to
+  // the home screen; never replace tiles while a product or checkout is open.
+  let backgrounded=false;
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){backgrounded=true;return;}
+    if(backgrounded&&currentRole()&&!document.querySelector('dialog[open]')){++entry;void refresh();}
+    backgrounded=false;
+  });
+  syncEntry();
 })();
