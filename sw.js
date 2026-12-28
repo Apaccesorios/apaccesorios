@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-vitrina-v82';
+const CACHE = 'ap-accesorios-vitrina-v83-whatsapp';
 
 const FILES = [
   './',
