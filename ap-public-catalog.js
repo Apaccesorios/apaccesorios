@@ -234,6 +234,7 @@
         if(reset)result.replaceChildren(fragment);else result.append(fragment);
       }
       if(isHome)writeSnapshot(rows);
+      document.dispatchEvent(new Event('ap:catalogue-ready'));
       offset+=data.length;more.hidden=data.length<size;
       const visible=result.childElementCount;
       message.textContent=visible===1?'Mostrando 1 producto.':visible?'Mostrando '+visible+' productos.':
@@ -291,9 +292,10 @@
     window.scrollTo(0,0);
     el('apPublicTitle').focus({preventScroll:true});
   }
-  el('apPublicCatalogTab')?.addEventListener('click',goToCatalogTop);
+  el('apPublicCatalogTab')?.addEventListener('click',()=>{window.apBack?.before();window.apPremium?.guestCatalog();goToCatalogTop();});
+  el('apPremiumGuestHome')?.addEventListener('click',()=>{window.apBack?.before();window.apPremium?.guestHome();goToCatalogTop();});
   opener.addEventListener('click',()=>{
-    window.apBack?.before();authPanel.hidden=true;catalog.hidden=false;syncHome();goToCatalogTop();
+    window.apBack?.before();authPanel.hidden=true;catalog.hidden=false;window.apPremium?.guestHome();syncHome();goToCatalogTop();
   });
   for(const dialog of [cart,gallery])dialog.querySelector('[data-ap-public-close]').addEventListener('click',()=>dialog.close());
   refreshBtn.addEventListener('click',()=>window.location.reload());

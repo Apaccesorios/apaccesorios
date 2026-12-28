@@ -56,6 +56,7 @@ with sync_playwright() as p:
           const el=document.querySelector('#customerCatalog [data-ap-back-product="'+id+'"]');
           if(!el)return false; const r=el.getBoundingClientRect();return scrollY>0&&r.bottom>0&&r.top<innerHeight;
         }""",arg=target_id)
+        pg.locator('.customer-bottom-nav [data-customer-view=account]').click()
         opener=pg.locator('#apSuggestionCustomerOpen')
         opener.click()
         box=pg.locator('#apSuggestionCustomer')

@@ -56,6 +56,7 @@ with sync_playwright() as pw:
    for role,navSel,cartSel in (('guest','.ap-public-bottom','#apPublicCartCount'),('customer','.customer-bottom-nav','#customerCartFab'),('admin','#adminBottomNav',None)):
     if role=='customer':
      pg.evaluate("showCustomer({full_name:'Cliente de prueba con un nombre más largo'})")
+     pg.locator('.customer-bottom-nav [data-customer-view=account]').click()
      actions=pg.locator('#customerSection .ap-profile-buttons > button')
      expect(actions).to_have_count(3)
      boxes=[el.bounding_box() for el in actions.all()]
@@ -63,6 +64,7 @@ with sync_playwright() as pw:
      assert all(b['height']>=44 and b['x']+b['width']<=width for b in boxes)
      assert [label.strip() for label in actions.all_text_contents()]==['Editar perfil','Compartir','Cerrar sesión']
      assert all(el.evaluate("e=>e.scrollWidth<=e.clientWidth+1 && getComputedStyle(e).whiteSpace==='nowrap'") for el in actions.all())
+     pg.locator('.customer-bottom-nav [data-customer-view=home]').click()
     if role=='admin': pg.evaluate("showAdmin();mostrarVistaAdmin('products');")
     nav=pg.locator(navSel)
     expect(nav).to_be_visible()

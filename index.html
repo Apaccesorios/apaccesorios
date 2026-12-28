@@ -94,10 +94,10 @@
   
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=58-rendimiento" onerror="apBoot.error()"></script>
-  <script defer src="ap-product-share.js?v=2-compra-ficha"></script>
-  <script defer src="ap-public-catalog.js?v=17-filtros"></script>
-  <script defer src="ap-store-modules.js?v=8cc20b9f3d40"></script>
+  <script defer src="app.js?v=59-vitrina" onerror="apBoot.error()"></script>
+  <script defer src="ap-product-share.js?v=3-vitrina"></script>
+  <script defer src="ap-public-catalog.js?v=18-vitrina"></script>
+  <script defer src="ap-store-modules.js?v=33cb9c532c0f"></script>
   
   
   
@@ -209,6 +209,8 @@
   <link rel="stylesheet" href="ap-public-catalog.css?v=21-opciones">
   <link rel="stylesheet" href="ap-guest-checkout.css?v=10-visual" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-customer-spacing.css?v=1" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="ap-premium.css?v=1">
+  <script defer src="ap-premium.js?v=1"></script>
 </head>
 
 <body>
@@ -281,6 +283,26 @@
     <section id="loginSection" class="section">
 
       <section id="apPublicCatalog" class="ap-public-home" aria-labelledby="apPublicTitle" hidden>
+        <aside id="apGuestShipmentNotice" class="ap-gc-dispatch-note ap-gc-dispatch-banner" hidden aria-label="Aviso de despacho">
+          <p role="status"></p>
+          <button class="secondary-btn" type="button">Ver mis pedidos</button>
+        </aside>
+        <p id="apPublicHomeNotice" class="muted" role="status" hidden></p>
+<section id="apPremiumGuest" class="ap-premium-showcase" aria-label="Vitrina AP">
+  <div class="ap-premium-hero">
+    <div class="ap-premium-hero-copy">
+      <h2>Encuentra<br><em>tu estilo</em></h2>
+      <p>Perfumes, relojes, gafas, tecnología y accesorios.</p>
+      <button type="button" class="ap-premium-explore">Explorar catálogo <span aria-hidden="true">›</span></button>
+    </div>
+    <div class="ap-premium-hero-visual"><img src="ap-icon-512.png?v=3" alt="" width="512" height="512" decoding="async"></div>
+  </div>
+  <div class="ap-premium-categories" role="group" aria-label="Explorar categorías"></div>
+  <section class="ap-premium-novelty" hidden aria-label="Novedades">
+    <div class="ap-premium-section-title"><h2>Novedades</h2><button type="button" class="ap-premium-all">Ver todo</button></div>
+    <div class="ap-premium-rail" aria-label="Productos destacados"></div>
+  </section>
+ </section>
         <div class="welcome">
           <div>
             <p class="eyebrow">ENCUENTRA LO QUE TE GUSTA</p>
@@ -288,22 +310,6 @@
             <p class="muted">Explora y compra sin crear una cuenta.</p>
           </div>
         </div>
-        <div class="ap-home-actions">
-          <button type="button" class="secondary-btn ap-guest-share-app" data-ap-share>Compartir aplicación</button>
-          <button type="button" class="secondary-btn" id="apGuestHelpEntry">Ayuda con mi compra</button>
-          <aside class="ap-install-panel" data-ap-install data-ap-install-guest hidden aria-label="Acceso directo a AP Accesorios">
-            <button type="button" class="secondary-btn" data-ap-install-action aria-controls="apLoginInstallHint" aria-expanded="false">Agregar AP al inicio</button>
-            <div id="apLoginInstallHint" class="ap-install-tip" data-ap-install-hint hidden>
-              <p class="muted" data-ap-install-text aria-live="polite"></p>
-              <button type="button" class="secondary-btn" data-ap-install-hide>Entendido</button>
-            </div>
-          </aside>
-        </div>
-        <aside id="apGuestShipmentNotice" class="ap-gc-dispatch-note ap-gc-dispatch-banner" hidden aria-label="Aviso de despacho">
-          <p role="status"></p>
-          <button class="secondary-btn" type="button">Ver mis pedidos</button>
-        </aside>
-        <p id="apPublicHomeNotice" class="muted" role="status" hidden></p>
         <div class="ap-public-controls">
           <input id="apPublicQuery" type="search" maxlength="100" placeholder="Buscar…" aria-label="Buscar productos">
           <select id="apPublicCategory" aria-label="Filtrar por categoría" aria-describedby="apPublicCategoryStatus"><option value="">Todas</option></select>
@@ -316,8 +322,20 @@
         </div>
         <div id="apPublicResults" class="ap-public-grid"></div>
         <footer class="ap-public-footer"><button type="button" class="secondary-btn" id="apPublicMore" hidden>Ver más productos</button></footer>
-        <nav class="ap-public-bottom" aria-label="Opciones de la tienda">
-          <button type="button" id="apPublicCatalogTab" aria-current="page">
+        <div class="ap-home-actions">
+          <button type="button" class="secondary-btn ap-guest-share-app" data-ap-share>Compartir aplicación</button>
+          <button type="button" class="secondary-btn" id="apGuestHelpEntry">Ayuda con mi compra</button>
+          <aside class="ap-install-panel" data-ap-install data-ap-install-guest hidden aria-label="Acceso directo a AP Accesorios">
+            <button type="button" class="secondary-btn" data-ap-install-action aria-controls="apLoginInstallHint" aria-expanded="false">Agregar AP al inicio</button>
+            <div id="apLoginInstallHint" class="ap-install-tip" data-ap-install-hint hidden>
+              <p class="muted" data-ap-install-text aria-live="polite"></p>
+              <button type="button" class="secondary-btn" data-ap-install-hide>Entendido</button>
+            </div>
+          </aside>
+        </div>
+        <nav class="ap-public-bottom ap-premium-dock" aria-label="Opciones de la tienda">
+          <button type="button" id="apPremiumGuestHome" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H14v-6h-4v6H3z"/></svg><span>Inicio</span></button>
+          <button type="button" id="apPublicCatalogTab">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
             <span>Catálogo</span>
           </button>
@@ -1670,6 +1688,57 @@
       hidden
     >
 
+<nav class="customer-tabs customer-bottom-nav ap-premium-dock" aria-label="Menú del cliente">
+<button type="button" class="customer-tab active" data-customer-view="home"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H14v-6h-4v6H3z"/></svg></span><small>Inicio</small></button>
+<button
+    type="button"
+    class="customer-tab"
+    data-customer-view="catalog"
+  >
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+      </svg>
+    </span>
+    <small>Catálogo</small>
+  </button>
+<button
+    type="button"
+    class="customer-tab"
+    data-customer-view="apeople"
+    id="customerAPeopleTab"
+    hidden
+  >
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+      </svg>
+    </span>
+    <small>APeople</small>
+  </button>
+<button
+    type="button"
+    class="customer-tab"
+    data-customer-view="orders"
+  >
+    <span class="nav-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="20" r="1.5"></circle>
+        <circle cx="18" cy="20" r="1.5"></circle>
+        <path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 7H7"></path>
+      </svg>
+    </span>
+    <small>Pedidos</small>
+  </button>
+<button type="button" class="customer-tab" data-customer-view="account"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><small>Mi cuenta</small></button>
+</nav>
+<section id="customerAccountView" class="customer-view ap-premium-account" hidden>
       <section class="customer-welcome">
 
         <div>
@@ -1770,47 +1839,9 @@
 
       </div>
 
-      <!-- ======================================= -->
-      <!-- MENÚ DEL CLIENTE -->
-      <!-- ======================================= -->
 
-      <nav
-  class="customer-tabs customer-bottom-nav"
-  aria-label="Menú del cliente"
->
-
-  <button
-    type="button"
-    class="customer-tab active"
-    data-customer-view="catalog"
-  >
-    <span class="nav-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
-      </svg>
-    </span>
-    <small>Catálogo</small>
-  </button>
-
-  <button
-    type="button"
-    class="customer-tab"
-    data-customer-view="orders"
-  >
-    <span class="nav-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="9" cy="20" r="1.5"></circle>
-        <circle cx="18" cy="20" r="1.5"></circle>
-        <path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 7H7"></path>
-      </svg>
-    </span>
-    <small>Pedidos</small>
-  </button>
-
-  <button
+<div class="ap-premium-account-menu" aria-label="Servicios de tu cuenta">
+<button
     type="button"
     class="customer-tab"
     data-customer-view="credits"
@@ -1824,25 +1855,7 @@
     </span>
     <small>Créditos</small>
   </button>
-
-  <button
-    type="button"
-    class="customer-tab"
-    data-customer-view="apeople"
-    id="customerAPeopleTab"
-    hidden
-  >
-    <span class="nav-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-        <circle cx="9" cy="7" r="4"></circle>
-        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
-        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-      </svg>
-    </span>
-    <small>APeople</small>
-  </button>
-  <button type="button" class="customer-tab" id="apReferralsCustomer" aria-haspopup="dialog">
+<button type="button" class="customer-tab" id="apReferralsCustomer" aria-haspopup="dialog">
     <span class="nav-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
         <circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m4-10v6m-3-3h6"/>
@@ -1850,14 +1863,15 @@
     </span>
     <small>Referidos</small>
   </button>
-
-  <button type="button" class="customer-tab" id="apSuggestionCustomerOpen" aria-label="Buzón de sugerencias" aria-haspopup="dialog">
+<button type="button" class="customer-tab" id="apSuggestionCustomerOpen" aria-label="Buzón de sugerencias" aria-haspopup="dialog">
     <span class="nav-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
     </span>
     <small>Buzón</small>
   </button>
-</nav>
+</div>
+</section>
+
 
       <!-- ======================================= -->
       <!-- CATÁLOGO DEL CLIENTE -->
@@ -1868,6 +1882,21 @@
         class="customer-view"
       >
 
+<section id="apPremiumCustomer" class="ap-premium-showcase" aria-label="Vitrina AP">
+  <div class="ap-premium-hero">
+    <div class="ap-premium-hero-copy">
+      <h2>Encuentra<br><em>tu estilo</em></h2>
+      <p>Perfumes, relojes, gafas, tecnología y accesorios.</p>
+      <button type="button" class="ap-premium-explore">Explorar catálogo <span aria-hidden="true">›</span></button>
+    </div>
+    <div class="ap-premium-hero-visual"><img src="ap-icon-512.png?v=3" alt="" width="512" height="512" decoding="async"></div>
+  </div>
+  <div class="ap-premium-categories" role="group" aria-label="Explorar categorías"></div>
+  <section class="ap-premium-novelty" hidden aria-label="Novedades">
+    <div class="ap-premium-section-title"><h2>Novedades</h2><button type="button" class="ap-premium-all">Ver todo</button></div>
+    <div class="ap-premium-rail" aria-label="Productos destacados"></div>
+  </section>
+ </section>
         <div class="section-heading">
           <h2>Nuestro catálogo</h2>
           <span>Productos para ti</span>

@@ -79,6 +79,7 @@ with sync_playwright() as p:
   }""",theme)
   page.locator('#customerCreditProgress').evaluate("(e)=>e.scrollIntoView()")
   expect(page.locator('#customerCreditProgress')).to_have_attribute('style',__import__('re').compile(r'width: 50%'))
+  page.locator('.customer-bottom-nav [data-customer-view=account]').click()
   page.locator('[data-customer-view=credits]').first.click()
   panel=page.locator('#customerPaymentPanel')
   expect(panel).to_contain_text('1 de enero de 2027')
@@ -132,6 +133,7 @@ with sync_playwright() as p:
   expect(admin).to_contain_text('PRUEBA-1')
   page.evaluate("()=>{T.role='customer';showCustomer({full_name:'Cliente de prueba'})}")
   expect(page.locator('#customerCreditProgress')).to_have_attribute('style',__import__('re').compile(r'width: 100%' if amount==50000 else r'width: 85%'))
+  page.locator('.customer-bottom-nav [data-customer-view=account]').click()
   page.locator('[data-customer-view=credits]').first.click()
   if amount==50000:
    expect(panel).to_contain_text('Estás al día con tus cuotas')
@@ -147,6 +149,7 @@ with sync_playwright() as p:
   assert errors == [], errors
   print(f'PASS {width}px {theme}: cuota y fecha; transferencia; evidencia; aprobación con confirmación; histórico; barra vía Realtime')
   page.evaluate("()=>{T.available=60000; T.onlyCancelled=true; T.listeners.forEach(f=>f());}")
+  page.locator('.customer-bottom-nav [data-customer-view=account]').click()
   page.locator("[data-customer-view=credits]").first.click()
   expect(panel).to_contain_text('No pudimos verificar una cuota vigente')
   expect(panel).to_contain_text('No transfieras por ahora')

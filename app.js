@@ -754,7 +754,7 @@ function showLogin(message = '', catalogueFirst = false) {
   if (notice) { notice.textContent = useCatalogue ? message : ''; notice.hidden = !notice.textContent; }
   if (loginSection) loginSection.hidden = false;
   if (loginMessage) loginMessage.textContent = useCatalogue ? '' : message;
-  if (useCatalogue) window.scrollTo(0, 0);
+  if (useCatalogue) { window.apPremium?.guestHome(); window.scrollTo(0, 0); }
 }
 
 function showRegister() {
@@ -1765,7 +1765,7 @@ function showCustomer(profile,userId) {
   if (customerCategory) customerCategory.value = '';
   if(document.getElementById('customerSort'))document.getElementById('customerSort').value='name_asc';
 
-  mostrarVistaCliente('catalog');
+  mostrarVistaCliente('home');
   prepararInterfazCarrito();
   renderizarCarrito();
 
@@ -1783,7 +1783,11 @@ function mostrarVistaCliente(nombre, opciones = {}) {
 
 
   if (customerCatalogView) {
-    customerCatalogView.hidden = nombre !== 'catalog';
+    customerCatalogView.hidden = nombre !== 'catalog' && nombre !== 'home';
+    const showcase=document.getElementById('apPremiumCustomer');
+    if(showcase)showcase.hidden=nombre !== 'home';
+    const account=document.getElementById('customerAccountView');
+    if(account)account.hidden=nombre !== 'account';
   }
 
   if (customerOrdersView) {
@@ -1800,7 +1804,7 @@ function mostrarVistaCliente(nombre, opciones = {}) {
 
   document.querySelectorAll('[data-customer-view]').forEach(button => {
     const active=button.dataset.customerView === nombre;
-    button.classList.toggle('active',active);
+    button.classList.toggle('active',active||(nombre==='credits'&&button.dataset.customerView==='account'));
     if(active) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   });
@@ -1812,6 +1816,8 @@ function mostrarVistaCliente(nombre, opciones = {}) {
   if (carritoFlotante) {
     carritoFlotante.hidden = nombre === 'apeople';
   }
+
+  if (nombre==='account') cargarResumenCupoCliente();
 
   if (nombre === 'orders') {
     cargarPedidosCliente();
@@ -1842,7 +1848,7 @@ document.querySelectorAll('[data-customer-view]').forEach(button => {
   button.addEventListener('click', () => {
     const name=button.dataset.customerView;
     mostrarVistaCliente(name);
-    const panel={catalog:customerCatalogView,orders:customerOrdersView,credits:customerCreditsView}[name];
+    const panel={home:customerCatalogView,catalog:customerCatalogView,orders:customerOrdersView,credits:customerCreditsView,account:document.getElementById('customerAccountView')}[name];
     if(!panel)return;
     requestAnimationFrame(()=>{
       if(panel.hidden||customerSection?.hidden)return;
@@ -6771,6 +6777,7 @@ async function cargarCatalogoClientes() {
   const unchanged=!!snapshot?.length&&JSON.stringify(snapshot)===JSON.stringify(data);
   if(!unchanged)paint(data);
   if(complete)saveCatalog(owner,data);
+  document.dispatchEvent(new Event('ap:catalogue-ready'));
   customerMessage.textContent=complete
     ?data.length+' producto(s) en nuestro catálogo.'
     :'Mostrando los primeros '+data.length+' productos del catálogo.';

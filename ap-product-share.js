@@ -200,7 +200,7 @@
       body.replaceChildren(retry);
     }
   }
-  window.apProductShare={button};
+  window.apProductShare={button,open:showDetail};
   const id=new URLSearchParams(location.search).get('producto');
   if(id!==null)void showDetail(id);
 })();

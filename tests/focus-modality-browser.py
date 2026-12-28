@@ -50,6 +50,7 @@ with sync_playwright() as p:
         other.evaluate('e=>e.focus({preventScroll:true})')
         assert other.evaluate("e=>getComputedStyle(e).outlineStyle==='none'")
         page.evaluate("showCustomer({full_name:'Cuenta sintética'},'00000000-0000-4000-8000-000000000002')")
+        page.locator('.customer-bottom-nav [data-customer-view=account]').tap()
         mail=page.locator('#apSuggestionCustomerOpen');mail.tap()
         box=page.locator('#apSuggestionCustomer');expect(box).to_be_visible()
         box.locator('[data-aps-close]').tap()

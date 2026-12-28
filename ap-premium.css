@@ -1,0 +1,51 @@
+/* AP storefront – option 2: elegant photographic showcase, using live catalogue data. */
+.ap-premium-showcase[hidden],.ap-premium-novelty[hidden],#customerAccountView[hidden]{display:none!important}
+.ap-premium-showcase{margin:0 0 1.6rem;min-width:0}
+.ap-premium-hero{
+  position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);
+  min-height:clamp(215px,52vw,385px);align-items:center;border-radius:13px;background:
+  radial-gradient(ellipse at 80% 60%,#604421 0%,#24201a 35%,#0a0a0a 76%);color:#fff6e3;
+}
+.ap-premium-hero-copy{padding:clamp(16px,4.7vw,45px);padding-right:0;position:relative;z-index:2}
+.ap-premium-hero h2{color:#fff6e3!important;font-family:Georgia,'Times New Roman',serif;font-weight:500;font-size:clamp(2rem,8.4vw,4.8rem);letter-spacing:-.045em;line-height:.97;margin:0 0 .65rem}
+.ap-premium-hero h2 em{color:#e4b95f;font-style:italic}
+.ap-premium-hero h2:after{content:"";display:block;background:#d6ad55;width:44px;height:2px;margin-top:.85rem}
+.ap-premium-hero p{color:#fff4dd;font-size:clamp(.73rem,3.4vw,1.18rem);line-height:1.33;margin:.6rem 0 1rem;max-width:24ch;text-wrap:balance}
+.ap-premium-explore{display:inline-flex;align-items:center;justify-content:space-between;gap:.35rem;min-height:44px;border:0;border-radius:6px;padding:.65rem .8rem;background:#e3b75d;color:#17120a!important;font:inherit;font-size:clamp(.74rem,3.25vw,1.06rem);font-weight:800;line-height:1.15;box-shadow:none}
+.ap-premium-explore span{font-size:1.35em}
+.ap-premium-hero-visual{position:relative;align-self:stretch;min-width:0;overflow:hidden;display:grid;place-items:center}
+.ap-premium-hero-visual img{height:100%;width:100%;object-fit:contain;object-position:center;max-height:385px;filter:drop-shadow(0 10px 17px #0006)}
+.ap-premium-hero-visual .ap-premium-product-image{object-fit:cover;object-position:59% center;filter:brightness(.94);width:100%;height:100%;position:absolute;inset:0}
+.ap-premium-hero-visual:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#100e0a 0%,transparent 26%),linear-gradient(0deg,#100e0a55,transparent 25%);pointer-events:none}
+.ap-premium-categories,.ap-premium-rail{display:flex;gap:9px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:.9rem 1px .4rem;-webkit-overflow-scrolling:touch;max-width:100%}
+.ap-premium-category{flex:none;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);font:inherit;font-size:.86rem;font-weight:600;min-height:44px;padding:.55rem 1rem;white-space:nowrap}
+.ap-premium-category:first-child{background:#151515;color:#fff4dd;border-color:#151515}
+.ap-premium-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:1rem}
+.ap-premium-section-title h2{font-family:Georgia,'Times New Roman',serif;font-weight:500;font-size:clamp(1.65rem,5.8vw,2.55rem);margin:0;color:var(--text)}
+.ap-premium-section-title h2:after{content:"";display:block;background:#c79a41;width:31px;height:2px;margin:.33em 0 0}
+.ap-premium-all{background:none;color:var(--gold2);font:inherit;font-size:.9rem;font-weight:700;min-height:44px;border:0;padding:.25rem}
+.ap-premium-rail{gap:12px;scroll-snap-type:x proximity;padding-top:10px}
+.ap-premium-tile{flex:0 0 clamp(120px,37vw,210px);min-width:0;scroll-snap-align:start;text-align:left;background:none;border:0;padding:0 0 .45rem;display:flex;flex-direction:column;gap:.35rem;color:var(--text);font:inherit;box-shadow:none}
+.ap-premium-tile-photo{aspect-ratio:4/5;width:100%;border-radius:10px;overflow:hidden;background:var(--panel);display:grid;place-items:center;border:1px solid var(--line)}
+.ap-premium-tile-photo img{width:100%;height:100%;object-fit:contain;display:block}
+.ap-premium-tile-name{font-size:.84rem;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.ap-premium-tile-price{font-size:.95rem;font-weight:800;color:var(--text)}
+#apPublicCatalog .welcome,#customerCatalogView .section-heading{margin-top:1.1rem}
+#apPublicCatalog .ap-home-actions{margin-top:1rem}
+.ap-public-bottom.ap-premium-dock{grid-template-columns:repeat(5,minmax(0,1fr))}
+#customerSection .customer-bottom-nav.ap-premium-dock .customer-tab{min-height:48px;flex:1;white-space:normal}
+.ap-premium-account-menu{display:grid;gap:10px;margin:1rem 0 2rem}
+#customerSection .ap-premium-account-menu .customer-tab{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);padding:12px 14px;box-shadow:none;text-align:left}
+#customerSection .ap-premium-account-menu .customer-tab small{font-size:1rem;color:inherit;font-weight:750}
+#customerSection .ap-premium-account-menu .nav-icon{display:grid;place-items:center;width:24px;color:var(--gold2)}
+#customerSection .ap-premium-account-menu .nav-icon svg{width:25px;height:25px;margin:0}
+body.light #customerSection .customer-bottom-nav.ap-premium-dock,body.light .ap-public-bottom.ap-premium-dock{background:#111!important;color:#fff!important;border-top-color:#c79a41}
+body.light #customerSection .customer-bottom-nav.ap-premium-dock .customer-tab{color:#f2f2f2!important;background:transparent!important}
+body.light #customerSection .customer-bottom-nav.ap-premium-dock .customer-tab.active,body.light .ap-public-bottom.ap-premium-dock [aria-current=page]{color:#f0c96f!important;background:transparent!important}
+@media(min-width:700px){.ap-premium-hero{min-height:340px}.ap-premium-hero-visual .ap-premium-product-image{object-position:center}.ap-premium-tile{flex-basis:200px}}
+@media(prefers-reduced-motion:no-preference){.ap-premium-category,.ap-premium-explore,.ap-premium-tile{transition:filter .16s ease,transform .16s ease}.ap-premium-tile:active,.ap-premium-category:active,.ap-premium-explore:active{transform:scale(.98);filter:brightness(.96)}}
+/* Start the storefront just below the existing compact brand header. */
+main:has(#apPublicCatalog:not([hidden])) ,main:has(#customerSection:not([hidden]) #customerCatalogView:not([hidden])){padding-top:12px}
+#loginSection:has(#apPublicCatalog:not([hidden])),#customerSection:has(#customerCatalogView:not([hidden])){margin-top:0}
+/* Crop and emphasize the actual product photograph, never alter the listing image. */
+.ap-premium-hero-visual .ap-premium-product-image{object-position:70% 28%;transform:scale(1.42);transform-origin:70% 29%}

@@ -1,16 +1,18 @@
 
-const CACHE = 'ap-accesorios-avisos-v79';
+const CACHE = 'ap-accesorios-vitrina-v80';
 
 const FILES = [
   './',
   './index.html',
+  './ap-premium.css?v=1',
+  './ap-premium.js?v=1',
   './styles.css?v=39-header-redes',
   './ap-start-modules.js?v=fb8b2e2b7764',
 
-  './app.js?v=58-rendimiento',
+  './app.js?v=59-vitrina',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
-  './ap-store-modules.js?v=8cc20b9f3d40',
+  './ap-store-modules.js?v=33cb9c532c0f',
 
 
 
@@ -21,8 +23,8 @@ const FILES = [
   './ap-guest-checkout.css?v=10-visual',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=21-opciones',
-  './ap-public-catalog.js?v=17-filtros',
-  './ap-product-share.js?v=2-compra-ficha',
+  './ap-public-catalog.js?v=18-vitrina',
+  './ap-product-share.js?v=3-vitrina',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './ap-account-modules.js?v=d2dd7069c19a',
 

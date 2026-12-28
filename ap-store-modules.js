@@ -2308,7 +2308,7 @@ try { (() => {
       }
     }else if(visible(el('registerSection')))view=visible(el('apCreditIntro'))?'credit':'register';
     else if(visible(el('resetPasswordSection')))view='reset';
-    else view=visible(el('apPublicCatalog'))?'catalog':'login';
+    else view=visible(el('apPublicCatalog'))?(visible(el('apPremiumGuest'))?'home':'catalog'):'login';
     const target=activated&&Date.now()-activated.at<1100?activated.node:null;
     const anchor=visible(target)?target.closest('[data-ap-back-product],[data-ap-customer-order]'):null;
     return {role,view,inner,product,order,profile,edit,y:Math.max(0,window.scrollY),
@@ -2379,8 +2379,9 @@ try { (() => {
         }
       }else if(state.role==='customer'){
         mostrarVistaCliente(state.view,state.view==='apeople'?{vista:state.inner,productoId:state.product,pedidoId:state.order}:{});
-      }else if(state.view==='catalog'||state.view==='login'){
-        showLogin('',state.view==='catalog');
+      }else if(state.view==='catalog'||state.view==='home'||state.view==='login'){
+        showLogin('',state.view!=='login');
+        if(state.view==='catalog')window.apPremium?.guestCatalog();
       }else if(state.view==='reset')showResetPassword();
       else if(state.view==='credit'||state.view==='register'){
         showRegister();
