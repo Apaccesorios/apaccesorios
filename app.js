@@ -159,13 +159,176 @@ function clearDirectCreditAttempt(){
 }
 
 
+// Registered COD retains only opaque digests, a UUID and previously accepted
+// amounts, scoped to the account's cart storage key. No addresses or names.
+let codRefreshRequired=false;
+function codStorageKey(){
+  if(!cartStorageKey||!cartOwner)throw Error('No pudimos preparar la confirmación segura. Vuelve a abrir la app.');
+  return cartStorageKey+':cod-request';
+}
+function readRegisteredCod(){
+  let raw;try{raw=localStorage.getItem(codStorageKey());}catch{throw Error('No pudimos comprobar si existe una confirmación pendiente. Vuelve a abrir la app antes de confirmar.');}
+  if(!raw)return null;
+  const a=JSON.parse(raw);
+  if(!a||!cartIdPattern.test(a.id)||!/^[a-f0-9]{64}$/.test(a.intent||'')||!/^[a-f0-9]{64}$/.test(a.cart||'')||
+     !Number.isSafeInteger(a.gross)||!Number.isSafeInteger(a.net)||a.gross<=0||a.net<=0||a.net>a.gross||
+     typeof a.coupon!=='boolean')throw Error('Hay una confirmación pendiente que no pudimos leer. Consulta Ayuda AP antes de hacer otro pedido.');
+  return a;
+}
+async function codDigest(value){
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value)));
+  return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+}
+function codSortedProducts(rows){
+  return rows.map(r=>({product_id:r.product_id.toLowerCase(),quantity:r.quantity}))
+    .sort((a,b)=>a.product_id.localeCompare(b.product_id));
+}
+async function registeredCodIntent(products,delivery,recipient){
+  const sorted=codSortedProducts(products);
+  const destination={city:delivery.city,address:delivery.address,barrio:delivery.barrio,phone:delivery.phone,
+    reference:delivery.reference||'',instructions:delivery.instructions||''};
+  return {cart:await codDigest(sorted),intent:await codDigest([sorted,destination,recipient.mode,recipient.name||null]),
+    products:sorted,delivery:destination};
+}
+async function reserveRegisteredCod(proposal,live){
+  const key=codStorageKey();
+  if(!Number.isSafeInteger(proposal.gross)||!Number.isSafeInteger(proposal.net)||proposal.gross<=0||proposal.net<=0||proposal.net>proposal.gross)throw Error('No pudimos comprobar el total del pedido.');
+  const write=()=>{
+    if(!live())throw Error('Tu sesión cambió.');
+    const current=readRegisteredCod();
+    if(current){
+      if(current.intent!==proposal.intent||current.gross!==proposal.gross||current.net!==proposal.net||current.coupon!==proposal.coupon)
+        throw Error('Hay otro pedido pendiente de confirmar. Revisa la confirmación anterior antes de continuar.');
+      return current;
+    }
+    const attempt={id:crypto.randomUUID(),intent:proposal.intent,cart:proposal.cart,gross:proposal.gross,net:proposal.net,coupon:proposal.coupon};
+    try{localStorage.setItem(key,JSON.stringify(attempt));}catch{throw Error('No pudimos guardar la confirmación segura. No se envió el pedido. Vuelve a abrir la app.');}
+    if(readRegisteredCod()?.id!==attempt.id)throw Error('No pudimos guardar la confirmación segura. No envíes otro pedido.');
+    return attempt;
+  };
+  return navigator.locks?.request?navigator.locks.request(key,write):write();
+}
+async function clearRegisteredCod(id){
+  const key=codStorageKey();
+  const remove=()=>{try{if(JSON.parse(localStorage.getItem(key))?.id===id)localStorage.removeItem(key);return JSON.parse(localStorage.getItem(key))?.id!==id;}catch{return false;}};
+  return navigator.locks?.request?navigator.locks.request(key,remove):remove();
+}
+function showRegisteredCodRecovery(){
+  const list=document.getElementById('cartItems');
+  if(!list||!cartStorageKey)return;
+  let box=document.getElementById('apRegisteredCodPending');
+  if(!box){
+    box=document.createElement('div');box.id='apRegisteredCodPending';box.className='metric';
+    const text=document.createElement('p');text.className='muted';text.setAttribute('role','status');
+    const button=document.createElement('button');button.type='button';button.className='secondary-btn';button.textContent='Consultar pedido anterior';
+    button.addEventListener('click',()=>void recoverRegisteredCod());
+    const abandon=document.createElement('button');abandon.type='button';abandon.className='secondary-btn';abandon.textContent='Resolver intento anterior';
+    abandon.addEventListener('click',()=>void recoverRegisteredCod(true));
+    box.append(text,button,abandon);list.before(box);
+  }
+  let attempt=null;
+  try{attempt=readRegisteredCod();}catch{box.hidden=false;box.querySelector('p').textContent='No pudimos leer una confirmación pendiente. Consulta Ayuda AP antes de hacer otro pedido.';box.querySelectorAll('button').forEach(b=>b.disabled=true);return;}
+  box.hidden=!attempt;
+  const text=box.querySelector('p');
+  if(attempt&&!text.textContent)text.textContent='Tienes un pedido contra entrega pendiente de confirmación. Consulta su estado antes de volver a comprar.';
+  if(!attempt)text.textContent='';
+  box.querySelectorAll('button').forEach(b=>b.disabled=enviandoPedido||!attempt);
+}
+async function checkRegisteredCodStatus(attempt,live){
+  const result=await supabaseClient.rpc('ap_registered_cod_status',{p_request_id:attempt.id});
+  if(!live())return null;
+  if(result.error)throw result.error;
+  if(result.data==null)return null;
+  if(typeof result.data!=='string'||!cartIdPattern.test(result.data))throw Error('No pudimos comprobar la confirmación del pedido anterior.');
+  return result.data;
+}
+// A rejection in this tab is not proof a parallel retry cannot commit.
+// Tombstone the UUID atomically before releasing the local intent.
+async function closeRejectedRegisteredCod(attempt,live){
+  try{
+    const result=await supabaseClient.rpc('ap_registered_cod_abandon',{p_request_id:attempt.id});
+    if(!live())return 'inactive';
+    if(result.error)return 'blocked';
+    if(typeof result.data==='string'&&cartIdPattern.test(result.data)){
+      await finishRecoveredCod(attempt,result.data,live);
+      return 'recovered';
+    }
+    if(result.data!==null)return 'blocked';
+    return await clearRegisteredCod(attempt.id)?'closed':'blocked';
+  }catch{return 'blocked';}
+}
+async function finishRecoveredCod(attempt,saleId,live){
+  const currentRows=new Map(cartPending);
+  for(const [id,item] of carrito)currentRows.set(id,item.quantity);
+  const hash=await codDigest(codSortedProducts([...currentRows].map(([product_id,quantity])=>({product_id,quantity}))));
+  if(!live())return;
+  const cleared=await clearRegisteredCod(attempt.id);
+  if(!live())return;
+  if(hash===attempt.cart){carrito.clear();cartPending.clear();storeCustomerCart();}
+  volverAlCarrito();cerrarCarrito();renderizarCarrito();
+  showCustomerOrderResult(saleId,false);
+  const notice=document.querySelector('#customerOrderResult [role=status]');
+  if(hash!==attempt.cart&&notice)notice.textContent+=' Tu carrito actual se conservó; revísalo antes de hacer otra compra.';
+  if(!cleared&&notice)notice.textContent+=' No pudimos cerrar el registro local. Consulta el mismo intento antes de otra compra.';
+}
+async function recoverRegisteredCod(abandon=false){
+  if(enviandoPedido||customerSection?.hidden)return;
+  const session=cartSession,owner=cartOwner,live=()=>session===cartSession&&owner===cartOwner&&!customerSection?.hidden;
+  const box=document.getElementById('apRegisteredCodPending'),text=box?.querySelector('p');
+  if(!box||!text)return;
+  if(abandon&&!confirm('¿Quieres resolver y cerrar el intento anterior? Si el pedido ya se registró, te mostraremos ese pedido; si no, ese intento quedará cerrado y podrás hacer uno nuevo.'))return;
+  try{
+    enviandoPedido=true;box.querySelectorAll('button').forEach(b=>b.disabled=true);
+    await cartReady;if(!live())return;
+    const attempt=readRegisteredCod();if(!attempt)return;
+    text.textContent='Comprobando tu pedido anterior…';
+    const {data,error}=await supabaseClient.auth.getSession();
+    if(!live())return;
+    if(error||data?.session?.user?.id!==owner)throw Error('Vuelve a iniciar sesión.');
+    const result=abandon?await supabaseClient.rpc('ap_registered_cod_abandon',{p_request_id:attempt.id}):null;
+    if(!live())return;
+    if(result?.error)throw result.error;
+    const saleId=abandon?result.data:await checkRegisteredCodStatus(attempt,live);
+    if(!live())return;
+    if(typeof saleId==='string'&&cartIdPattern.test(saleId)){await finishRecoveredCod(attempt,saleId,live);return;}
+    if(abandon&&saleId===null){const cleared=await clearRegisteredCod(attempt.id);if(!live())return;if(cleared)notify('Intento anterior cerrado. Puedes revisar tu carrito.');else text.textContent='El intento está cerrado, pero no pudimos quitar su registro local. Reintenta la consulta.';return;}
+    text.textContent='Aún no podemos confirmar el pedido anterior. Reintenta con los mismos productos y datos de entrega, o consulta Ayuda AP antes de comprar otra vez.';
+  }catch{if(live())text.textContent='No pudimos comprobar el pedido anterior. No envíes otro diferente hasta resolverlo. Intenta nuevamente.';}
+  finally{if(live()){enviandoPedido=false;renderizarCarrito();}}
+}
+async function refreshRegisteredCodQuote(live){
+  const ids=[...carrito.keys()];
+  const rows=[];
+  try{
+    for(let i=0;i<ids.length;i+=30){
+      const part=ids.slice(i,i+30);
+      const {data,error}=await supabaseClient.rpc('ap_public_catalogue',{p_ids:part});
+      if(!live())return false;
+      if(error||!Array.isArray(data))return false;
+      rows.push(...data.filter(p=>part.includes(p.id)&&Number(p.sale_price)>0&&Number.isFinite(Number(p.sale_price))));
+    }
+    const balance=await supabaseClient.rpc('ap_referrals_checkout_balance');
+    if(!live()||balance.error)return false;
+    const available=Number(balance.data?.coupons)-Number(balance.data?.reserved);
+    if(!Number.isInteger(available))return false;
+    const current=new Map(rows.map(p=>[p.id,p]));
+    if(ids.some(id=>!current.has(id)))return false;
+    for(const [id,item] of carrito)item.product={...item.product,...current.get(id)};
+    bonoCheckout.available=Math.max(0,available);
+    if(!bonoCheckout.available)bonoCheckout.use=false;
+    codRefreshRequired=false;
+    renderizarCarrito();actualizarResumenCheckout();
+    return true;
+  }catch{return false;}
+}
+
 function clearCustomerCartSession(){
   if(cartOwner||catalogOwner){++catalogRequest;catalogOwner=null;catalogMoreObserver?.disconnect();catalogMoreObserver=null;}
   ++cartSession;
   cartHydration=null;cartReadDone=false;catalogLoadJob=null;catalogueCategoryNames=[];catalogueCategoryJob=null;
   customerCreditPaintedRead=++customerCreditRead;customerCreditConfirmed=null;stopCustomerCreditMotion();
   window.apTransfer?.reset();
-  directCreditAttempt=null;cartOwner=null;cartStorageKey=null;cartReady=Promise.resolve();
+  directCreditAttempt=null;codRefreshRequired=false;cartOwner=null;cartStorageKey=null;cartReady=Promise.resolve();
   cartPending.clear();carrito.clear();orderToFocus=null;
   customerOrders=[];cargandoPedidosCliente=false;
   customerOrdersList?.replaceChildren();
@@ -5583,6 +5746,7 @@ function renderizarCarrito() {
   }
 
   if (!cartItems || !cartTotal || !confirmButton) return;
+  showRegisteredCodRecovery();
   limpiarCarritoClienteUI?.update();
 
   apCartMotion.stopWithin(cartItems);
@@ -6556,6 +6720,8 @@ async function confirmarPedido() {
   const buyerSession=cartSession;
   const checkoutLive=()=>buyerSession===cartSession&&!customerSection?.hidden;
   const transferOrder=tipoPagoSeleccionado==='contado'&&modalidadContadoSeleccionada==='transferencia';
+  const codMode=tipoPagoSeleccionado==='contado'&&modalidadContadoSeleccionada==='contra_entrega';
+  let codAttempt=null,codCleared=true;
 
   const confirmButton =
     document.getElementById('checkoutSubmitBtn');
@@ -6580,6 +6746,23 @@ async function confirmarPedido() {
       throw new Error(
         'Tu sesión ha terminado. Inicia sesión nuevamente para confirmar el pedido.'
       );
+    }
+
+    await cartReady;
+    if(!checkoutLive())return;
+    if(sessionData.session.user.id!==cartOwner)throw Error('Tu sesión cambió. Vuelve a revisar el carrito.');
+    const pendingCod=readRegisteredCod();
+    if(pendingCod&&!codMode){
+      const registered=await checkRegisteredCodStatus(pendingCod,checkoutLive);
+      if(!checkoutLive())return;
+      if(registered){await finishRecoveredCod(pendingCod,registered,checkoutLive);return;}
+      message.textContent='Hay un pedido contra entrega pendiente. Consulta o resuelve el intento anterior antes de hacer otra compra.';
+      return;
+    }
+    if(codMode&&!pendingCod&&codRefreshRequired){
+      const refreshed=await refreshRegisteredCodQuote(checkoutLive);
+      if(checkoutLive())message.textContent=refreshed?'Actualizamos los precios y el bono. Revisa el total y confirma nuevamente.':'No pudimos actualizar el precio. Reintenta o actualiza el carrito.';
+      return;
     }
 
     // VALIDAR CHECKOUT
@@ -6617,11 +6800,28 @@ async function confirmarPedido() {
 
     // CALCULAR TOTAL
 
-    const useReferralCoupon=bonoCheckout.use && (
+    let useReferralCoupon=bonoCheckout.use && (
       tipoPagoSeleccionado==='credito' ||
       (tipoPagoSeleccionado==='contado'&&modalidadContadoSeleccionada==='contra_entrega')
     );
-    const {gross,off,net}=totalBonoCheckout();
+    let {gross,off,net}=totalBonoCheckout();
+    let codProposal=null;
+    if(codMode){
+      const intent=await registeredCodIntent(productosParaEnviar,delivery,destinatario);
+      if(!checkoutLive())return;
+      if(pendingCod&&pendingCod.intent!==intent.intent){
+        const registered=await checkRegisteredCodStatus(pendingCod,checkoutLive);
+        if(!checkoutLive())return;
+        if(registered){await finishRecoveredCod(pendingCod,registered,checkoutLive);return;}
+        message.textContent='Este carrito o entrega cambió. Primero consulta o resuelve el intento anterior; no se ha enviado otro pedido.';
+        return;
+      }
+      if(pendingCod){
+        // Retry the earlier accepted amount and coupon, never a changed total.
+        useReferralCoupon=pendingCod.coupon;gross=pendingCod.gross/100;net=pendingCod.net/100;off=gross-net;
+      }
+      codProposal={...intent,gross:Math.round(gross*100),net:Math.round((useReferralCoupon?net:gross)*100),coupon:useReferralCoupon};
+    }
     const totalEstimado = useReferralCoupon ? net : gross;
     const esCredito=tipoPagoSeleccionado==='credito';
     const frecuenciaCotizada=frecuenciaSeleccionada;
@@ -6693,7 +6893,7 @@ async function confirmarPedido() {
       detallePago+='\nEl flete se paga por separado a la transportadora al recibir.';
     }
     const mensajeConfirmacion =
-      `¿Deseas confirmar tu pedido?\n\n` +
+      (codMode&&pendingCod?'¿Deseas reintentar el mismo pedido anterior? No se enviará dos veces. Se conserva el importe que ya habías aceptado.\n\n':'¿Deseas confirmar tu pedido?\n\n') +
       `Productos diferentes: ${productosParaEnviar.length}\n` +
       (useReferralCoupon ? `Bono de referidos: −${money(off)}\n` : '') +
       `Total estimado: ${money(totalEstimado)}\n\n` +
@@ -6734,35 +6934,20 @@ async function confirmarPedido() {
       }:null;
     if(esCredito)directPayload.p_request_id=await directCreditRequestId(directPayload);
     if(!checkoutLive())return;
+    if(codMode)codAttempt=await reserveRegisteredCod(codProposal,checkoutLive);
+    if(!checkoutLive())return;
     const { data, error } = await supabaseClient.rpc(
-      esCredito ? 'ap_solicitar_compra_credito' : useReferralCoupon ? 'confirmar_pedido_cliente_v6' : 'confirmar_pedido_cliente_v5',
+      esCredito ? 'ap_solicitar_compra_credito' : 'ap_registered_cod_create',
       esCredito ? directPayload : {
-        ...(useReferralCoupon ? {p_expected_merchandise:gross} : {}),
-        p_productos: productosParaEnviar,
-
-        p_payment_type: tipoPagoSeleccionado,
-
-        p_payment_method_id:
-          tipoPagoSeleccionado === 'contado' &&
-          modalidadContadoSeleccionada === 'transferencia'
-            ? medioPagoSeleccionado
-            : null,
-
-        p_repayment_frequency:
-          tipoPagoSeleccionado === 'credito'
-            ? frecuenciaSeleccionada
-            : null,
-
-        p_payment_mode:
-          tipoPagoSeleccionado === 'contado'
-            ? modalidadContadoSeleccionada
-            : null,
-
-        p_proof_path: null,
-        p_recipient_mode: destinatario.mode,
-        p_recipient_name: destinatario.name,
-        p_delivery: delivery,
-        p_confirm_delivery: true
+        p_request_id:codAttempt.id,
+        p_productos:codProposal.products,
+        p_recipient_mode:destinatario.mode,
+        p_recipient_name:destinatario.name||null,
+        p_delivery:codProposal.delivery,
+        p_confirm_delivery:true,
+        p_expected_merchandise:codAttempt.gross/100,
+        p_expected_total:codAttempt.net/100,
+        p_use_coupon:codAttempt.coupon
       }
     );
 
@@ -6780,6 +6965,7 @@ async function confirmarPedido() {
     // ==================================================
 
     if(esCredito)clearDirectCreditAttempt();
+    else if(codAttempt){codCleared=await clearRegisteredCod(codAttempt.id);if(!checkoutLive())return;}
     carrito.clear();
     cartPending.clear();
     storeCustomerCart();
@@ -6827,6 +7013,7 @@ tipoPagoSeleccionado = 'contado';
     if(!transferOrder){
       cerrarCarrito();
       showCustomerOrderResult(data,esCredito);
+      if(!codCleared){const notice=document.querySelector('#customerOrderResult [role=status]');if(notice)notice.textContent+=' No pudimos cerrar el registro local. Consulta el mismo intento antes de otra compra.';}
       void cargarCatalogoClientes();
       return;
     }
@@ -6843,6 +7030,37 @@ tipoPagoSeleccionado = 'contado';
     // ==================================================
 
     if(!checkoutLive())return;
+    if(codAttempt){
+      const detail=String(error?.message||'');
+      const code=String(error?.code||'');
+      if(code==='22023'&&detail.startsWith('AP_COD_PRICE_CHANGED:')){
+        const resolution=await closeRejectedRegisteredCod(codAttempt,checkoutLive);
+        if(!checkoutLive()||resolution==='recovered'||resolution==='inactive')return;
+        if(resolution!=='closed'){message.textContent='Cambió el precio o bono, pero no pudimos resolver el intento anterior. Consulta o resuelve ese intento antes de confirmar otro.';return;}
+        codRefreshRequired=true;
+        message.textContent='El precio o bono cambió. Actualizando el total antes de pedirte una nueva confirmación…';
+        const refreshed=await refreshRegisteredCodQuote(checkoutLive);
+        if(checkoutLive())message.textContent=refreshed?'Cambió el precio o bono. Revisa el nuevo total y confirma nuevamente; no se registró un pedido.':'El precio o bono cambió. No se registró un pedido. Reintenta para actualizar el total.';
+        return;
+      }
+      if(code==='22023'&&detail.startsWith('AP_COD_REQUEST_ABANDONED:')){
+        const cleared=await clearRegisteredCod(codAttempt.id);if(!checkoutLive())return;
+        if(!cleared){message.textContent='El intento anterior está cerrado, pero no pudimos quitar su registro local. Resuélvelo antes de otra compra.';return;}
+        message.textContent='El intento anterior ya está cerrado. Revisa tu carrito y confirma nuevamente.';
+        return;
+      }
+      // Only a transaction-level validation rejection may release the attempt.
+      // A conflict, gateway, timeout, missing body or unknown code remains uncertain.
+      if(code==='P0001'||(code==='22023'&&!detail.startsWith('AP_COD_REQUEST_CONFLICT:'))){
+        const resolution=await closeRejectedRegisteredCod(codAttempt,checkoutLive);
+        if(!checkoutLive()||resolution==='recovered'||resolution==='inactive')return;
+        if(resolution!=='closed'){message.textContent='No pudimos resolver el intento anterior. Consulta o resuelve ese intento antes de otra compra.';return;}
+        message.textContent='No se registró el pedido. '+(detail||'Revisa el carrito e intenta nuevamente.');
+        return;
+      }
+      message.textContent='No recibimos la confirmación del pedido. Consulta el intento anterior o vuelve a confirmar exactamente el mismo pedido; no se duplicará.';
+      return;
+    }
     console.error('Error confirmando pedido:', error);
 
     let mensajeError =

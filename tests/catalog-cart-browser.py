@@ -32,8 +32,9 @@ window.supabase={createClient:()=>({
  },
  rpc:async(name,p)=>{
    if(name==='ap_public_catalogue_v2')return {data:catalog.map(p=>({...p,available:true}))};
+   if(name==='ap_public_catalogue')return {data:catalog.filter(row=>p.p_ids.includes(row.id)).map(p=>({...p,available:true}))};
    APCase.calls.push(name);
-   if(name==='confirmar_pedido_cliente_v5'){
+   if(name==='ap_registered_cod_create'){
      if(APCase.defer)await new Promise(resolve=>{APCase.finish=resolve;});
      return {data:id(501)};
    }
@@ -67,6 +68,7 @@ with sync_playwright() as pw:
         errors=[]
         page.on('pageerror',lambda error:errors.append(str(error)))
         page.goto(url)
+        page.locator('.customer-bottom-nav [data-customer-view=catalog]').click()
         catalog=page.locator('#customerCatalog')
         count=page.locator('#cartFloatingCount')
         expect(catalog.get_by_text('Reloj edición clásica')).to_be_visible()
@@ -97,11 +99,11 @@ with sync_playwright() as pw:
         setup_checkout(page)
         expect(page.locator('#customerCartModal')).to_be_hidden()
         result=page.locator('#customerOrderResult')
-        expect(result.get_by_role('status')).to_contain_text('Pedido registrado')
+        expect(result.get_by_role('status')).to_contain_text('Pendiente de confirmación')
         assert page.evaluate("k=>localStorage.getItem(k)",keys[0]) is None
         result.get_by_role('button',name='Ver pedido').click()
         target=page.locator('[data-ap-customer-order="00000000-0000-4000-8000-000000000501"]')
-        expect(target).to_be_focused()
+        expect(target.locator('.ap-order-fold > summary')).to_be_focused()
         page.get_by_role('button',name='Catálogo',exact=True).click()
         expect(catalog.get_by_text('Reloj edición clásica')).to_be_visible()
         catalog.locator('article').filter(has_text='Reloj edición clásica').get_by_role('button',name='Agregar al carrito').click()

@@ -44,7 +44,7 @@ window.supabase={createClient:()=>({
    if(name==='ap_transfer_get')return {data:{...reservation,state:APCase.proof?'proof_pending':'awaiting_payment',payment_method:APCase.proof?null:reservation.payment_method}};
    if(name==='ap_transfer_overview')return {data:APCase.reserveArgs?[{sale_id:id(501),state:APCase.proof?'proof_pending':'awaiting_payment'}]:[]};
    if(name==='ap_transfer_attach_proof'){APCase.proof=p;return {data:{...reservation,state:'proof_pending',payment_method:null}};}
-   if(name==='confirmar_pedido_cliente_v5'){
+   if(name==='ap_registered_cod_create'){
      if(APCase.malformedCash)return {data:{status:'unknown'}};
      if(APCase.defer)await new Promise(resolve=>{APCase.finish=resolve;});
      return {data:id(501)};
@@ -124,7 +124,7 @@ with sync_playwright() as pw:
   pg.once('dialog',lambda prompt:prompt.accept())
   pg.evaluate("void confirmarPedido()")
   expect(pg.locator('#checkoutMessage')).to_contain_text('No recibimos la confirmación del pedido')
-  assert pg.evaluate("carrito.size===1 && APCase.calls.includes('confirmar_pedido_cliente_v5')")
+  assert pg.evaluate("carrito.size===1 && APCase.calls.includes('ap_registered_cod_create')")
   expect(pg.locator('#customerOrderResult')).to_have_count(0)
   pg.once('dialog',lambda prompt:prompt.accept())
   pg.evaluate("APCase.malformedCash=false; void confirmarPedido()")

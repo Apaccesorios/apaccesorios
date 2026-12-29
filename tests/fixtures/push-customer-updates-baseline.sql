@@ -1,0 +1,8 @@
+create role anon; create role authenticated; create role ap_guest; create role service_role;
+create schema ap_push_private; create schema vault; create schema net;
+create table vault.decrypted_secrets(name text,decrypted_secret text);insert into vault.decrypted_secrets values('ap_push_dispatch_v1','fake');
+create table net.called(id int);create function net.http_post(url text,body jsonb,headers jsonb,timeout_milliseconds integer) returns bigint language plpgsql as $$begin insert into net.called values(1);return 1;end$$;
+create table public.profiles(id uuid primary key,role text);create table public.customers(id uuid primary key,user_id uuid);create table public.ap_push_devices(id uuid primary key,user_id uuid,endpoint text,p256dh text,auth_key text);
+create table public.sales(id uuid primary key,customer_id uuid,status text);create table public.credit_applications(id uuid primary key,customer_id uuid,status text);create table public.sale_payment_proofs(id uuid primary key,sale_id uuid,customer_id uuid,status text);create table public.payment_submissions(id uuid primary key,customer_id uuid,status text);
+create table ap_push_private.settings(singleton boolean primary key,owner_enabled boolean,business_enabled boolean,credit_payments_enabled boolean,order_dispatch_enabled boolean,owner_recipient uuid,dispatch_url text);
+create table ap_push_private.jobs(id uuid primary key default gen_random_uuid(),device_id uuid,event_key text,audience text,message text,finished_at timestamptz,ready_at timestamptz default now(),created_at timestamptz default now(),tries int default 0,lease_id uuid,unique(device_id,event_key));grant usage on schema ap_push_private to service_role;grant all on all tables in schema ap_push_private,public to service_role;
