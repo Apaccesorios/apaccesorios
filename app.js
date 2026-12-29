@@ -244,11 +244,16 @@ function focusNewCustomerOrder(){
 }
 function showCustomerOrderResult(id,directCredit=false){
   document.getElementById('customerOrderResult')?.remove();
-  if(!customerCatalogView||customerSection?.hidden)return;
+  if(typeof id!=='string'||!cartIdPattern.test(id)||!customerCatalogView||customerSection?.hidden)return;
   const result=document.createElement('section');
   result.id='customerOrderResult';result.className='metric';
+  const header=document.createElement('div');header.className='ap-order-motion-title';
+  const mark=document.createElement('span');mark.className='ap-order-motion-mark';mark.setAttribute('aria-hidden','true');mark.textContent='✓';
+  const title=document.createElement('strong');title.textContent=directCredit?'Solicitud recibida · Pendiente de aprobación':'Pedido recibido';
+  header.append(mark,title);
   const notice=document.createElement('p');notice.setAttribute('role','status');
-  notice.textContent=directCredit?'Solicitud de compra a crédito enviada. AP la revisará manualmente; todavía no tienes una deuda por este pedido.':'¡Pedido registrado! Ya puedes consultar su estado.';
+  const reference='Pedido #'+id.slice(0,8)+'. ';
+  notice.textContent=reference+(directCredit?'Solicitud de compra a crédito enviada. AP la revisará manualmente; todavía no tienes una deuda por este pedido.':'Pendiente de confirmación. Ya puedes consultar su estado.');
   const view=document.createElement('button');view.type='button';view.className='secondary-btn';view.textContent='Ver pedido';
   const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='secondary-btn';dismiss.textContent='Cerrar aviso';
   view.addEventListener('click',()=>{
@@ -259,7 +264,7 @@ function showCustomerOrderResult(id,directCredit=false){
   });
   dismiss.addEventListener('click',()=>result.remove());
   const actions=document.createElement('div');actions.className='ap-profile-buttons';actions.append(view,dismiss);
-  result.append(notice,actions);customerCatalogView.before(result);
+  result.append(header,notice,actions);customerCatalogView.before(result);
   view.focus({preventScroll:true});
   result.scrollIntoView({block:'nearest'});
 }
@@ -5470,6 +5475,7 @@ function renderizarCarrito() {
 
 async function abrirCheckout() {
   if (carrito.size === 0 || enviandoPedido) return;
+  document.getElementById('customerOrderResult')?.remove();
 
   checkoutAbierto = true;
   limpiarCarritoClienteUI?.update();

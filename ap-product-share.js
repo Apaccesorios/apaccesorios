@@ -290,6 +290,7 @@
   });
   detail.addEventListener('close',()=>{
     if(detail.open)return;
+    cancelOpeningMotion();
     ++detailRequest;purchaseBusy=false;purchaseButton=null;quantityControl=null;
     const url=new URL(location.href);
     if(url.searchParams.has('producto')){
@@ -297,6 +298,106 @@
       history.replaceState(history.state,'',url.href);
     }
   });
+  // Capture geometry only for a genuine catalogue/title or novelty-tile open.
+  // Opening the image viewer, sharing, and direct links stay exactly as before.
+  let clickedPhoto=null,openingMotion=null;
+  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function visibleRect(element,container){
+    if(!element?.isConnected||element.closest('[hidden]'))return null;
+    const r=element.getBoundingClientRect(), bounds=container.getBoundingClientRect();
+    return r.width>0&&r.height>0&&r.left>=Math.max(0,bounds.left)-2&&
+      r.top>=Math.max(0,bounds.top)-2&&r.right<=Math.min(innerWidth,bounds.right)+2&&
+      r.bottom<=Math.min(innerHeight,bounds.bottom)+2?r:null;
+  }
+  document.addEventListener('click',event=>{
+    if(!event.isTrusted||detail.open||reducedMotion.matches)return;
+    const opener=event.target instanceof Element?event.target.closest('.ap-catalog-name,.ap-premium-tile'):null;
+    const card=opener?.closest('.ap-catalog-card,.ap-premium-tile');
+    const region=card?.querySelector('.ap-catalog-image,.ap-premium-tile-photo');
+    if(!region)return;
+    for(const image of region.querySelectorAll('img')){
+      const rect=visibleRect(image,region);
+      if(!rect||!image.complete||!image.naturalWidth||!image.currentSrc)continue;
+      const origin={rect,src:image.currentSrc,id:card.dataset.apBackProduct||'',at:performance.now()};
+      clickedPhoto=origin;
+      // The existing click handler calls open synchronously. Do not retain a
+      // source for links, retries, programmatic opens, or a different product.
+      setTimeout(()=>{if(clickedPhoto===origin)clickedPhoto=null;},0);
+      break;
+    }
+  },true);
+  function cancelOpeningMotion(){openingMotion?.();}
+  function animateOpeningPhoto(origin,product,epoch){
+    const cover=validCover(product.image_url),photo=detail.querySelector('.ap-product-detail-photo');
+    const target=photo?.querySelector('img');
+    if(!origin||!cover||!target||reducedMotion.matches||!target.animate)return;
+    const preview=window.apProductGallery?.preview?.(cover);
+    if(origin.src!==cover&&origin.src!==preview)return;
+    const deadline=origin.at+650;
+    if(performance.now()>=deadline)return;
+    let layer=null,copy=null,flight=null,reveal=null,timer=0,started=false,disposed=false;
+    const current=()=>!disposed&&detail.open&&detailRequest===epoch&&target.isConnected&&
+      !reducedMotion.matches&&performance.now()<deadline;
+    const dispose=()=>{
+      if(disposed)return;disposed=true;
+      clearTimeout(timer);
+      target.removeEventListener('load',ready);
+      target.removeEventListener('error',dispose);
+      copy?.removeEventListener('load',begin);
+      copy?.removeEventListener('error',dispose);
+      detail.removeEventListener('pointerdown',dispose,true);
+      detail.removeEventListener('keydown',dispose,true);
+      detail.removeEventListener('scroll',dispose);
+      window.removeEventListener('resize',dispose);
+      reducedMotion.removeEventListener?.('change',dispose);
+      flight?.cancel();reveal?.cancel();layer?.remove();
+      if(openingMotion===dispose)openingMotion=null;
+    };
+    openingMotion=dispose;
+    // The dialog opens immediately, even during a slow network request.
+    // Only animate a loaded, matching photograph while the user's gesture is recent.
+    timer=setTimeout(dispose,Math.max(0,deadline-performance.now()));
+    detail.addEventListener('pointerdown',dispose,true);
+    detail.addEventListener('keydown',dispose,true);
+    detail.addEventListener('scroll',dispose,{passive:true});
+    window.addEventListener('resize',dispose,{passive:true});
+    reducedMotion.addEventListener?.('change',dispose);
+    function begin(){
+      if(started)return;
+      if(!current()||!target.complete||!target.naturalWidth||target.currentSrc!==origin.src){dispose();return;}
+      if(!copy.complete||!copy.naturalWidth)return;
+      const to=photo.getBoundingClientRect(),from=origin.rect;
+      // Skip geometry that is no longer on-screen or not really enlarging.
+      if(to.width<=from.width||to.height<=0||to.left<0||to.right>innerWidth+1||
+        to.top<0||to.bottom>innerHeight+1){dispose();return;}
+      started=true;clearTimeout(timer);
+      const rectFrame=(r,opacity)=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',opacity});
+      Object.assign(layer.style,rectFrame(to,1));
+      detail.append(layer);
+      try{
+        const duration=280,easing='cubic-bezier(.2,.75,.25,1)';
+        flight=layer.animate([rectFrame(from,1),{...rectFrame(to,1),offset:.8},rectFrame(to,0)],{duration,easing,fill:'both'});
+        reveal=target.animate([{opacity:0},{opacity:0,offset:.7},{opacity:1}],{duration,easing});
+        flight.finished.then(dispose,dispose);
+      }catch{dispose();}
+    }
+    function ready(){
+      if(!current()){dispose();return;}
+      if(!target.complete||!target.naturalWidth)return;
+      if(target.currentSrc!==origin.src){dispose();return;}
+      // A pointer-inert, inaccessible copy of the same loaded public image
+      // floats in the dialog's top layer. No real controls move or become blocked.
+      if(copy)return;
+      layer=node('div','','ap-detail-opening-layer');layer.setAttribute('aria-hidden','true');
+      copy=node('img');copy.alt='';copy.draggable=false;copy.decoding='async';
+      copy.addEventListener('load',begin,{once:true});copy.addEventListener('error',dispose,{once:true});
+      layer.append(copy);copy.src=origin.src;
+      if(copy.complete&&copy.naturalWidth)begin();
+    }
+    target.addEventListener('load',ready,{once:true});
+    target.addEventListener('error',dispose,{once:true});
+    ready();
+  }
   function validCover(value){
     try{
       const url=new URL(value);
@@ -426,6 +527,8 @@
     };
   }
   async function showDetail(id){
+    const captured=clickedPhoto;clickedPhoto=null;cancelOpeningMotion();
+    const origin=captured&&(!captured.id||captured.id===id)?captured:null;
     const epoch=++detailRequest;purchaseBusy=false;purchaseButton=null;quantityControl=null;
     const name=detailName,status=detailStatus,body=detailBody;
     // Return the single live-status region to its loading position before clearing
@@ -486,6 +589,7 @@
       const description=node('section','','ap-detail-description');
       description.append(node('h4','Descripción'),node('p',p.description?String(p.description):'Sin descripción adicional.','ap-product-detail-description'));
       info.append(description);body.append(info);syncPurchaseButton();
+      animateOpeningPhoto(origin,p,epoch);
     }catch{
       if(!detail.open||epoch!==detailRequest)return;
       detailHeader.prepend(name);name.classList.remove('ap-detail-name');

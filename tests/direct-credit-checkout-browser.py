@@ -124,6 +124,9 @@ with sync_playwright() as pw:
    confirm.click()
    expect(d).to_have_count(0)
    expect(pg.locator('#customerOrderResult')).to_contain_text('Solicitud de compra a crédito enviada')
+   expect(pg.locator('#customerOrderResult')).to_contain_text('Solicitud recibida · Pendiente de aprobación')
+   expect(pg.locator('#customerOrderResult')).to_contain_text('todavía no tienes una deuda')
+   expect(pg.locator('#customerOrderResult .ap-order-motion-mark')).to_be_visible()
    pg.wait_for_function("t=>APCase.creditArgs?.p_expected_total===t && APCase.creditArgs?.p_frequency===APCase.quoteArgs?.p_frequency && APCase.creditArgs.p_accept_terms===true && APCase.creditArgs.p_terms_version==='AP-CREDITO-DIRECTO-1' && typeof APCase.creditArgs.p_request_id==='string'",arg=total)
   pg.locator('#customerCatalog article').first.get_by_role('button',name='Agregar al carrito').click()
   pg.evaluate("""() => {

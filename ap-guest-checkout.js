@@ -85,7 +85,7 @@
       </div>
     </section>
     <section data-gc-done hidden>
-      <h3>Pedido registrado</h3><p data-gc-receipt></p>
+      <div class="ap-order-motion-title"><span class="ap-order-motion-mark" data-gc-order-check aria-hidden="true" hidden>✓</span><h3>Pedido registrado</h3></div><p data-gc-receipt></p>
       <div data-gc-detail-status></div>
       <div data-gc-detail-help></div>
       <div data-gc-posventa></div>
@@ -239,6 +239,9 @@
     watchOrders=true;scheduleShipmentPoll();
     say(recovered?(retained?'Encontramos tu pedido anterior. Conservamos los cambios que hiciste en el carrito.':'Encontramos el mismo pedido. No necesitas confirmarlo otra vez.'):'');
     displayOrder(confirmed);
+    if(stage==='done'&&confirmed.payment_mode==='contra_entrega'&&orderSteps.includes(orderPhase(confirmed))){
+      q('order-check').hidden=false;
+    }
   }
   async function lookupAttempt(api,attempt){
     const {data,error}=await api.rpc('ap_guest_order_for_attempt',{p_request_id:attempt.id});
@@ -707,6 +710,7 @@
     host.replaceChildren(details);
   }
   function displayOrder(value){
+    q('order-check').hidden=true;
     clearTimeout(expiryTimer);order=value;proof=null;q('proof').value='';
     for(const {box,clear,section} of trackingBlocks){clear();box.open=section==='done';box.hidden=false;}
     q('account').replaceChildren();q('account').hidden=true;
@@ -718,6 +722,7 @@
     showPart('done');
   }
   function renderDoneStatus(value,keepControls=false){
+    if(!orderSteps.includes(orderPhase(value)))q('order-check').hidden=true;
     order=value;
     const ending=value.sale_id.slice(0,8);
     q('receipt').textContent='Pedido #'+ending+' · '+money(value.total)+'. '+statusText(value)+'.';
@@ -1055,7 +1060,7 @@
     for(const {box,clear} of trackingBlocks){clear();box.open=false;box.hidden=true;}
     q('delivery').reset();q('payment').reset();q('proof').value='';
     q('status').textContent='';q('posventa').replaceChildren();clearHistory();q('account').replaceChildren();q('items').replaceChildren();
-    q('progress').replaceChildren();q('transfer-progress').replaceChildren();
+    q('progress').replaceChildren();q('transfer-progress').replaceChildren();q('order-check').hidden=true;
     for(const part of ['detail','transfer']){const help=q(part+'-help');help.replaceChildren();delete help.dataset.sale;}
     q('challenge').replaceChildren();
     if(opening?.isConnected&&guestOnly())opening.focus({preventScroll:true});

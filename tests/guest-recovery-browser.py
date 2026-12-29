@@ -20,7 +20,7 @@ stub=stub.replace("if(name==='ap_guest_order_for_attempt')return {data:null};","
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ['CHROMIUM_PATH'],args=['--no-sandbox'])
  for width,payment,action,next_step in [(320,'Pago contra entrega','Confirmar pedido','Pedido registrado'),(390,'Transferencia o consignación','Reservar para transferir','Transferencia del pedido'),(1024,'Pago contra entrega','Confirmar pedido','Pedido registrado')]:
-  c=b.new_context(viewport={'width':width,'height':844},service_workers='block')
+  c=b.new_context(viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce' if width==320 else 'no-preference')
   c.route('**/vendor/supabase-2.120.1.js*',lambda r:r.fulfill(content_type='application/javascript',body=stub))
   c.route('https://edazffbsoslkwprogdiv.supabase.co/**',lambda r:r.abort())
   c.route('**/ap-public-catalog.js*',lambda r:r.fulfill(content_type='application/javascript',body=''))
@@ -32,6 +32,7 @@ with sync_playwright() as pw:
   p.evaluate('GC.drop=true')
   d.get_by_role('button',name=action,exact=True).evaluate('(b)=>{b.click(); b.click();}')
   expect(d.get_by_text('No pudimos confirmar el pedido.',exact=False)).to_be_visible()
+  expect(d.locator('.ap-order-motion-mark:visible')).to_have_count(0)
   assert p.evaluate("GC.calls.filter(c=>c[0]==='ap_guest_order_create').length")==1
   marker=p.evaluate("JSON.parse(sessionStorage.getItem('ap-guest-pending-request-v1'))")
   assert set(marker)=={'id','cart'} and 'Invitada Prueba' not in str(marker)
@@ -53,6 +54,14 @@ with sync_playwright() as pw:
    expect(d).to_be_hidden()
    p.evaluate('guestOpen()')
   expect(d.get_by_role('heading',name=next_step)).to_be_visible()
+  mark=d.locator('.ap-order-motion-mark')
+  if width==390:
+   expect(mark).to_be_hidden()
+  else:
+   expect(mark).to_be_visible()
+   expect(d.locator('[data-gc-receipt]')).to_contain_text('Pedido #00000000')
+   assert mark.evaluate('e=>getComputedStyle(e).animationName')==('none' if width==320 else 'ap-order-receipt-arrive')
+
   expect(d.get_by_text('Encontramos',exact=False)).to_be_visible()
   assert p.evaluate("sessionStorage.getItem('ap-guest-pending-request-v1')") is None
   assert p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('test:order:')).length")==1

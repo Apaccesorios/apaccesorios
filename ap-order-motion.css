@@ -1,0 +1,31 @@
+/* A receipt cue only; never blocks payment instructions or navigation. */
+.ap-order-motion-title {
+  display:flex;
+  align-items:center;
+  gap:.6rem;
+  min-width:0;
+}
+.ap-order-motion-title h3 { margin:0; }
+.ap-order-motion-mark:not([hidden]) {
+  flex:none;
+  display:inline-grid;
+  place-items:center;
+  width:2rem;
+  height:2rem;
+  border:1px solid var(--gold);
+  border-radius:50%;
+  color:var(--gold2);
+  background:var(--panel);
+  font-size:1.15rem;
+  font-weight:800;
+  line-height:1;
+  animation:ap-order-receipt-arrive 420ms cubic-bezier(.2,.75,.3,1) both;
+}
+@keyframes ap-order-receipt-arrive {
+  from { opacity:.25; transform:scale(.72); }
+  65% { opacity:1; transform:scale(1.08); }
+  to { opacity:1; transform:scale(1); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ap-order-motion-mark:not([hidden]) { animation:none; }
+}

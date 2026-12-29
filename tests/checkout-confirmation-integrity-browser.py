@@ -59,7 +59,7 @@ B='00000000-0000-4000-8000-000000000002'
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (320,390,1024):
-  ctx=b.new_context(viewport={'width':width,'height':800},service_workers='block')
+  ctx=b.new_context(viewport={'width':width,'height':800},service_workers='block',reduced_motion='reduce' if width==320 else 'no-preference')
   ctx.route('**/vendor/supabase-2.120.1.js*',lambda r:r.fulfill(content_type='application/javascript',body=stub))
   ctx.route('https://edazffbsoslkwprogdiv.supabase.co/**',lambda r:r.abort())
   pg=ctx.new_page();errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
@@ -89,6 +89,7 @@ with sync_playwright() as pw:
   pg.evaluate("APCase.malformedReserve=false; void confirmarPedido()")
   d=pg.get_by_role('dialog',name='Pago por transferencia')
   expect(d).to_be_visible()
+  expect(pg.locator('.ap-order-motion-mark:visible')).to_have_count(0)
   expect(d.get_by_text('1122334455')).to_be_visible()
   expect(d).to_contain_text('El flete no está incluido')
   assert not pg.evaluate("APCase.calls.includes('upload') || !APCase.reserveArgs || APCase.reserveArgs.p_expected_total!==30000")
@@ -126,7 +127,15 @@ with sync_playwright() as pw:
   expect(pg.locator('#customerOrderResult')).to_have_count(0)
   pg.once('dialog',lambda prompt:prompt.accept())
   pg.evaluate("APCase.malformedCash=false; void confirmarPedido()")
-  expect(pg.locator('#customerOrderResult')).to_be_visible()
+  result=pg.locator('#customerOrderResult')
+  expect(result).to_be_visible()
+  expect(result.get_by_role('status')).to_contain_text('Pedido #00000000. Pendiente de confirmación.')
+  mark=result.locator('.ap-order-motion-mark')
+  expect(mark).to_be_visible()
+  expect(mark).to_have_attribute('aria-hidden','true')
+  assert mark.evaluate('e=>getComputedStyle(e).animationName')==('none' if width==320 else 'ap-order-receipt-arrive')
+  result.get_by_role('button',name='Ver pedido').click()
+  expect(pg.locator('#customerOrdersView')).to_be_visible()
   assert pg.evaluate("carrito.size===0")
   assert not errors,errors
   ctx.close()

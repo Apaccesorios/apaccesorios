@@ -210,7 +210,11 @@
     buy.append(add);card.append(image,info,buy);
     return card;
   }
-  async function load(reset){
+  let lastRequestedCategory=category.value;
+  async function load(reset,fromCategory=false){
+    const animateCategory=reset&&fromCategory&&category.value!==lastRequestedCategory;
+    lastRequestedCategory=category.value;
+    if(reset)window.apCategoryMotion?.stop(result);
     syncReset();
     const token=++request;
     offset=reset?0:offset;
@@ -244,6 +248,7 @@
         rows.forEach((p,index)=>fragment.append(row(p,offset+index)));
         if(reset)result.replaceChildren(fragment);else result.append(fragment);
       }
+      if(animateCategory)window.apCategoryMotion?.reveal(result);
       if(isHome)writeSnapshot(rows);
       document.dispatchEvent(new Event('ap:catalogue-ready'));
       offset+=data.length;more.hidden=data.length<size;
@@ -331,9 +336,9 @@
   more.addEventListener('click',()=>void load(false));
   query.addEventListener('input',()=>{
     // Invalidate old search responses immediately; don't wait for the debounce.
-    ++request;syncReset();clearTimeout(debounce);debounce=setTimeout(()=>void load(true),250);
+    ++request;window.apCategoryMotion?.stop(result);syncReset();clearTimeout(debounce);debounce=setTimeout(()=>void load(true),250);
   });
-  category.addEventListener('change',()=>{clearTimeout(debounce);void load(true);});
+  category.addEventListener('change',()=>{clearTimeout(debounce);void load(true,true);});
   sort?.addEventListener('change',()=>{clearTimeout(debounce);void load(true);});
   resetFilters?.addEventListener('click',()=>{
     clearTimeout(debounce);

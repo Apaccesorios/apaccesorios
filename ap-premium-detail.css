@@ -201,3 +201,25 @@
 @media (min-width:700px){
   #apProductDetail .ap-product-detail-photo{aspect-ratio:1.4}
 }
+
+/* Decorative shared-photo transition only. The real image and all buttons
+   remain in their original document flow, focus order and tap targets. */
+#apProductDetail > .ap-detail-opening-layer {
+  position:fixed;
+  pointer-events:none;
+  z-index:100;
+  overflow:hidden;
+  border-radius:14px;
+  background:var(--bg);
+}
+#apProductDetail > .ap-detail-opening-layer img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+  pointer-events:none;
+}
+@media (prefers-reduced-motion:reduce){
+  #apProductDetail > .ap-detail-opening-layer{display:none!important}
+}

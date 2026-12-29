@@ -117,6 +117,46 @@
     return groups;
   }
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  // One compositor-only reveal after the new result cards already exist.
+  // Nothing waits on it, and replacing a selection cancels the last effect.
+  let categoryReveal=null;
+  function stopCategoryReveal(target){
+    if(!categoryReveal|| (target&&categoryReveal.target!==target))return;
+    categoryReveal.effect.cancel();categoryReveal=null;
+  }
+  function revealCategory(target){
+    stopCategoryReveal();
+    if(motion.matches||!visible(target)||typeof target.animate!=='function')return;
+    if(!target.querySelector('.ap-public-product,.customer-product'))return;
+    const effect=target.animate([
+      {opacity:.91,transform:'translateY(4px)'},
+      {opacity:1,transform:'translateY(0)'}
+    ],{duration:170,easing:'cubic-bezier(.2,.75,.25,1)'});
+    effect.id='ap-category-reveal';
+    categoryReveal={target,effect};
+    effect.onfinish=()=>{if(categoryReveal?.effect===effect)categoryReveal=null;};
+  }
+  window.apCategoryMotion={reveal:revealCategory,stop:stopCategoryReveal};
+  motion.addEventListener?.('change',()=>{if(motion.matches)stopCategoryReveal();});
+  const customerCategorySelect=el('customerCategory'), customerGrid=el('customerCatalog');
+  let latestCustomerCategory=customerCategorySelect?.value;
+  customerCategorySelect?.addEventListener('change',()=>{
+    const selection=customerCategorySelect.value;
+    if(selection!==latestCustomerCategory)revealCategory(customerGrid);
+    latestCustomerCategory=selection;
+  });
+  customerGrid?.addEventListener('click',()=>{
+    if(latestCustomerCategory===customerCategorySelect?.value)return;
+    latestCustomerCategory=customerCategorySelect?.value;
+    stopCategoryReveal(customerGrid);
+  });
+  for(const [id,event] of [['customerSearch','input'],['customerSort','change']]){
+    el(id)?.addEventListener(event,()=>{
+      latestCustomerCategory=customerCategorySelect?.value;
+      stopCategoryReveal(customerGrid);
+    });
+  }
+
   const heroStates=[];
   const heroInterval=6500;
   function heroVisible(s){
