@@ -48,13 +48,14 @@ with sync_playwright() as pw:
   page.goto(f'http://127.0.0.1:{srv.server_port}')
   page.wait_for_function("typeof apProductGallery==='object'")
   page.evaluate("showCustomer({full_name:'Comprador de prueba'})")
+  page.locator('.customer-bottom-nav [data-customer-view=catalog]').click()
   cards=page.locator('.customer-product')
   expect(cards).to_have_count(4)
   cards.first.scroll_into_view_if_needed()
   expect(cards.first.locator('.ap-gallery-dot')).to_have_count(3)
   expect(cards.nth(1).locator('.ap-gallery-dot')).to_have_count(0)
   # Proposal 2: the full description moves into the detail sheet; the
-  # list retains square photos, adjacent prices and aligned compact actions.
+  # list retains 3:4 portrait photos, adjacent prices and aligned compact actions.
   get_layout="""(cards)=>cards.map(card=>{
    const rect=sel=>{const r=card.querySelector(sel).getBoundingClientRect();return [r.y,r.height]};
    const photo=card.querySelector('.ap-gallery-frame img');
@@ -75,7 +76,7 @@ with sync_playwright() as pw:
     assert a['bottom']<2,result
     same_row=[x for x in result if abs(x['card'][0]-a['card'][0])<1]
     for x in same_row:
-     assert abs(a['imageWidth']-a['imageHeight'])<1,result
+     assert abs(a['imageWidth']*4/3-a['imageHeight'])<1,result
      assert 0<=a['price'][0]-a['title'][0]-a['title'][1]<4,result
      for field in ['card','strip','opinions','cart']:
       assert all(abs(p-q)<1 for p,q in zip(x[field],a[field])),(mode, field,x,a)
@@ -97,4 +98,4 @@ with sync_playwright() as pw:
   assert not errors,errors
   ctx.close()
  b.close()
- print('OK: full-width photo crop, square photos and compact actions aligned, full description, viewer/cart/APeople accessible on 320/390/1024px in both themes.')
+ print('OK: full-width photo crop, 3:4 portrait photos and compact actions aligned, full description, viewer/cart/APeople accessible on 320/390/1024px in both themes.')

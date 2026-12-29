@@ -9,7 +9,7 @@
   box-shadow:0 2px 8px #00000014;
 }
 .ap-catalog-image{
-  position:relative;min-width:0;width:100%;aspect-ratio:1/1;overflow:hidden;flex:none;
+  position:relative;min-width:0;width:100%;aspect-ratio:3/4;overflow:hidden;flex:none;
   background:var(--bg);display:grid;place-items:stretch;
 }
 .ap-catalog-image > .ap-public-photo,.ap-catalog-image > .ap-gallery-shell,.ap-catalog-image > .ap-gallery {

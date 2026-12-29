@@ -57,7 +57,7 @@ def validate_layout(cards,width,role,page):
             assert a['image'][2]>=a['card'][2]-3,(role,width,rows)
             assert a['photo'] is None or (a['fit']=='cover' and abs(a['photo'][2]-a['image'][2])<1 and abs(a['photo'][3]-a['image'][3])<1),(role,width,rows)
             assert a['scroll']<=1,(role,width,rows)
-            assert abs(a['image'][2]-a['image'][3])<1,(role,width,rows)
+            assert abs(a['image'][2]*4/3-a['image'][3])<1,(role,width,rows)
             assert a['image'][3]>a['card'][3]*.50,(role,width,rows)
             assert a['priceSize']<=a['labelSize'] and 0<=a['price'][1]-a['title'][1]-a['title'][3]<4,(role,width,rows)
             assert a['button'][2]>=44 and (a['inner'] is None or a['button'][3]>=44),(role,width,rows)

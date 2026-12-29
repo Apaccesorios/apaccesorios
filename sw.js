@@ -1,11 +1,11 @@
 
-const CACHE = 'ap-accesorios-vitrina-v89';
+const CACHE = 'ap-accesorios-vitrina-v90';
 
 const FILES = [
   './',
   './index.html',
   './ap-premium.css?v=6-inicio',
-  './ap-premium-catalog.css?v=2-foto-carrito',
+  './ap-premium-catalog.css?v=3-foto-vertical',
   './ap-premium-detail.css?v=2-motion',
   './ap-order-motion.css?v=1',
   './ap-premium.js?v=4-motion',
