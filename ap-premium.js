@@ -86,7 +86,8 @@
     rail.replaceChildren();
     for(const p of rows){
       const card=make('button','ap-premium-tile');card.type='button';
-      card.setAttribute('aria-label','Ver producto: '+p.name);
+      const label=apCatalogDisplayName(p);
+      card.setAttribute('aria-label','Ver producto: '+label);
       const photo=make('div','ap-premium-tile-photo'), img=make('img');
       img.alt='';img.width=240;img.height=240;img.loading='lazy';img.decoding='async';
       const url=safePhoto(p.image_url);
@@ -96,7 +97,7 @@
         else{img.addEventListener('error',fail,{once:true});img.src=url;}
         photo.append(img);
       }else photo.textContent='Foto no disponible';
-      const name=make('span','ap-premium-tile-name');name.append(make('span','ap-premium-tile-name-text',p.name));
+      const name=make('span','ap-premium-tile-name');name.append(make('span','ap-premium-tile-name-text',label));
       card.append(photo,name,make('strong','ap-premium-tile-price',previewOnly?'Ver precio':format.format(Number(p.sale_price))));
       card.addEventListener('click',()=>window.apProductShare?.open(p.id));rail.append(card);
     }
@@ -225,11 +226,11 @@
     const url=f.product?safePhoto(f.product.image_url):null;
     if(url){
       if(s.img.dataset.source!==url){
-        s.img.dataset.source=url;s.img.alt=f.product.name;
+        s.img.dataset.source=url;s.img.alt=apCatalogDisplayName(f.product);
         s.img.classList.add('ap-premium-product-image');
         s.hero.classList.add('ap-premium-hero-has-product');
         s.img.src=window.apProductGallery?.preview?.(url)||url;
-      }else{s.img.alt=f.product.name;}
+      }else{s.img.alt=apCatalogDisplayName(f.product);}
     }else{
       delete s.img.dataset.source;s.img.alt='';
       s.img.classList.remove('ap-premium-product-image');

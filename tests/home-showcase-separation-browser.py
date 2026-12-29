@@ -19,6 +19,7 @@ window.supabase={createClient:()=>({
  from(name){let q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,single:async()=>({data:{id:'00000000-0000-4000-8000-000000000002'}}),maybeSingle:async()=>({data:null}),then:(ok,bad)=>Promise.resolve({data:[]}).then(ok,bad)};return q;},
  rpc:async(n,a)=>{
   if(n==='ap_public_catalogue_categories')return {data:[{category:'Perfumes'},{category:'Relojes'}]};
+  if(n==='ap_public_catalogue_detail')return {data:fx.filter(x=>a.p_id===x.id)};
   if(n==='ap_public_catalogue')return {data:fx.filter(x=>a.p_ids.includes(x.id)).map(({available,...p})=>p)};
   if(n==='ap_public_catalogue_v2')return {data:fx.filter(x=>!a?.p_category||x.category===a.p_category)};
   if(n==='ap_public_catalogue_gallery')return {data:[item.image_url]};
@@ -47,7 +48,7 @@ with sync_playwright() as p:
   expect(guest.locator('.ap-premium-tile')).to_have_count(2)
   check_guest(True)
   # Product detail can still open directly from the home novelty.
-  guest.get_by_role('button',name='Ver producto: Emeer · Presentación dorada').click()
+  guest.get_by_role('button',name='Ver producto: Emeer').click()
   expect(page.locator('#apProductDetail')).to_be_visible()
   page.locator('#apProductDetail [data-close]').click();check_guest(True)
   guest.get_by_role('button',name='Relojes',exact=True).click();check_guest(False)

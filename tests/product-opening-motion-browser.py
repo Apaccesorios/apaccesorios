@@ -24,6 +24,10 @@ window.supabase={{createClient:()=>({{
   if(name==='ap_public_catalogue_categories')return {{data:[{{category:'Perfumes'}}]}};
   if(name==='ap_public_catalogue_gallery')return {{data:args.p_id===product.id?[product.image_url]:[]}};
   if(name==='ap_public_catalogue_v2')return {{data:[product,other]}};
+  if(name==='ap_public_catalogue_detail'){{
+    if(window.detailDelay)await new Promise(r=>setTimeout(r,window.detailDelay));
+    return {{data:[product,other].filter(p=>p.id===args.p_id)}};
+  }}
   if(name==='ap_public_catalogue'){{
     if(window.detailDelay)await new Promise(r=>setTimeout(r,window.detailDelay));
     return {{data:[product,other].filter(p=>args.p_ids?.includes(p.id))}};

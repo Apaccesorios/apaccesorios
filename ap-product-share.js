@@ -66,6 +66,8 @@
       }
       const price=Number(fresh.sale_price);
       if(!Number.isFinite(price)||price<=0)throw Error('price');
+      const availability=detail.querySelector('.ap-detail-availability');
+      if(availability)availability.textContent='Disponible';
       if(Number(product.sale_price)!==price){
         detail.querySelector('.ap-product-detail-price').textContent=format.format(price);
         product.sale_price=price;
@@ -201,7 +203,7 @@
     // Match the approved sample only when the published description confirms
     // its specific reference; otherwise keep the catalog's display label.
     if(/^9\s*A\.?M\.?\s*[·–-]\s*Presentación rosada$/i.test(raw)&&/\b9\s*AM\s+Pour\s+Femme\b/i.test(String(product.description||'')))return '9 AM Pour Femme';
-    return typeof apCatalogDisplayName==='function'?apCatalogDisplayName(raw):raw;
+    return typeof apCatalogDisplayName==='function'?apCatalogDisplayName(product):raw;
   }
   async function createShareCard(product){
     const cover=validCover(product.image_url);
@@ -305,8 +307,9 @@
       if(!p||p.active===false||typeof p.name!=='string'||!p.name.trim()||!Number.isFinite(Number(p.sale_price))||Number(p.sale_price)<=0){
         cardStatus.textContent='Este producto ya no está publicado o no tiene precio disponible.';return;
       }
-      shareTitle=p.name+' · AP Accesorios';
-      shareCaption=p.name+'\nPrecio: '+format.format(p.sale_price)+' COP\n'+(String(p.description||'').trim()||'Sin descripción adicional.');
+      const label=cardDisplayTitle(p);
+      shareTitle=label+' · AP Accesorios';
+      shareCaption=label+'\nPrecio: '+format.format(p.sale_price)+' COP\n'+(String(p.description||'').trim()||'Sin descripción adicional.');
       shareWhatsapp.href='https://wa.me/?text='+encodeURIComponent(shareCaption+'\n\n'+url);
       copyInfo.disabled=false;
       const result=await createShareCard(p);
@@ -345,7 +348,7 @@
   });
   function button(product){
     if(product?.active===false||!idPattern.test(product?.id)||typeof product.name!=='string')return null;
-    const id=product.id, name=product.name.trim().slice(0,180);
+    const id=product.id, name=cardDisplayTitle(product).slice(0,180);
     if(!name)return null;
     const b=node('button','Compartir producto','secondary-btn ap-product-share');
     b.type='button';
@@ -512,7 +515,7 @@
     const region=node('div','','ap-detail-gallery');
     region.setAttribute('role','region');region.setAttribute('aria-label','Fotografías del producto');
     const photo=node('button','','ap-product-detail-photo');photo.type='button';
-    photo.setAttribute('aria-label','Ver fotos de '+product.name);
+    photo.setAttribute('aria-label','Ver fotos de '+cardDisplayTitle(product));
     const strip=node('div','','ap-detail-thumbs');strip.setAttribute('aria-label','Elegir foto');
     const hint=node('p','Toca la foto para ampliar','ap-detail-photo-hint muted');hint.setAttribute('aria-live','polite');
     region.append(photo,strip,hint);
@@ -525,7 +528,7 @@
         shown=source;photo.replaceChildren();
         if(source){
           const image=node('img');
-          image.alt=product.name;image.decoding='async';image.fetchPriority='high';image.draggable=false;
+          image.alt=cardDisplayTitle(product);image.decoding='async';image.fetchPriority='high';image.draggable=false;
           photo.append(image,node('span','Ampliar','ap-detail-zoom'));
           const fallback=()=>image.replaceWith(node('span','Foto no disponible','muted'));
           if(window.apProductGallery?.loadPreview)window.apProductGallery.loadPreview(image,source,fallback);
@@ -637,16 +640,23 @@
       return;
     }
     try{
-      const {data,error}=await supabaseClient.rpc('ap_public_catalogue',{p_ids:[id.toLowerCase()]});
+      // One exact, current server lookup includes the public boolean. Do not
+      // infer availability from cached cards; checkout still revalidates.
+      let response=await supabaseClient.rpc('ap_public_catalogue_detail',{p_id:id.toLowerCase()});
       if(!detail.open||epoch!==detailRequest)return;
+      const legacy=response.error?.code==='PGRST202'||response.error?.code==='42883';
+      if(legacy)response=await supabaseClient.rpc('ap_public_catalogue',{p_ids:[id.toLowerCase()]});
+      if(!detail.open||epoch!==detailRequest)return;
+      const {data,error}=response;
       if(error||!Array.isArray(data))throw Error('Producto no disponible');
-      const p=data.find(row=>row?.id===id.toLowerCase());
+      const row=data.find(item=>item?.id===id.toLowerCase());
+      const p=row?{...row,available:!legacy&&typeof row.available==='boolean'?row.available:null}:null;
       const price=Number(p?.sale_price);
       if(!p||typeof p.name!=='string'||!Number.isFinite(price)||price<=0){
         status.textContent='Este producto ya no está disponible en el catálogo.';
         return;
       }
-      name.textContent=p.name;
+      name.textContent=cardDisplayTitle(p);
       status.textContent='';
       detail.classList.add('ap-detail-loaded');
       detailShare=button(p);
@@ -665,7 +675,7 @@
       const info=node('section','','ap-detail-info');
       name.classList.add('ap-detail-name');info.append(name);
       info.append(node('strong',format.format(price),'ap-product-detail-price'));
-      const availability=node('p',p.available===true?'Disponible':p.available===false?'Agotado':'Disponibilidad al agregar','ap-detail-availability muted');
+      const availability=node('p',p.available===true?'Disponible':p.available===false?'Agotado':'Confirma disponibilidad al agregar','ap-detail-availability muted');
       const meta=node('div','','ap-detail-meta');meta.append(availability);
       if(p.category)meta.append(node('p',String(p.category),'ap-detail-category muted'));
       info.append(meta);

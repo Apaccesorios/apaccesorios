@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-vitrina-v92';
+const CACHE = 'ap-accesorios-vitrina-v93';
 
 const FILES = [
   './',
@@ -8,11 +8,11 @@ const FILES = [
   './ap-premium-catalog.css?v=3-foto-vertical',
   './ap-premium-detail.css?v=2-motion',
   './ap-order-motion.css?v=2-micro',
-  './ap-premium.js?v=5-inicio-rapido',
+  './ap-premium.js?v=6-nombres',
   './styles.css?v=40-cupo',
   './ap-start-modules.js?v=fb8b2e2b7764',
 
-  './app.js?v=63-micro',
+  './app.js?v=64-fluidez',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-store-modules.js?v=bcc7a91f2036',
@@ -26,8 +26,8 @@ const FILES = [
   './ap-guest-checkout.css?v=10-visual',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=23-micro',
-  './ap-public-catalog.js?v=23-micro',
-  './ap-product-share.js?v=8-copia',
+  './ap-public-catalog.js?v=24-fluidez',
+  './ap-product-share.js?v=9-disponibilidad',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './ap-account-modules.js?v=c1236f6d9af2',
 
@@ -35,7 +35,7 @@ const FILES = [
   './ap-support.css?v=10-opciones',
 
   './shipping-ui.css?v=4-guia-texto',
-  './product-gallery.js?v=4-fotos-ligeras',
+  './product-gallery.js?v=5-nombres',
   './product-gallery.css?v=2-vitrina',
 
   './ap-profile.css?v=3-compacto',

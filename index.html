@@ -65,38 +65,15 @@
   </script>
   <script defer src="ap-install.js?v=5-confirmar"></script>
   <link rel="preconnect" href="https://edazffbsoslkwprogdiv.supabase.co" crossorigin>
-  <script>
-    (() => {
-      // Start the anonymous, read-only first page while the app bundle loads.
-      const origin = 'https://edazffbsoslkwprogdiv.supabase.co';
-      const key = 'sb_publishable_5BYHRIsSwOUJ0mm_O6HLIw_qJPDg5r2';
-      try {
-        if (localStorage.getItem('sb-edazffbsoslkwprogdiv-auth-token')) return;
-      } catch {}
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 10000);
-      const promise = fetch(origin + '/rest/v1/rpc/ap_public_catalogue_v2', {
-        method: 'POST', credentials: 'omit', redirect: 'error', signal: controller.signal,
-        headers: {apikey:key, Authorization:'Bearer ' + key,
-          'Content-Type':'application/json', 'Content-Profile':'public'},
-        body: JSON.stringify({p_offset:0,p_limit:30})
-      }).then(response => response.ok ? response.json() : null)
-        .then(rows => Array.isArray(rows) && rows.length <= 30 ? rows : null)
-        .catch(() => null).finally(() => clearTimeout(timeout));
-      // Consumed only once and never used if an old tab is restored later.
-      const started = performance.now();
-      window.apFirstCataloguePage = () => performance.now() - started < 10000 ? promise : null;
-    })();
-  </script>
   <script defer src="vendor/supabase-2.120.1.js?v=2.120.1" onerror="apBoot.error()"></script>
-  <script defer src="product-gallery.js?v=4-fotos-ligeras"></script>
+  <script defer src="product-gallery.js?v=5-nombres"></script>
   <script defer src="ap-start-modules.js?v=fb8b2e2b7764"></script>
   
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=63-micro" onerror="apBoot.error()"></script>
-  <script defer src="ap-product-share.js?v=8-copia"></script>
-  <script defer src="ap-public-catalog.js?v=23-micro"></script>
+  <script defer src="app.js?v=64-fluidez" onerror="apBoot.error()"></script>
+  <script defer src="ap-product-share.js?v=9-disponibilidad"></script>
+  <script defer src="ap-public-catalog.js?v=24-fluidez"></script>
   <script defer src="ap-store-modules.js?v=bcc7a91f2036"></script>
   
   
@@ -213,7 +190,7 @@
   <link rel="stylesheet" href="ap-premium-catalog.css?v=3-foto-vertical">
   <link rel="stylesheet" href="ap-premium-detail.css?v=2-motion">
   <link rel="stylesheet" href="ap-order-motion.css?v=2-micro">
-  <script defer src="ap-premium.js?v=5-inicio-rapido"></script>
+  <script defer src="ap-premium.js?v=6-nombres"></script>
 </head>
 
 <body>

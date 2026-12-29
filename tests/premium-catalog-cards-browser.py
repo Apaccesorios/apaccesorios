@@ -30,6 +30,7 @@ window.supabase={createClient:()=>({
    T.calls.push([fn,args]);
    if(fn==='ap_public_catalogue_categories')return {data:T.products.map(p=>({category:p.category}))};
    if(fn==='ap_public_catalogue_v2')return {data:T.products.filter(p=>(!args.p_category||p.category===args.p_category)&&(!args.p_query||[p.name,p.description].join(' ').includes(args.p_query))&&(!args.p_available_only||p.available))};
+   if(fn==='ap_public_catalogue_detail')return {data:T.products.filter(p=>p.id===args.p_id)};
    if(fn==='ap_public_catalogue')return {data:T.products.filter(p=>args.p_ids?.includes(p.id))};
    if(fn==='ap_product_galleries')return {data:T.products.filter(p=>args.p_product_ids.includes(p.id)).map(p=>({product_id:p.id,image_urls:photos(p)}))};
    if(fn==='ap_product_gallery'||fn==='ap_public_catalogue_gallery')return {data:photos(T.products.find(p=>p.id===args.p_id)||T.products[0])};

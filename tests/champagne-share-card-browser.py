@@ -36,7 +36,7 @@ with sync_playwright() as pw:
   if fail_font:c.route('**/fonts/inter-*.woff*',lambda r:r.abort())
   pg=c.new_page();fontreq=[];pg.on('request',lambda req:fontreq.append(req.url) if '/fonts/inter-' in req.url else None)
   pg.goto(base);pg.locator('#apPublicCatalogTab').click()
-  btn=pg.get_by_role('button',name='Compartir producto: 9 A.M. · Presentación rosada');expect(btn).to_be_visible()
+  btn=pg.get_by_role('button',name='Compartir producto: 9 AM Pour Femme');expect(btn).to_be_visible()
   assert not fontreq,'Font must not load on startup'
   def card(override=None):
    pg.evaluate('arg=>{window.fixtureOverride=arg||{};window.drawnText=[]}',override)

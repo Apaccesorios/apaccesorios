@@ -34,6 +34,7 @@ window.supabase={{createClient:()=>({{
     if(args.p_query&&window.addDelay)await new Promise(r=>setTimeout(r,window.addDelay));
     return {{data:args.p_query?[{{...(args.p_query===other.name?other:product),available:!window.outOfStock,sale_price:window.newPrice||product.sale_price}}]:[product,other]}};
   }}
+  if(name==='ap_public_catalogue_detail')return {{data:[product,other].filter(p=>p.id===args.p_id).map(p=>({{...p,sale_price:window.newPrice||p.sale_price}}))}};
   if(name==='ap_public_catalogue')return {{data:[product,other].filter(p=>args.p_ids?.includes(p.id)).map(p=>({{...p,sale_price:window.newPrice||p.sale_price}}))}};
   return {{data:[]}};
  }}

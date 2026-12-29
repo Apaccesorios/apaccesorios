@@ -173,7 +173,7 @@
     const supplied=Array.isArray(product.gallery_urls)?product.gallery_urls:[];
     const photos=links(supplied.length?supplied:[product.image_url]);
     if(!photos.length)return null;
-    const name=product.name||'Producto';
+    const name=admin||typeof apCatalogDisplayName!=='function'?(product.name||'Producto'):apCatalogDisplayName(product);
     const wrapper=el('div','ap-gallery '+(admin?'ap-gallery-admin':'ap-gallery-customer'));
     const track=el('div','ap-gallery-track');
     track.setAttribute('aria-label','Fotos de '+name);

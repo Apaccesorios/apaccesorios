@@ -19,6 +19,7 @@ window.supabase={createClient:()=>({
  from(name){let q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,single:async()=>({data:{id:'00000000-0000-4000-8000-000000000002'}}),maybeSingle:async()=>({data:null}),then:(ok,bad)=>Promise.resolve({data:[]}).then(ok,bad)};return q;},
  rpc:async(n,a)=>{
   if(n==='ap_public_catalogue_categories')return {data:[{category:'Perfumes'},{category:'Relojes'}]};
+  if(n==='ap_public_catalogue_detail')return {data:fx.filter(x=>a.p_id===x.id)};
   if(n==='ap_public_catalogue')return {data:fx.filter(x=>a.p_ids.includes(x.id)).map(({available,...p})=>p)};
   if(n==='ap_public_catalogue_v2')return {data:fx.filter(x=>!a?.p_category||x.category===a.p_category)};
   if(n==='ap_public_catalogue_gallery')return {data:[item.image_url]};
@@ -37,12 +38,12 @@ with sync_playwright() as p:
   page.goto(f'http://127.0.0.1:{srv.server_port}')
   guest=page.locator('#apPremiumGuest');expect(guest).to_be_visible()
   expect(guest.locator('.ap-premium-tile')).to_have_count(2)
-  expect(guest.get_by_role('button',name='Ver producto: Emeer · Presentación dorada')).to_contain_text('180.000')
+  expect(guest.get_by_role('button',name='Ver producto: Emeer')).to_contain_text('180.000')
   expect(page.locator('.ap-public-bottom button')).to_have_count(5)
   for theme in ['dark','light']:
    page.evaluate("(theme)=>{document.body.classList.toggle('light',theme==='light')}",theme)
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(w,theme)
-  guest.get_by_role('button',name='Ver producto: Emeer · Presentación dorada').click()
+  guest.get_by_role('button',name='Ver producto: Emeer').click()
   expect(page.locator('#apProductDetail')).to_be_visible();expect(page.locator('#apProductDetail h2')).to_contain_text('Emeer')
   page.locator('#apProductDetail [data-close]').click()
   guest.get_by_role('button',name='Relojes',exact=True).click()

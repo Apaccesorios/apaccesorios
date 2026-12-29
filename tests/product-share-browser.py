@@ -28,6 +28,7 @@ window.supabase={{createClient:()=>({{
   if(name==='ap_public_catalogue_categories')return {{data:[{{category:'Perfumes'}}]}};
   if(name==='ap_public_catalogue_gallery')return {{data:[product.image_url]}};
   if(name==='ap_public_catalogue_v2')return {{data:args.p_query?[{{...product,available:!window.outOfStock,sale_price:window.newPrice||product.sale_price}}] :window.hideInBrowse?[]:[product]}};
+  if(name==='ap_public_catalogue_detail')return {{data:args.p_id===product.id&&!window.notPublished?[window.noPhoto?{{...product,image_url:null}}:product]:[]}};
   if(name==='ap_public_catalogue'){{
     if(window.delayShare){{window.delayShare=false;await new Promise(r=>window.resolveShare=r);}}
     return {{data:args.p_ids?.includes(product.id)&&!window.notPublished?[window.noPhoto?{{...product,image_url:null}}:product]:[]}};
@@ -151,7 +152,7 @@ with sync_playwright() as pw:
         expect(page.locator('#apProductDetail [role=status]')).to_have_text('Este producto ya no está disponible en el catálogo.')
         page.goto(base+'/?producto=invalid')
         expect(page.locator('#apProductDetail [role=status]')).to_have_text('El enlace del producto no es válido.')
-        assert not page.evaluate("calls.some(x=>x[0]==='ap_public_catalogue'&&x[1]?.p_ids?.includes('invalid'))")
+        assert not page.evaluate("calls.some(x=>(x[0]==='ap_public_catalogue'&&x[1]?.p_ids?.includes('invalid'))||(x[0]==='ap_public_catalogue_detail'&&x[1]?.p_id==='invalid'))")
         ctx.close()
         print('PASS',w,'guest/customer/admin share, clipboard, fresh deep link and original gallery, inactive and invalid guarded')
     # Photo missing, stale requests, cancelled native share, and fallback text.
