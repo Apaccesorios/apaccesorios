@@ -5236,22 +5236,22 @@ function manejarEscapeCarrito(event) {
 // AGREGAR PRODUCTOS AL CARRITO
 // ==================================================
 
-function agregarAlCarrito(product) {
+function agregarAlCarrito(product, quantity = 1) {
   if(customerSection?.hidden||enviandoPedido)return;
   const existente = carrito.get(product.id);
   if(!existente&&carrito.size>=CART_PRODUCT_LIMIT){
     notify('El carrito admite hasta 100 productos diferentes.');return;
   }
-  if(existente?.quantity>=CART_QUANTITY_LIMIT){
+  if(!Number.isSafeInteger(quantity)||quantity<1||quantity>CART_QUANTITY_LIMIT-(existente?.quantity||0)){
     notify('Llegaste al máximo de unidades por producto.');return;
   }
 
   if (existente) {
-    existente.quantity += 1;
+    existente.quantity += quantity;
   } else {
     carrito.set(product.id, {
       product,
-      quantity: 1
+      quantity
     });
   }
 
@@ -5270,16 +5270,16 @@ function agregarAlCarrito(product) {
 
 // ==================================================
 
-async function agregarCompartidoAlCarritoCliente(product, isCurrent){
+async function agregarCompartidoAlCarritoCliente(product, isCurrent, quantity = 1){
   const owner=cartOwner, session=cartSession;
   await cartReady;
   if(!isCurrent()||!owner||owner!==cartOwner||session!==cartSession||customerSection?.hidden||enviandoPedido)return 'view';
   if(!cartIdPattern.test(product?.id)||product.available!==true)return 'stock';
+  const currentQuantity=carrito.get(product.id)?.quantity||cartPending.get(product.id)||0;
+  if(!Number.isSafeInteger(quantity)||quantity<1||quantity>CART_QUANTITY_LIMIT-currentQuantity)return 'quantity';
+  if(!currentQuantity&&new Set([...carrito.keys(),...cartPending.keys()]).size>=CART_PRODUCT_LIMIT)return 'limit';
   reconcileCustomerCart([product]);
-  const item=carrito.get(product.id);
-  if(item?.quantity>=CART_QUANTITY_LIMIT)return 'quantity';
-  if(!item&&carrito.size>=CART_PRODUCT_LIMIT)return 'limit';
-  return agregarAlCarrito(product)?'added':'view';
+  return agregarAlCarrito(product, quantity)?'added':'view';
 }
 
 // CAMBIAR CANTIDAD
@@ -6836,63 +6836,101 @@ function cargarCategoriasClientes() {
 // TARJETA DE PRODUCTO PARA CLIENTES
 // ==================================================
 
+// Shared catalogue icons use a 24px viewBox and keep visible/accessible labels.
+function apCatalogIcon(kind) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('fill','none');
+  svg.setAttribute('stroke','currentColor');
+  svg.setAttribute('stroke-width','1.8');
+  svg.setAttribute('stroke-linecap','round');
+  svg.setAttribute('stroke-linejoin','round');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('focusable','false');
+  const path = document.createElementNS(ns,'path');
+  const paths = {
+    cart:'M2 3h3l2.5 12h11l2-8h-3M7 7h4M14 3v8M10 7h8M9 21h.01M18 21h.01',
+    share:'M12 15V3m-4 4 4-4 4 4M5 11v9h14v-9',
+    reviews:'m12 3 2.8 5.7 6.3.9-4.5 4.4 1 6.2-5.6-2.9-5.6 2.9 1-6.2-4.5-4.4 6.3-.9z'
+  };
+  path.setAttribute('d',paths[kind]);
+  svg.append(path);
+  if(kind==='cart'){
+    for(const x of [9,18]){
+      const wheel=document.createElementNS(ns,'circle');
+      wheel.setAttribute('cx',x);wheel.setAttribute('cy','19.5');wheel.setAttribute('r','1.2');svg.append(wheel);
+    }
+  }
+  return svg;
+}
+function apCatalogTitle(product){
+  const name = document.createElement('h3');
+  const title = document.createElement('button');
+  title.type='button';title.className='ap-catalog-name';
+  const text=document.createElement('span');text.textContent=product.name||'Producto';
+  title.append(text);title.setAttribute('aria-label','Ver producto: '+text.textContent);
+  title.title='Ver detalles de '+text.textContent;
+  title.addEventListener('click',()=>void window.apProductShare?.open(product.id));
+  name.append(title);return name;
+}
+function apCatalogShare(product){
+  const share=window.apProductShare?.button(product);
+  if(share){
+    share.classList.add('ap-catalog-mini-action');share.title='Compartir producto';
+    share.replaceChildren(apCatalogIcon('share'));
+  }
+  return share;
+}
+function apCatalogAdd(button, available, label){
+  button.classList.add('ap-catalog-add');
+  button.setAttribute('aria-label',available?label:'Agotado');
+  button.title=available?label:'Agotado';
+  if(available)button.replaceChildren(apCatalogIcon('cart'));
+  else {button.textContent='Agotado';button.classList.add('ap-catalog-sold-out');}
+}
 function crearTarjetaCliente(product, priority = false) {
   const card = document.createElement('article');
-
-  card.className = 'customer-product';
+  card.className = 'customer-product ap-catalog-card';
   card.dataset.apBackProduct=product.id;
 
-  // FOTOGRAFÍA DEL PRODUCTO
-
+  // Keep the real photo carousel and expanded viewer accessible, without filler.
   const gallery=window.apProductGallery ? window.apProductGallery.carousel(product,{priority}) : crearFotoSimpleProducto(product);
-  if(gallery)card.append(gallery);
-
-  // INFORMACIÓN DEL PRODUCTO
+  const photo=document.createElement('div');photo.className='ap-catalog-image';
+  if(gallery)photo.append(gallery);
+  else {const missing=document.createElement('span');missing.className='ap-catalog-missing';missing.textContent='Sin foto';photo.append(missing);}
+  card.append(photo);
 
   const info = document.createElement('div');
+  info.className = 'customer-product-info ap-catalog-info';
+  // The full name and description are readable on the product detail screen.
+  info.append(apCatalogTitle(product));
 
-  info.className = 'customer-product-info';
+  const actions=document.createElement('div');actions.className='ap-catalog-actions';
+  const accesoAPeople = document.getElementById('customerAPeopleTab');
+  if (accesoAPeople && !accesoAPeople.hidden) {
+    const opiniones = document.createElement('button');
+    opiniones.type = 'button';
+    opiniones.className = 'secondary-btn apeople-product-reviews-btn ap-catalog-mini-action';
+    opiniones.title='Ver opiniones en APeople';
+    opiniones.setAttribute('aria-label','Ver opiniones en APeople');
+    opiniones.append(apCatalogIcon('reviews'));
+    opiniones.addEventListener('click', () => {
+      mostrarVistaCliente('apeople', { productoId: product.id, vista: 'community' });
+    });
+    actions.append(opiniones);
+  }
+  const share=apCatalogShare(product);
+  if(share)actions.append(share);
+  if(actions.childElementCount)info.append(actions);
+  card.append(info);
 
-  const name = document.createElement('h3');
-
-  name.textContent =
-    product.name || 'Producto';
-
-  const category = document.createElement('p');
-
-  category.className = 'customer-product-category';
-
-  category.textContent =
-    product.category || 'Accesorios';
-
-  const description = document.createElement('p');
-
-  description.className =
-    'customer-product-description';
-
-  description.textContent =
-    product.description ||
-    'Consulta más información sobre este producto.';
-
-  // PRECIO
-
-  const price = document.createElement('p');
-
-  price.className = 'customer-product-price';
-
-  price.textContent = money(product.sale_price);
-
-  // AGREGAR AL CARRITO
-
-  const addButton = document.createElement('button');
-
-  addButton.type = 'button';
-
-  addButton.className = 'add-cart-btn';
-
+  const buy=document.createElement('div');buy.className='ap-catalog-buy';
+  const price=document.createElement('p');price.className='customer-product-price ap-catalog-price';
+  price.textContent=money(product.sale_price);
+  const addButton=document.createElement('button');addButton.type='button';addButton.className='add-cart-btn';
   addButton.disabled=product.available===false;
-  addButton.textContent = addButton.disabled ? 'Agotado' : 'Agregar al carrito';
-
+  apCatalogAdd(addButton,!addButton.disabled,'Agregar al carrito');
   addButton.addEventListener('click', async () => {
     const session=cartSession;
     await cartReady;
@@ -6902,51 +6940,7 @@ function crearTarjetaCliente(product, priority = false) {
     reconcileCustomerCart([current]);
     agregarAlCarrito(current);
   });
-
-  info.append(
-    name,
-    category,
-    description,
-    price
-  );
-
-  // ==================================================
-  // CONSULTAR OPINIONES EN APEOPLE
-  // ==================================================
-
-  const accesoAPeople = document.getElementById(
-    'customerAPeopleTab'
-  );
-
-  if (accesoAPeople && !accesoAPeople.hidden) {
-
-    const opiniones = document.createElement('button');
-
-    opiniones.type = 'button';
-
-    opiniones.className =
-      'secondary-btn apeople-product-reviews-btn';
-
-    opiniones.textContent =
-      '★ Ver opiniones en APeople';
-
-    opiniones.addEventListener('click', () => {
-
-      mostrarVistaCliente('apeople', {
-        productoId: product.id,
-        vista: 'community'
-      });
-
-    });
-
-    info.appendChild(opiniones);
-  }
-
-  card.append(info, addButton);
-
-  const share=window.apProductShare?.button(product);
-  if(share)card.append(share);
-
+  buy.append(price,addButton);card.append(buy);
   return card;
 }
 

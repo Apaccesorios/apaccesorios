@@ -49,7 +49,12 @@ with sync_playwright() as p:
   expect(guest).to_be_hidden();expect(page.locator('#apPublicCategory')).to_have_value('Relojes')
   expect(page.locator('#apPublicResults .ap-public-product')).to_have_count(1)
   page.locator('#apPremiumGuestHome').click();expect(guest).to_be_visible()
-  guest.get_by_role('button',name='Explorar catálogo').click()
+  # The new hero CTA opens the current category; Todos still resets the filter.
+  guest.get_by_role('button',name='Mostrar Perfumes (1 de 2)').click()
+  guest.get_by_role('button',name='Ver perfumes').click()
+  expect(guest).to_be_hidden();expect(page.locator('#apPublicCategory')).to_have_value('Perfumes')
+  page.locator('#apPremiumGuestHome').click();expect(guest).to_be_visible()
+  guest.get_by_role('button',name='Todos',exact=True).click()
   expect(guest).to_be_hidden();expect(page.locator('#apPublicCategory')).to_have_value('')
   page.locator('#apPublicCartCount').click();expect(page.locator('#apPublicCart')).to_be_visible();page.locator('#apPublicCart [data-ap-public-close]').click()
   page.evaluate("showCustomer({full_name:'Cliente pruebas'},'00000000-0000-4000-8000-000000000001')")

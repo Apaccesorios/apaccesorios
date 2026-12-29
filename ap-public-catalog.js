@@ -91,14 +91,14 @@
   }
   function clearCart(){items.clear();settled=true;persist();renderCart();}
   function showCart(){if(!showing()||cart.open)return;renderCart();cart.showModal();}
-  function addSharedProduct(value){
+  function addSharedProduct(value,quantity=1){
     if(!showing())return 'view';
     const product=normalize(value);
     if(!product||product.available!==true)return 'stock';
-    if((items.get(product.id)||0)>=20)return 'quantity';
+    if(!Number.isSafeInteger(quantity)||quantity<1||quantity>20-(items.get(product.id)||0))return 'quantity';
     if(!items.has(product.id)&&items.size>=30)return 'limit';
     products.set(product.id,product);
-    edit(product.id,1);
+    edit(product.id,quantity);
     return 'added';
   }
   async function restore(){
@@ -187,16 +187,20 @@
     }catch{}
   }
   function row(p,index,previewOnly=false){
-    const card=node('article','','ap-public-product');card.dataset.apBackProduct=p.id;
+    const card=node('article','','ap-public-product ap-catalog-card');card.dataset.apBackProduct=p.id;
     const photo=btn(p.image_url?'':'Sin foto',()=>void photos(p),'ap-public-photo');
     photo.setAttribute('aria-label','Ver fotos de '+p.name);photo.disabled=!p.image_url;
     if(p.image_url){const img=node('img');picture(img,p.image_url,index);photo.append(img);}
-    const add=btn(p.available===false?'Agotado':'Agregar',()=>edit(p.id,1),'primary-btn');
+    const image=node('div','','ap-catalog-image');image.append(photo);
+    const info=node('div','','ap-catalog-info');info.append(apCatalogTitle(p));
+    const share=apCatalogShare(p);
+    if(share){const actions=node('div','','ap-catalog-actions');actions.append(share);info.append(actions);}
+    const add=btn('',()=>edit(p.id,1),'primary-btn');
     add.disabled=previewOnly||p.available===false;
+    apCatalogAdd(add,p.available!==false,'Agregar');
     if(previewOnly)add.dataset.apPublicPreview='';
-    card.append(photo,node('h3',p.name),node('p',p.description),node('strong',showPrice(p.sale_price)),add);
-    const share=window.apProductShare?.button(p);
-    if(share)card.append(share);
+    const buy=node('div','','ap-catalog-buy');buy.append(node('strong',showPrice(p.sale_price),'ap-catalog-price'),add);
+    card.append(image,info,buy);
     return card;
   }
   async function load(reset){

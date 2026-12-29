@@ -20,9 +20,9 @@ Thread(target=server.serve_forever,daemon=True).start()
 photo='https://edazffbsoslkwprogdiv.supabase.co/storage/v1/object/public/productos/ap-perfumes-dic18-ind-01.jpg'
 item=dict(id='11111111-1111-4111-8111-111111111111',name='Perfume de prueba',
           sale_price=100000,category='Perfumes',available=True,image_url=photo)
-fake='''window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({})},rpc:async(name)=>{
+fake='''window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({})},rpc:async(name,args={})=>{
 if(name==='ap_public_catalogue_v2'){
-window.sdkCalls=(window.sdkCalls||0)+1;await new Promise(r=>setTimeout(r,650));return {data: ITEMS};
+if(!args.p_available_only)window.sdkCalls=(window.sdkCalls||0)+1;await new Promise(r=>setTimeout(r,650));return {data: ITEMS};
 }
 if(name==='ap_public_catalogue_categories')return {data:[{category:'Perfumes'}]};
 return {data:[]};
@@ -47,6 +47,7 @@ with sync_playwright() as p:
         print('fallback' if fail else 'first page',timing,'ms',flush=True)
         if not baseline:
             assert count == [{'p_offset':0,'p_limit':30}]
+            # Available-only home carousel requests are separate from the initial catalogue fallback.
             assert page.evaluate('window.sdkCalls||0')==int(fail)
             page.wait_for_function("document.querySelector('#apPublicResults img')?.naturalWidth > 0")
             assert '-v1.webp' in card.locator('img').get_attribute('src')

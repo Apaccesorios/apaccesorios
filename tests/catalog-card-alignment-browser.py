@@ -14,7 +14,7 @@ const base='https://edazffbsoslkwprogdiv.supabase.co/storage/v1/object/public/pr
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const product=(idx,name)=>({id:id(idx),name,category:'Accesorios',description:'Prueba',sale_price:80000,purchase_price:60000,stock:13,image_url:base+id(idx*10)+'.png',is_active:true});
 window.T={calls:[],uploads:[],products:[
- {...product(1,'AirPods Serie 3'),description:'Compatible con iPhone y Android. Incluye estuche de carga, cable y todas las funciones de la referencia. '.repeat(3)},
+ {...product(1,'AirPods Serie 3 con estuche inalámbrico de carga y cable'),description:'Compatible con iPhone y Android. Incluye estuche de carga, cable y todas las funciones de la referencia. '.repeat(3)},
  {...product(2,'Bolso pequeño'),description:'Manos libres pequeño'},
  {...product(3,'Lentes Dama Colores Variados'),description:'Lentes rectangulares.'},
  {...product(4,'Island Bliss'),description:'Perfume con estuche. Consulta los detalles.'},
@@ -28,6 +28,7 @@ window.supabase={createClient:()=>({
    if(fn==='ap_public_catalogue_v2')return {data:T.products.map(p=>({...p,available:true}))};
    T.calls.push({fn,args});
    if(fn==='admin_obtener_productos')return {data:T.products};
+   if(fn==='ap_public_catalogue')return {data:T.products.filter(p=>args.p_ids?.includes(p.id)).map(p=>({...p,available:true}))};
    if(fn==='ap_product_galleries')return {data:T.products.filter(p=>args.p_product_ids.includes(p.id)).map(p=>({product_id:p.id,image_urls:photos(p)}))};
    if(fn==='ap_product_gallery')return T.fail?{error:{message:'Temporal'}}:{data:photos(T.products[0])};
    if(fn==='admin_guardar_producto_galeria')return {data:id(77)};
@@ -49,28 +50,38 @@ with sync_playwright() as pw:
   page.evaluate("showCustomer({full_name:'Comprador de prueba'})")
   cards=page.locator('.customer-product')
   expect(cards).to_have_count(4)
+  cards.first.scroll_into_view_if_needed()
   expect(cards.first.locator('.ap-gallery-dot')).to_have_count(3)
   expect(cards.nth(1).locator('.ap-gallery-dot')).to_have_count(0)
+  # Proposal 2: the full description moves into the detail sheet; the
+  # list retains uniformly framed photos, titles and gold buy strips.
   get_layout="""(cards)=>cards.map(card=>{
    const rect=sel=>{const r=card.querySelector(sel).getBoundingClientRect();return [r.y,r.height]};
-   return {card:[card.getBoundingClientRect().y,card.getBoundingClientRect().height],
-    image:rect('.ap-gallery-frame'),description:rect('.customer-product-description'),
-    price:rect('.customer-product-price'),opinions:rect('.apeople-product-reviews-btn'),cart:rect('.add-cart-btn'),
-    crop:card.querySelector('.customer-product-description').scrollHeight>
-      card.querySelector('.customer-product-description').clientHeight+1};
+   const photo=card.querySelector('.ap-gallery-frame img');
+   const image=card.querySelector('.ap-catalog-image').getBoundingClientRect();
+   const strip=card.querySelector('.ap-catalog-buy').getBoundingClientRect();
+   const r=card.getBoundingClientRect();
+   return {card:[r.y,r.height],image:rect('.ap-gallery-frame'),title:rect('.ap-catalog-name'),
+    strip:rect('.ap-catalog-buy'),price:rect('.customer-product-price'),opinions:rect('.apeople-product-reviews-btn'),cart:rect('.add-cart-btn'),
+    photoWidth:photo.getBoundingClientRect().width, photoHeight:photo.getBoundingClientRect().height,
+    imageWidth:image.width,imageHeight:image.height,fit:getComputedStyle(photo).objectFit,bottom:Math.abs(strip.bottom-r.bottom)};
   })"""
   for mode in ['dark','light']:
    page.evaluate("(mode)=>document.body.classList.toggle('light',mode==='light')",mode)
    result=cards.evaluate_all(get_layout)
-   assert result[0]['description'][1]>result[1]['description'][1]+25,result
    assert result[0]['card'][0]==result[1]['card'][0],result
    for a in result:
-    assert abs(a['image'][1]-(145 if width<650 else 180))<1,result
-    assert not a['crop'],result
+    assert a['fit']=='cover' and abs(a['photoWidth']-a['imageWidth'])<1 and abs(a['photoHeight']-a['imageHeight'])<1,result
+    assert a['bottom']<2,result
     same_row=[x for x in result if abs(x['card'][0]-a['card'][0])<1]
     for x in same_row:
-     for field in ['card','price','opinions','cart']:
+     for field in ['card','title','strip','price','opinions','cart']:
       assert all(abs(p-q)<1 for p,q in zip(x[field],a[field])),(mode, field,x,a)
+  cards.first.get_by_role('button',name='Ver producto:',exact=False).click()
+  detail=page.locator('#apProductDetail')
+  expect(detail).to_be_visible()
+  expect(detail).to_contain_text('Compatible con iPhone y Android. Incluye estuche de carga, cable y todas las funciones de la referencia.')
+  page.locator('#apProductDetail [data-close]').click()
   cards.first.locator('.ap-gallery-frame').first.click()
   viewer=page.locator('#apeoplePhotoViewer')
   expect(viewer).to_be_visible()
@@ -84,4 +95,4 @@ with sync_playwright() as pw:
   assert not errors,errors
   ctx.close()
  b.close()
- print('OK: photos unchanged, text not clipped, price and both buttons align across each row, viewer/cart/APeople still work on 320/390/1024px in both themes.')
+ print('OK: full-width photo crop, title and gold price/action strips aligned, full description, viewer/cart/APeople accessible on 320/390/1024px in both themes.')

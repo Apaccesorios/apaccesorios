@@ -64,7 +64,9 @@ with sync_playwright() as p:
   expect(q).to_have_value('')
   expect(pg.locator('#apPublicCategory')).to_have_value('')
   expect(pg.locator('#apPublicSort')).to_have_value('name_asc')
-  assert pg.evaluate('catalogCalls.every(c=>!c.p_available_only)')
+  # The separate home carousel intentionally fetches only available products.
+  # Normal catalogue browsing must continue to include sold-out products.
+  assert pg.evaluate("let browse=catalogCalls.filter(c=>Object.hasOwn(c,'p_query'));browse.length>0&&browse.every(c=>!c.p_available_only)")
   expect(public).to_have_count(30)
   expect(reset).to_be_hidden()
   q.fill('Producto 09')
