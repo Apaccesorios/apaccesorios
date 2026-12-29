@@ -97,6 +97,17 @@ try { (() => {
         select.value=draft[name]??'';label.append(select);form.append(label);
       };
       field('rating','Calificación',[['1','1 de 5'],['2','2 de 5'],['3','3 de 5'],['4','4 de 5'],['5','5 de 5']]);
+      const rating=form.elements.namedItem('rating');
+      let ratingPulse;
+      rating.addEventListener('change',()=>{
+        ratingPulse?.cancel();
+        if(rating.value&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+          ratingPulse=rating.animate?.(
+            [{opacity:1},{opacity:.82,offset:.4},{opacity:1}],
+            {duration:140,easing:'ease-out'}
+          );
+        }
+      });
       field('speed','Rapidez de entrega',['Muy rápida','Normal','Demorada'].map(x=>[x,x]));
       field('condition','Estado del producto',['Excelente','Bueno','Regular','Malo'].map(x=>[x,x]));
       field('expectations','¿Cumplió tus expectativas?',[['true','Sí'],['false','No']]);
@@ -691,10 +702,11 @@ try { (() => {
   let epoch=0,busy=false,opening=null,client=null,items=[],draft=null,method='',order=null,requestId=null,proof=null,stage='',expiryTimer=null;
   const say=t=>q('status').textContent=t;
   const historyCards=new Map();
+  const guestOrderMicro=window.apOrderMicro?.tracker();
   let historyRevision=0, historyLoadError=false;
   const historyError='No pudimos actualizar tus pedidos. Toca Actualizar para reintentar.';
   function clearHistory(){
-    historyCards.clear();historyLoadError=false;
+    historyCards.clear();guestOrderMicro?.clear();historyLoadError=false;
     q('order-list').replaceChildren();
   }
   const el=(tag,t)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;return n;};
@@ -800,6 +812,7 @@ try { (() => {
     watchOrders=true;scheduleShipmentPoll();
     say(recovered?(retained?'Encontramos tu pedido anterior. Conservamos los cambios que hiciste en el carrito.':'Encontramos el mismo pedido. No necesitas confirmarlo otra vez.'):'');
     displayOrder(confirmed);
+    guestOrderMicro?.observe(confirmed.sale_id,confirmed.order_status);
     if(stage==='done'&&confirmed.payment_mode==='contra_entrega'&&orderSteps.includes(orderPhase(confirmed))){
       q('order-check').hidden=false;
     }
@@ -1068,7 +1081,9 @@ try { (() => {
         if(updated&&orderPhase(updated)&&orderPhase(updated)!==orderPhase(order)&&
             (!canSendProof(updated)||['shipped','delivered','cancelled'].includes(orderPhase(updated)))){
           // Refresh read-only status without losing the tracking link or closing the dialog.
+          const changed=guestOrderMicro?.observe(updated.sale_id,updated.order_status);
           renderDoneStatus({...order,...updated},true);
+          if(changed)window.apOrderMicro?.pulse(q('receipt'));
         }
       }
     }catch{scheduleShipmentPoll();}
@@ -1445,7 +1460,9 @@ try { (() => {
       const details=normalizeOrder(data);
       if(!details||details.sale_id!==r.sale_id)throw Error('invalid');
       say('');displayOrder(details);
+      guestOrderMicro?.observe(details.sale_id,details.order_status);
       if(!q('receive').hidden)q('receive').focus({preventScroll:true});
+      window.apOrderMicro?.expand(q(stage));
     }catch{if(live(token))say('No se pudo cargar este pedido.');}
     finally{if(live(token))setBusy(false);}
   }
@@ -1527,6 +1544,8 @@ try { (() => {
       const stamp=JSON.stringify([row.state,row.order_status,row.payment_mode,row.total,row.created_at,
         row.expires_at,!!payableTransfer(row)]);
       const prior=historyCards.get(key);
+      const changed=guestOrderMicro?.observe(key,row.order_status);
+      const pulse=changed&&window.apOrderMicro?.visible(prior?.node?.querySelector('.customer-order-status'));
       let node=prior?.node;
       if(prior?.stamp!==stamp){
         const active=node?.contains(document.activeElement)?document.activeElement:null;
@@ -1540,6 +1559,7 @@ try { (() => {
         }
       }
       if(list.children[index]!==node)list.insertBefore(node,list.children[index]||null);
+      if(pulse)window.apOrderMicro?.pulse(node.querySelector('.customer-order-status'));
     }
   }
   const emptyGuestOrders='No vemos pedidos en esta pestaña. Si compraste en otra, abre el enlace privado desde el mensaje o la nota donde lo guardaste. Si no lo encuentras, conserva la referencia o el comprobante para pedir ayuda a AP Accesorios. No repitas el pedido ni el pago sin comprobar qué pasó con el primero.';
@@ -1664,7 +1684,7 @@ try { (() => {
   const status=dialog.querySelector('[data-ap-share-status]');
   const copy=dialog.querySelector('[data-ap-share-copy]');
   const result={title:'AP Accesorios',url};
-  let opener=null;
+  let opener=null,copyEpoch=0;
   dialog.querySelector('[data-ap-share-whatsapp]').href='https://wa.me/?text='+encodeURIComponent('AP Accesorios '+url);
   dialog.querySelector('[data-ap-share-facebook]').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
   async function share(event){
@@ -1677,23 +1697,27 @@ try { (() => {
     }catch(error){if(error?.name==='AbortError')return;}
     if(dialog.open)return;
     opener=button;
-    status.textContent='';
+    ++copyEpoch;window.apCopyFeedback?.clear(copy);status.textContent='';
     dialog.showModal();
     copy.focus();
   }
   document.querySelectorAll('[data-ap-share]').forEach(button=>button.addEventListener('click',share));
   dialog.querySelector('[data-ap-share-close]').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('close',()=>{if(opener?.isConnected&&!opener.closest('[hidden]'))opener.focus();opener=null;});
+  dialog.addEventListener('close',()=>{if(dialog.open)return;++copyEpoch;window.apCopyFeedback?.clear(copy);if(opener?.isConnected&&!opener.closest('[hidden]'))opener.focus();opener=null;});
   copy.addEventListener('click',async()=>{
+    const attempt=++copyEpoch;window.apCopyFeedback?.clear(copy);
+    const current=()=>dialog.open&&attempt===copyEpoch;
+    const success=()=>{if(current()){status.textContent='Enlace copiado.';window.apCopyFeedback?.show(copy);}};
     try{
       if(!navigator.clipboard?.writeText)throw Error('No clipboard');
       await navigator.clipboard.writeText(url);
-      status.textContent='Enlace copiado.';
+      success();
     }catch{
+      if(!current())return;
       input.focus();input.select();input.setSelectionRange(0,input.value.length);
       let copied=false;
       try{copied=document.execCommand('copy');}catch{}
-      status.textContent=copied?'Enlace copiado.':'El enlace está seleccionado. Toca «Copiar» en tu dispositivo.';
+      if(copied)success();else status.textContent='El enlace está seleccionado. Toca «Copiar» en tu dispositivo.';
     }
   });
 })();

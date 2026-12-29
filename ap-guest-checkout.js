@@ -130,10 +130,11 @@
   let epoch=0,busy=false,opening=null,client=null,items=[],draft=null,method='',order=null,requestId=null,proof=null,stage='',expiryTimer=null;
   const say=t=>q('status').textContent=t;
   const historyCards=new Map();
+  const guestOrderMicro=window.apOrderMicro?.tracker();
   let historyRevision=0, historyLoadError=false;
   const historyError='No pudimos actualizar tus pedidos. Toca Actualizar para reintentar.';
   function clearHistory(){
-    historyCards.clear();historyLoadError=false;
+    historyCards.clear();guestOrderMicro?.clear();historyLoadError=false;
     q('order-list').replaceChildren();
   }
   const el=(tag,t)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;return n;};
@@ -239,6 +240,7 @@
     watchOrders=true;scheduleShipmentPoll();
     say(recovered?(retained?'Encontramos tu pedido anterior. Conservamos los cambios que hiciste en el carrito.':'Encontramos el mismo pedido. No necesitas confirmarlo otra vez.'):'');
     displayOrder(confirmed);
+    guestOrderMicro?.observe(confirmed.sale_id,confirmed.order_status);
     if(stage==='done'&&confirmed.payment_mode==='contra_entrega'&&orderSteps.includes(orderPhase(confirmed))){
       q('order-check').hidden=false;
     }
@@ -507,7 +509,9 @@
         if(updated&&orderPhase(updated)&&orderPhase(updated)!==orderPhase(order)&&
             (!canSendProof(updated)||['shipped','delivered','cancelled'].includes(orderPhase(updated)))){
           // Refresh read-only status without losing the tracking link or closing the dialog.
+          const changed=guestOrderMicro?.observe(updated.sale_id,updated.order_status);
           renderDoneStatus({...order,...updated},true);
+          if(changed)window.apOrderMicro?.pulse(q('receipt'));
         }
       }
     }catch{scheduleShipmentPoll();}
@@ -884,7 +888,9 @@
       const details=normalizeOrder(data);
       if(!details||details.sale_id!==r.sale_id)throw Error('invalid');
       say('');displayOrder(details);
+      guestOrderMicro?.observe(details.sale_id,details.order_status);
       if(!q('receive').hidden)q('receive').focus({preventScroll:true});
+      window.apOrderMicro?.expand(q(stage));
     }catch{if(live(token))say('No se pudo cargar este pedido.');}
     finally{if(live(token))setBusy(false);}
   }
@@ -966,6 +972,8 @@
       const stamp=JSON.stringify([row.state,row.order_status,row.payment_mode,row.total,row.created_at,
         row.expires_at,!!payableTransfer(row)]);
       const prior=historyCards.get(key);
+      const changed=guestOrderMicro?.observe(key,row.order_status);
+      const pulse=changed&&window.apOrderMicro?.visible(prior?.node?.querySelector('.customer-order-status'));
       let node=prior?.node;
       if(prior?.stamp!==stamp){
         const active=node?.contains(document.activeElement)?document.activeElement:null;
@@ -979,6 +987,7 @@
         }
       }
       if(list.children[index]!==node)list.insertBefore(node,list.children[index]||null);
+      if(pulse)window.apOrderMicro?.pulse(node.querySelector('.customer-order-status'));
     }
   }
   const emptyGuestOrders='No vemos pedidos en esta pestaña. Si compraste en otra, abre el enlace privado desde el mensaje o la nota donde lo guardaste. Si no lo encuentras, conserva la referencia o el comprobante para pedir ayuda a AP Accesorios. No repitas el pedido ni el pago sin comprobar qué pasó con el primero.';

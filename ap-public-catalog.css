@@ -309,3 +309,19 @@ body.light .ap-public-home #apGuestSupportFab { background:#fcf1d3;color:#68480d
 #apProductShareSheet [data-card-status]{font-size:.87rem;line-height:1.35;margin:.4rem 0}
 #apProductShareSheet [data-card-status]:empty{margin:0}
 #apProductShareSheet label{display:block;margin-top:.8rem}
+
+
+/* A confirmed clipboard action keeps the original accessible label/layout.
+   The mark is decorative; the status region announces actual success. */
+:is(#apProductShareSheet,#apShareDialog) .ap-copy-confirmed{
+  position:relative;color:transparent!important;background:var(--panel)!important;
+  box-shadow:inset 0 0 0 1px var(--gold2)!important;
+}
+:is(#apProductShareSheet,#apShareDialog) .ap-copy-confirmation{
+  position:absolute;inset:0;display:grid;place-items:center;
+  pointer-events:none;color:var(--gold2);font:inherit;line-height:1.15;
+}
+@media(prefers-reduced-motion:no-preference){
+  .ap-copy-confirmation{animation:ap-copy-mark-in .14s ease-out both}
+  @keyframes ap-copy-mark-in{from{opacity:.65;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+}

@@ -108,6 +108,7 @@ let carrito = new Map();
 const CART_PRODUCT_LIMIT=100, CART_QUANTITY_LIMIT=10000;
 const cartIdPattern=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 let cartOwner=null,cartStorageKey=null,cartSession=0,cartReady=Promise.resolve();
+let customerCreditRead=0,customerCreditPaintedRead=0,customerCreditConfirmed=null,customerCreditMotion=null;
 let cartPending=new Map(),orderToFocus=null;
 let apAuthRead=null;
 const apCustomerIdReads=new Map();
@@ -159,6 +160,7 @@ function clearDirectCreditAttempt(){
 function clearCustomerCartSession(){
   if(cartOwner||catalogOwner){++catalogRequest;catalogOwner=null;catalogMoreObserver?.disconnect();catalogMoreObserver=null;}
   ++cartSession;
+  customerCreditPaintedRead=++customerCreditRead;customerCreditConfirmed=null;stopCustomerCreditMotion();
   window.apTransfer?.reset();
   directCreditAttempt=null;cartOwner=null;cartStorageKey=null;cartReady=Promise.resolve();
   cartPending.clear();carrito.clear();orderToFocus=null;
@@ -227,6 +229,69 @@ function reconcileCustomerCart(products,complete=false){
   }
   if(complete)storeCustomerCart();
 }
+// Order-only visual feedback; does not modify an order or schedule network work.
+window.apOrderMicro = (()=>{
+  const states=['pending','confirmed','preparing','shipped','delivered'];
+  const recognised=value=>states.includes(value)||value==='cancelled';
+  const visible=node=>{
+    if(!node?.isConnected||document.hidden||node.closest('[hidden]')||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
+    // An order behind a modal is not a visible status cue.
+    if([...document.querySelectorAll('dialog[open]')].some(dialog=>!dialog.contains(node)))return false;
+    const rect=node.getBoundingClientRect();
+    if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=innerHeight||rect.right<=0||rect.left>=innerWidth)return false;
+    const d=node.closest('dialog');
+    if(d){
+      if(!d.open)return false;
+      const clip=d.getBoundingClientRect();
+      if(rect.bottom<=clip.top||rect.top>=clip.bottom)return false;
+    }
+    return true;
+  };
+  function tracker(){
+    const seen=new Map();
+    return {clear:()=>seen.clear(),observe(key,status){
+      if(typeof key!=='string'||!recognised(status))return false;
+      const before=seen.get(key);
+      if(!before){
+        if(seen.size>=2000)seen.delete(seen.keys().next().value);
+        seen.set(key,status);return false;
+      }
+      if(before===status||['delivered','cancelled'].includes(before))return false;
+      if(status==='cancelled'||states.indexOf(status)>states.indexOf(before)){
+        seen.set(key,status);return true;
+      }
+      // An out-of-order older read cannot re-arm a later pulse.
+      return false;
+    }};
+  }
+  const expansions=new WeakMap();
+  function expand(node){
+    if(!visible(node)||typeof node.animate!=='function')return;
+    expansions.get(node)?.cancel();
+    const effect=node.animate([{opacity:.82,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],
+      {duration:150,easing:'ease-out'});
+    expansions.set(node,effect);
+  }
+  function bind(details,content){
+    let last=details.open;
+    details.addEventListener('toggle',()=>{
+      if(last===details.open)return;
+      last=details.open;
+      if(last)expand(content);else expansions.get(content)?.cancel();
+    });
+  }
+  function pulse(node){
+    if(!visible(node))return;
+    if(node.classList.contains('ap-order-status-flash'))return;
+    const clear=()=>{node.classList.remove('ap-order-status-flash');node.removeEventListener('animationend',clear);node.removeEventListener('animationcancel',clear);};
+    node.addEventListener('animationend',clear);
+    node.addEventListener('animationcancel',clear);
+    node.classList.add('ap-order-status-flash');
+  }
+  return {tracker,visible,expand,bind,pulse};
+})();
+const customerOrderMicro=window.apOrderMicro.tracker();
+let customerOrderMicroSession=null;
 function abrirDetallePedidoCliente(card,block='nearest'){
   if(!card)return;
   const fold=card.querySelector('.ap-order-fold');
@@ -733,6 +798,7 @@ function instalarEstilosCheckout() {
 // ==================================================
 
 function ocultarTodasLasPantallas() {
+  stopCustomerCreditMotion();
   apAuthRead=null;apCustomerIdReads.clear();
   window.apCustomerDirectory?.reset();
   window.apPosventa?.reset();
@@ -1698,9 +1764,31 @@ async function cargarComprasCliente(customerId) {
 // ACTUALIZAR RESUMEN DE CUPO DEL CLIENTE
 // ==================================================
 
-function pintarResumenCupoCliente(account) {
+// Balance numbers and bar width always update together at their final value.
+// The short cue is decorative, never an animated percentage or inferred debt.
+function stopCustomerCreditMotion() {
+  if(customerCreditMotion){
+    try{customerCreditMotion.cancel();}catch{/* Optional decoration. */}
+    customerCreditMotion=null;
+  }
+}
+function beginCustomerCreditRead() {
+  stopCustomerCreditMotion();
+  return ++customerCreditRead;
+}
+const customerCreditReducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+customerCreditReducedMotion?.addEventListener?.('change',e=>{
+  if(e.matches)stopCustomerCreditMotion();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)stopCustomerCreditMotion();
+});
+
+function pintarResumenCupoCliente(account, read) {
+  if(read<customerCreditPaintedRead||customerSection?.hidden)return;
   const barra = document.getElementById('customerCreditProgress');
   if (!barra) return;
+  customerCreditPaintedRead=read;
   const total = Number(account?.approved_limit ?? 0);
   const disponible = Number(account?.available_balance ?? 0);
   const saldo = document.getElementById('customerCreditLimitLabel');
@@ -1713,12 +1801,36 @@ function pintarResumenCupoCliente(account) {
     Math.round(color + ([220, 53, 53][i] - color) * intensidad));
   barra.style.width = `${porcentaje}%`;
   barra.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+
+  // Remember only confirmed valid numbers for this session, even when their
+  // section is hidden; reopening the same balance must not replay the cue.
+  if(account!==null&&(account?.approved_limit==null||account?.available_balance==null))return;
+  if(!Number.isFinite(total)||!Number.isFinite(disponible)||total<0||disponible<0||disponible>total)return;
+  const previous=customerCreditConfirmed;
+  customerCreditConfirmed={session:cartSession,total,available:disponible};
+  // A later pending or failed refresh must not suppress valid numbers from an
+  // earlier successful read, but that older result does not earn a motion cue.
+  if(read!==customerCreditRead||
+    (previous?.session===cartSession&&previous.total===total&&previous.available===disponible))return;
+  const track=barra.closest('.credit-progress-track');
+  if(document.hidden||barra.closest('[hidden]')||customerCreditReducedMotion?.matches||!track?.animate)return;
+  try{
+    const animation=track.animate(
+      [{opacity:.78,transform:'scaleY(.9)'},{opacity:1,transform:'scaleY(1)'}],
+      {duration:160,easing:'ease-out'}
+    );
+    customerCreditMotion=animation;
+    animation.onfinish=()=>{
+      if(customerCreditMotion===animation)customerCreditMotion=null;
+    };
+  }catch{/* A visual cue must never interfere with the confirmed balance. */}
 }
 
 async function cargarResumenCupoCliente() {
   try {
     const balanceSession=cartSession;
     if(!document.getElementById('customerCreditProgress'))return;
+    const balanceRead=beginCustomerCreditRead();
 
     const { data: userData, error: userError } =
       await apReadAuthUser();
@@ -1742,7 +1854,7 @@ async function cargarResumenCupoCliente() {
 
     if (accountError) throw accountError;
 
-    if (balanceSession===cartSession && !customerSection?.hidden) pintarResumenCupoCliente(account);
+    if (balanceSession===cartSession && !customerSection?.hidden) pintarResumenCupoCliente(account,balanceRead);
   } catch (error) {
     console.error('Error actualizando el resumen del cupo:', error);
   }
@@ -1782,6 +1894,7 @@ function showCustomer(profile,userId) {
 
 
 function mostrarVistaCliente(nombre, opciones = {}) {
+  if(nombre!=='account')stopCustomerCreditMotion();
   window.apBack?.before();
   const entrandoAPeople = nombre === 'apeople' && customerAPeopleView?.hidden;
   customerSection?.classList.toggle('apeople-feed-focus',nombre === 'apeople');
@@ -4048,9 +4161,20 @@ function mostrarPedidosCliente(orders) {
 
   const openIds=new Set([...customerOrdersList.querySelectorAll('.ap-order-fold[open]')]
     .map(fold=>fold.closest('[data-ap-customer-order]')?.dataset.apCustomerOrder));
-  const cards=document.createDocumentFragment();
-  for(const order of orders)cards.append(crearTarjetaPedidoCliente(order,openIds.has(order.id)));
+  if(customerOrderMicroSession!==cartSession){
+    customerOrderMicroSession=cartSession;customerOrderMicro.clear();
+  }
+  const previous=new Map([...customerOrdersList.querySelectorAll('[data-ap-customer-order]')]
+    .map(node=>[node.dataset.apCustomerOrder,node.querySelector('.ap-order-summary-status')]));
+  const cards=document.createDocumentFragment(),changed=[];
+  for(const order of orders){
+    const card=crearTarjetaPedidoCliente(order,openIds.has(order.id));
+    if(customerOrderMicro.observe(order.id,order.status)&&!customerOrdersView?.hidden&&
+       window.apOrderMicro.visible(previous.get(order.id)))changed.push(card);
+    cards.append(card);
+  }
   customerOrdersList.replaceChildren(cards);
+  for(const card of changed)window.apOrderMicro.pulse(card.querySelector('.ap-order-summary-status'));
 
   if (customerOrdersCount) {
     customerOrdersCount.textContent =
@@ -4096,6 +4220,7 @@ async function cargarCreditosCliente(
   if (!contenedor) return;
 
   const creditViewSession=cartSession;
+  const balanceRead=targetCustomerId?null:beginCustomerCreditRead();
   cargandoCreditosCliente = true;
 
   contenedor.textContent =
@@ -4189,7 +4314,7 @@ async function cargarCreditosCliente(
     if (creditViewSession !== cartSession) return;
 
     if (!targetCustomerId) {
-      pintarResumenCupoCliente(account);
+      pintarResumenCupoCliente(account,balanceRead);
       const solicitud = applications?.[0] || null;
       const corrigiendo = solicitud?.status === 'correction_required';
       const puedeRetirar = ['pending','correction_required'].includes(solicitud?.status);
@@ -4603,6 +4728,7 @@ function crearTarjetaPedidoCliente(order,expanded=false) {
   const details=document.createElement('div');
   details.className='ap-order-details';
   fold.append(summary,details);
+  window.apOrderMicro.bind(fold,details);
   card.append(fold);
 
   const date = document.createElement('p');
@@ -5218,18 +5344,66 @@ function prepararInterfazCarrito() {
 // ABRIR Y CERRAR CARRITO
 // ==================================================
 
+// Feedback visual sobre cambios ya realizados; no se espera ninguna animación.
+const apCartMotion = (() => {
+  const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const active=new Map();
+  function stopWithin(root){
+    for(const [target,animation] of active){
+      if(!root||target===root||root.contains(target)){
+        active.delete(target);animation.cancel();
+      }
+    }
+  }
+  preference.addEventListener?.('change',()=>{if(preference.matches)stopWithin();});
+  const frames={
+    quantity:[{opacity:.78,transform:'scale(.92)'},{opacity:1,transform:'scale(1)'}],
+    removed:[{opacity:.9,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],
+    open:[{opacity:.9,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}]
+  };
+  function play(target,kind){
+    if(!target||document.hidden||preference.matches||!target.isConnected||typeof target.animate!=='function')return;
+    const old=active.get(target);if(old){active.delete(target);old.cancel();}
+    try{
+      const animation=target.animate(frames[kind],{duration:kind==='open'?165:135,easing:'cubic-bezier(.2,.75,.25,1)'});
+      active.set(target,animation);
+      const done=()=>{if(active.get(target)===animation)active.delete(target);};
+      animation.onfinish=done;animation.oncancel=done;
+    }catch{} // Visual only; no cart action depends on animation support.
+  }
+  return {play,stopWithin};
+})();
+
+function apCustomerCartFeedback(productId,removed,focusAction){
+  const modal=document.getElementById('customerCartModal');
+  const list=document.getElementById('cartItems');
+  if(!modal||modal.hidden||!list)return;
+  const row=list.querySelector('[data-ap-cart-product="'+CSS.escape(String(productId))+'"]');
+  if(removed)apCartMotion.play(list,'removed');
+  else apCartMotion.play(row?.querySelector('[data-ap-cart-quantity]'),'quantity');
+  // The current render replaces the control, so restore the exact keyboard
+  // focus where it still exists; after a removal use a remaining control.
+  if(focusAction){
+    const target=row?.querySelector('[data-action="'+focusAction+'"]')||
+      list.querySelector('button[data-action]')||document.getElementById('closeCustomerCart');
+    target?.focus({preventScroll:true});
+  }
+}
+
 function abrirCarrito() {
   const modal = document.getElementById('customerCartModal');
   if (!modal) return;
 
+  const wasHidden=modal.hidden;
   modal.hidden = false;
   renderizarCarrito();
+  if(wasHidden)apCartMotion.play(document.getElementById('customerCartPanel'),'open');
 }
 
 function cerrarCarrito() {
   const modal = document.getElementById('customerCartModal');
 
-  if (modal) modal.hidden = true;
+  if (modal) {modal.hidden = true;apCartMotion.stopWithin(modal);}
   limpiarCarritoClienteUI?.reset();
 }
 
@@ -5298,6 +5472,8 @@ function cambiarCantidad(productId, cambio) {
   if(cambio>0&&item.quantity>=CART_QUANTITY_LIMIT){
     notify('Llegaste al máximo de unidades por producto.');return;
   }
+  const focusAction=document.activeElement?.dataset.id===productId?document.activeElement.dataset.action:null;
+  const previous=item.quantity;
   item.quantity += cambio;
 
   if (item.quantity <= 0) {
@@ -5306,6 +5482,7 @@ function cambiarCantidad(productId, cambio) {
 
   storeCustomerCart();
   renderizarCarrito();
+  if(item.quantity!==previous)apCustomerCartFeedback(productId,item.quantity<=0,focusAction);
 }
 
 // ==================================================
@@ -5314,11 +5491,13 @@ function cambiarCantidad(productId, cambio) {
 
 function quitarDelCarrito(productId) {
   if(customerSection?.hidden||enviandoPedido)return;
-  carrito.delete(productId);
+  const focusAction=document.activeElement?.dataset.id===productId?document.activeElement.dataset.action:null;
+  const removed=carrito.delete(productId);
   cartPending.delete(productId);
   storeCustomerCart();
 
   renderizarCarrito();
+  if(removed)apCustomerCartFeedback(productId,true,focusAction);
 
   notify('Producto eliminado del carrito');
 }
@@ -5365,6 +5544,7 @@ function renderizarCarrito() {
   if (!cartItems || !cartTotal || !confirmButton) return;
   limpiarCarritoClienteUI?.update();
 
+  apCartMotion.stopWithin(cartItems);
   cartItems.replaceChildren();
 
   if (carrito.size === 0) {
@@ -5387,6 +5567,7 @@ function renderizarCarrito() {
 
     const row = document.createElement('div');
     row.className = 'cart-item';
+    row.dataset.apCartProduct=productId;
 
     if (product.image_url) {
       const image = document.createElement('img');
@@ -5423,6 +5604,8 @@ function renderizarCarrito() {
     decrease.dataset.id = productId;
 
     const quantityText = document.createElement('span');
+    quantityText.dataset.apCartQuantity='';
+    quantityText.style.display='inline-block';
     quantityText.textContent = quantity;
 
     const increase = document.createElement('button');
@@ -8634,6 +8817,7 @@ async function abrirEncuestaAPeople(experiencia) {
 
   }
 
+  let pulsoCalificacion;
   estrellas.forEach(estrella => {
 
     estrella.addEventListener('click', () => {
@@ -8641,6 +8825,13 @@ async function abrirEncuestaAPeople(experiencia) {
       actualizarEstrellas(
         estrella.dataset.rating
       );
+      pulsoCalificacion?.cancel();
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        pulsoCalificacion = estrella.animate?.(
+          [{ transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: .45 }, { transform: 'scale(1)' }],
+          { duration: 150, easing: 'ease-out' }
+        );
+      }
 
     });
 

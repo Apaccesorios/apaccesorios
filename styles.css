@@ -1915,9 +1915,8 @@ body.light .customer-order-card {
   height: 100%;
   border-radius: 20px;
   background: #d6ad55;
-  transition:
-    width 0.8s ease,
-    background-color 0.8s ease;
+  /* Confirmed balance width and color are committed together, without tweening. */
+  transition: none;
   box-shadow: 0 0 8px rgba(214, 173, 85, 0.35);
 }
 

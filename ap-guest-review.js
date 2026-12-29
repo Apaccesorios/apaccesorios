@@ -93,6 +93,17 @@
         select.value=draft[name]??'';label.append(select);form.append(label);
       };
       field('rating','Calificación',[['1','1 de 5'],['2','2 de 5'],['3','3 de 5'],['4','4 de 5'],['5','5 de 5']]);
+      const rating=form.elements.namedItem('rating');
+      let ratingPulse;
+      rating.addEventListener('change',()=>{
+        ratingPulse?.cancel();
+        if(rating.value&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+          ratingPulse=rating.animate?.(
+            [{opacity:1},{opacity:.82,offset:.4},{opacity:1}],
+            {duration:140,easing:'ease-out'}
+          );
+        }
+      });
       field('speed','Rapidez de entrega',['Muy rápida','Normal','Demorada'].map(x=>[x,x]));
       field('condition','Estado del producto',['Excelente','Bueno','Regular','Malo'].map(x=>[x,x]));
       field('expectations','¿Cumplió tus expectativas?',[['true','Sí'],['false','No']]);

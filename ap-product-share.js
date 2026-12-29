@@ -103,7 +103,32 @@
   const copyInfo=sheet.querySelector('[data-copy-info]');
   let shareEpoch=0,shareFile=null,shareObjectUrl='',shareCaption='',shareTitle='',shareNativeBusy=false;
   const currentShare=epoch=>sheet.open&&shareEpoch===epoch;
+  // Brief visual confirmation only after an actual copy. Original text stays
+  // in flow/accessible, and the button remains immediately actionable.
+  const copyFeedback=new WeakMap();
+  function clearCopyFeedback(button){
+    const prior=copyFeedback.get(button);
+    if(!prior)return;
+    clearTimeout(prior.timer);prior.mark.remove();
+    button.classList.remove('ap-copy-confirmed');
+    if(prior.label===null)button.removeAttribute('aria-label');
+    else button.setAttribute('aria-label',prior.label);
+    copyFeedback.delete(button);
+  }
+  function showCopyFeedback(button){
+    if(!button?.isConnected||button.disabled)return;
+    clearCopyFeedback(button);
+    const label=button.getAttribute('aria-label');
+    if(label===null)button.setAttribute('aria-label',button.textContent.trim());
+    const mark=node('span','✓ Copiado','ap-copy-confirmation');mark.setAttribute('aria-hidden','true');
+    button.append(mark);button.classList.add('ap-copy-confirmed');
+    const state={label,mark,timer:setTimeout(()=>clearCopyFeedback(button),1250)};
+    copyFeedback.set(button,state);
+  }
+  window.apCopyFeedback={show:showCopyFeedback,clear:clearCopyFeedback};
+  let copyAttempt=0,infoAttempt=0;
   function releaseCard(){
+    ++copyAttempt;++infoAttempt;clearCopyFeedback(shareCopy);clearCopyFeedback(copyInfo);
     if(shareObjectUrl)URL.revokeObjectURL(shareObjectUrl);
     shareObjectUrl='';shareFile=null;shareCaption='';shareTitle='';shareNativeBusy=false;
     cardImage.removeAttribute('src');cardPreview.hidden=true;cardDownload.hidden=true;cardDownload.removeAttribute('href');
@@ -307,12 +332,15 @@
   copyInfo.addEventListener('click',async()=>{
     const epoch=shareEpoch,text=shareCaption+'\n\n'+shareInput.value;
     if(!shareCaption||!currentShare(epoch))return;
-    try{await navigator.clipboard.writeText(text);if(currentShare(epoch))shareStatus.textContent='Información y enlace copiados.';}
+    clearCopyFeedback(copyInfo);const attempt=++infoAttempt;
+    const current=()=>currentShare(epoch)&&attempt===infoAttempt;
+    const success=()=>{if(current()){shareStatus.textContent='Información y enlace copiados.';showCopyFeedback(copyInfo);}};
+    try{await navigator.clipboard.writeText(text);success();}
     catch{
-      if(!currentShare(epoch))return;
+      if(!current())return;
       const field=node('textarea');field.value=text;field.setAttribute('readonly','');field.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0';sheet.append(field);field.focus();field.select();
       let ok=false;try{ok=document.execCommand('copy');}catch{}field.remove();copyInfo.focus();
-      shareStatus.textContent=ok?'Información y enlace copiados.':'No se pudo copiar la información. Puedes usar WhatsApp para enviarla como texto.';
+      if(ok)success();else shareStatus.textContent='No se pudo copiar la información. Puedes usar WhatsApp para enviarla como texto.';
     }
   });
   function button(product){
@@ -326,19 +354,20 @@
     return b;
   }
   shareCopy.addEventListener('click',async()=>{
-    const epoch=shareEpoch;
+    const epoch=shareEpoch,attempt=++copyAttempt;clearCopyFeedback(shareCopy);
+    const current=()=>currentShare(epoch)&&attempt===copyAttempt;
+    const success=()=>{if(current()){shareStatus.textContent='Enlace copiado.';showCopyFeedback(shareCopy);}};
     try{
       if(!navigator.clipboard?.writeText)throw Error('No clipboard');
-      await navigator.clipboard.writeText(shareInput.value);
-      if(currentShare(epoch))shareStatus.textContent='Enlace copiado.';
+      await navigator.clipboard.writeText(shareInput.value);success();
     }catch{
-      if(!currentShare(epoch))return;
+      if(!current())return;
       shareInput.focus();
       shareInput.select();
       try{shareInput.setSelectionRange(0,shareInput.value.length);}catch{}
       let copied=false;
       try{copied=document.execCommand('copy');}catch{}
-      shareStatus.textContent=copied?'Enlace copiado.':'El enlace está seleccionado. Toca «Copiar».';
+      if(copied)success();else shareStatus.textContent='El enlace está seleccionado. Toca «Copiar».';
     }
   });
   for(const dialog of [detail,sheet]){

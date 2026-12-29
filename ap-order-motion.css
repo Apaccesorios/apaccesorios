@@ -29,3 +29,24 @@
 @media (prefers-reduced-motion:reduce) {
   .ap-order-motion-mark:not([hidden]) { animation:none; }
 }
+
+/* A real observed delivery-status change: no sizing/layout changes or delays. */
+.ap-order-status-flash { position: relative; isolation: isolate; }
+.ap-order-status-flash::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: -2px;
+  border-radius: .35rem;
+  border: 1px solid var(--gold);
+  opacity: 0;
+  animation: ap-order-status-received 170ms ease-out both;
+}
+@keyframes ap-order-status-received {
+  0% { opacity: 0; transform: scale(.98); }
+  35% { opacity: .95; }
+  100% { opacity: 0; transform: scale(1); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ap-order-status-flash::after { animation:none; opacity:0; }
+}
