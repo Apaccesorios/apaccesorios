@@ -54,7 +54,7 @@ with sync_playwright() as pw:
   expect(cards.first.locator('.ap-gallery-dot')).to_have_count(3)
   expect(cards.nth(1).locator('.ap-gallery-dot')).to_have_count(0)
   # Proposal 2: the full description moves into the detail sheet; the
-  # list retains uniformly framed photos, titles and gold buy strips.
+  # list retains square photos, adjacent prices and aligned compact actions.
   get_layout="""(cards)=>cards.map(card=>{
    const rect=sel=>{const r=card.querySelector(sel).getBoundingClientRect();return [r.y,r.height]};
    const photo=card.querySelector('.ap-gallery-frame img');
@@ -75,7 +75,9 @@ with sync_playwright() as pw:
     assert a['bottom']<2,result
     same_row=[x for x in result if abs(x['card'][0]-a['card'][0])<1]
     for x in same_row:
-     for field in ['card','title','strip','price','opinions','cart']:
+     assert abs(a['imageWidth']-a['imageHeight'])<1,result
+     assert 0<=a['price'][0]-a['title'][0]-a['title'][1]<4,result
+     for field in ['card','strip','opinions','cart']:
       assert all(abs(p-q)<1 for p,q in zip(x[field],a[field])),(mode, field,x,a)
   cards.first.get_by_role('button',name='Ver producto:',exact=False).click()
   detail=page.locator('#apProductDetail')
@@ -95,4 +97,4 @@ with sync_playwright() as pw:
   assert not errors,errors
   ctx.close()
  b.close()
- print('OK: full-width photo crop, title and gold price/action strips aligned, full description, viewer/cart/APeople accessible on 320/390/1024px in both themes.')
+ print('OK: full-width photo crop, square photos and compact actions aligned, full description, viewer/cart/APeople accessible on 320/390/1024px in both themes.')

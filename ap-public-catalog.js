@@ -55,13 +55,18 @@
   }
   function edit(id,delta){
     if(delta>0&&!items.has(id)&&items.size===30){
-      (cart.open?status:message).textContent='El carrito admite hasta 30 productos distintos.';return;
+      (cart.open?status:message).textContent='El carrito admite hasta 30 productos distintos.';return false;
     }
-    const n=Math.min(20,(items.get(id)||0)+delta);
+    const previous=items.get(id)||0;
+    if(delta>0&&previous+delta>20){
+      (cart.open?status:message).textContent='Llegaste al máximo de unidades por producto.';return false;
+    }
+    const n=Math.min(20,previous+delta);
     if(n<=0)items.delete(id);else items.set(id,n);
     persist();
     if(cart.open){renderCart();const row=el('apPublicCartRows').querySelector('[data-product-id="'+id+'"]');row?.querySelector(delta>0?'[data-more]':'[data-less]')?.focus();}
     else message.textContent=products.get(id)?.name+' agregado al carrito.';
+    return true;
   }
   const clearUI=typeof montarLimpiezaCarrito==='function'?montarLimpiezaCarrito(el('apPublicCartTools'),{
     canClear:()=>items.size>0,
@@ -98,8 +103,7 @@
     if(!Number.isSafeInteger(quantity)||quantity<1||quantity>20-(items.get(product.id)||0))return 'quantity';
     if(!items.has(product.id)&&items.size>=30)return 'limit';
     products.set(product.id,product);
-    edit(product.id,quantity);
-    return 'added';
+    return edit(product.id,quantity)?'added':'limit';
   }
   async function restore(){
     let raw=[];
@@ -193,14 +197,17 @@
     if(p.image_url){const img=node('img');picture(img,p.image_url,index);photo.append(img);}
     const image=node('div','','ap-catalog-image');image.append(photo);
     const info=node('div','','ap-catalog-info');info.append(apCatalogTitle(p));
-    const share=apCatalogShare(p);
-    if(share){const actions=node('div','','ap-catalog-actions');actions.append(share);info.append(actions);}
-    const add=btn('',()=>edit(p.id,1),'primary-btn');
+    info.append(node('p',showPrice(p.sale_price),'ap-catalog-price'));
+    const buy=node('div','','ap-catalog-actions ap-catalog-buy');
+    const share=apCatalogShare(p);if(share)buy.append(share);
+    const add=btn('',()=>{
+      if(!showing()||add.disabled||products.get(p.id)?.available===false)return;
+      if(edit(p.id,1))apCatalogConfirmAdded(add,'apPublicCartBadge');
+    },'primary-btn');
     add.disabled=previewOnly||p.available===false;
     apCatalogAdd(add,p.available!==false,'Agregar');
     if(previewOnly)add.dataset.apPublicPreview='';
-    const buy=node('div','','ap-catalog-buy');buy.append(node('strong',showPrice(p.sale_price),'ap-catalog-price'),add);
-    card.append(image,info,buy);
+    buy.append(add);card.append(image,info,buy);
     return card;
   }
   async function load(reset){

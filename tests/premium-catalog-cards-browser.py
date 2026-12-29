@@ -41,9 +41,11 @@ window.supabase={createClient:()=>({
 get_layout="""cards=>cards.map(card=>{
   const rect=el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
   const r=card.getBoundingClientRect(),img=card.querySelector('.ap-catalog-image img');
-  const image=card.querySelector('.ap-catalog-image'),strip=card.querySelector('.ap-catalog-buy'),button=card.querySelector('.ap-catalog-add'),price=card.querySelector('.ap-catalog-price');
+  const image=card.querySelector('.ap-catalog-image'),strip=card.querySelector('.ap-catalog-buy'),button=card.querySelector('.ap-catalog-add'),price=card.querySelector('.ap-catalog-price'),title=card.querySelector('.ap-catalog-name'),share=card.querySelector('.ap-catalog-mini-action'),inner=button.querySelector('.ap-catalog-action-content'),shareInner=share?.querySelector('.ap-catalog-action-content');
   return {card:[r.x,r.y,r.width,r.height],image:rect(image),photo:img?rect(img):null,fit:img?getComputedStyle(img).objectFit:null,
-    strip:rect(strip),button:rect(button),price:rect(price),color:getComputedStyle(strip).backgroundColor,priceColor:getComputedStyle(price).color,
+    strip:rect(strip),button:rect(button),title:rect(title),price:rect(price),share:share?rect(share):null,inner:inner?rect(inner):null,shareInner:shareInner?rect(shareInner):null,
+    labelSize:parseFloat(getComputedStyle(title).fontSize),priceSize:parseFloat(getComputedStyle(price).fontSize),color:getComputedStyle(strip).backgroundColor,priceColor:getComputedStyle(price).color,
+    buttonOverflow:inner?inner.scrollWidth-inner.clientWidth:0,shareOverflow:shareInner?shareInner.scrollWidth-shareInner.clientWidth:0,
     scroll:card.scrollWidth-card.clientWidth};
 })"""
 
@@ -55,8 +57,15 @@ def validate_layout(cards,width,role,page):
             assert a['image'][2]>=a['card'][2]-3,(role,width,rows)
             assert a['photo'] is None or (a['fit']=='cover' and abs(a['photo'][2]-a['image'][2])<1 and abs(a['photo'][3]-a['image'][3])<1),(role,width,rows)
             assert a['scroll']<=1,(role,width,rows)
-            assert a['button'][2]>=44 and a['button'][3]>=44,(role,width,rows)
-            assert a['color']=='rgb(227, 183, 93)' and a['priceColor']=='rgb(23, 18, 10)',(role,width,mode,rows)
+            assert abs(a['image'][2]-a['image'][3])<1,(role,width,rows)
+            assert a['image'][3]>a['card'][3]*.50,(role,width,rows)
+            assert a['priceSize']<=a['labelSize'] and 0<=a['price'][1]-a['title'][1]-a['title'][3]<4,(role,width,rows)
+            assert a['button'][2]>=44 and (a['inner'] is None or a['button'][3]>=44),(role,width,rows)
+            assert a['share'] and a['share'][2]>=44 and a['share'][3]>=44,(role,width,rows)
+            assert a['inner'] is None or a['inner'][3]<=32,(role,width,rows)
+            assert a['shareInner'][3]<=32,(role,width,rows)
+            assert a['buttonOverflow']<=1 and a['shareOverflow']<=1,(role,width,rows)
+            assert a['color']=='rgba(0, 0, 0, 0)' and a['priceColor'] in ('rgb(241, 213, 140)','rgb(111, 80, 26)'),(role,width,mode,rows)
             assert abs(a['strip'][1]+a['strip'][3]-a['card'][1]-a['card'][3])<2,(role,width,rows)
             same_row=[x for x in rows if abs(x['card'][1]-a['card'][1])<1]
             for x in same_row:
@@ -74,6 +83,12 @@ with sync_playwright() as pw:
         page.locator('#apPublicCatalogTab').click()
         guest=page.locator('#apPublicResults .ap-public-product');expect(guest).to_have_count(4)
         validate_layout(guest,width,'guest',page)
+        if width==390 and os.getenv('AP87_VISUAL'): page.screenshot(path=os.getenv('AP87_VISUAL'))
+        assert page.evaluate("apCatalogDisplayName('9 A.M. · Presentación rosada')")=='9 AM'
+        assert page.evaluate("apCatalogDisplayName('9 P.M. · Elixir')")=='9 PM Elixir'
+        assert page.evaluate("apCatalogDisplayName('Reloj · Presentación azul')")=='Reloj azul'
+        expect(guest.first.locator('.ap-catalog-mini-action')).to_have_text('Compartir')
+        expect(guest.first.locator('.ap-catalog-add')).to_have_text('Agregar')
         expect(guest.nth(2).get_by_role('button',name='Agotado')).to_be_disabled()
         expect(guest.first.get_by_role('button',name='Compartir producto:',exact=False)).to_be_visible()
         expect(guest.first.get_by_role('button',name='Agregar',exact=True)).to_be_enabled()
@@ -83,12 +98,18 @@ with sync_playwright() as pw:
         page.locator('#apProductDetail [data-close]').click()
         guest.first.get_by_role('button',name='Agregar',exact=True).click()
         expect(page.locator('#apPublicCartBadge')).to_have_text('1')
+        expect(guest.first.locator('.ap-catalog-add')).to_have_text('Agregado')
+        expect(guest.first.locator('.ap-catalog-add')).to_have_text('Agregar',timeout=3000)
         assert page.evaluate("apPublicCatalog.addSharedProduct(T.products[0],3)")=='added'
         expect(page.locator('#apPublicCartBadge')).to_have_text('4')
         assert page.evaluate("apPublicCatalog.addSharedProduct(T.products[0],17)")=='quantity'
         assert page.evaluate("apPublicCatalog.addSharedProduct(T.products[0],-1)")=='quantity'
         assert page.evaluate("apPublicCatalog.addSharedProduct(T.products[2],2)")=='stock'
         expect(page.locator('#apPublicCartBadge')).to_have_text('4')
+        assert page.evaluate("apPublicCatalog.addSharedProduct(T.products[0],16)")=='added'
+        guest.first.get_by_role('button',name='Agregar',exact=True).click()
+        expect(guest.first.locator('.ap-catalog-add')).to_have_text('Agregar')
+        expect(page.locator('#apPublicCartBadge')).to_have_text('20')
         page.locator('#apPublicCategory').select_option('Accesorios');expect(guest).to_have_count(1)
         page.locator('#apPublicQuery').fill('Manos libres');expect(guest).to_have_count(1)
         page.evaluate("showCustomer({full_name:'Comprador de prueba'},'00000000-0000-4000-8000-000000000099')")
@@ -108,6 +129,8 @@ with sync_playwright() as pw:
         page.locator('#apProductDetail [data-close]').click()
         registered.first.get_by_role('button',name='Agregar al carrito').click()
         expect(page.locator('#cartFloatingCount')).to_have_text('1')
+        expect(registered.first.locator('.ap-catalog-add')).to_have_text('Agregado')
+        expect(registered.first.locator('.ap-catalog-add')).to_have_text('Agregar',timeout=3000)
         assert page.evaluate("agregarCompartidoAlCarritoCliente(T.products[0],()=>true,3)")=='added'
         expect(page.locator('#cartFloatingCount')).to_have_text('4')
         assert page.evaluate("agregarCompartidoAlCarritoCliente(T.products[0],()=>true,9997)")=='quantity'
