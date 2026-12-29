@@ -1,10 +1,10 @@
 
-const CACHE = 'ap-accesorios-vitrina-v88';
+const CACHE = 'ap-accesorios-vitrina-v89';
 
 const FILES = [
   './',
   './index.html',
-  './ap-premium.css?v=5-vitrina',
+  './ap-premium.css?v=6-inicio',
   './ap-premium-catalog.css?v=2-foto-carrito',
   './ap-premium-detail.css?v=2-motion',
   './ap-order-motion.css?v=1',
@@ -26,8 +26,8 @@ const FILES = [
   './ap-guest-checkout.css?v=10-visual',
   './ap-customer-spacing.css?v=1',
   './ap-public-catalog.css?v=22-ficha',
-  './ap-public-catalog.js?v=21-motion',
-  './ap-product-share.js?v=6-motion',
+  './ap-public-catalog.js?v=22-inicio',
+  './ap-product-share.js?v=7-champagne',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './ap-account-modules.js?v=c1236f6d9af2',
 

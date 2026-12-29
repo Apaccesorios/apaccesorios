@@ -306,7 +306,9 @@
   }
   function goToCatalogTop(){
     window.scrollTo(0,0);
-    el('apPublicTitle').focus({preventScroll:true});
+    const showcase=el('apPremiumGuest');
+    const title=showcase&&!showcase.hidden?showcase.querySelector('h2'):el('apPublicTitle');
+    if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
   }
   el('apPublicCatalogTab')?.addEventListener('click',()=>{window.apBack?.before();window.apPremium?.guestCatalog();goToCatalogTop();});
   el('apPremiumGuestHome')?.addEventListener('click',()=>{window.apBack?.before();window.apPremium?.guestHome();goToCatalogTop();});

@@ -64,6 +64,7 @@ with sync_playwright() as pw:
   ctx.route('https://edazffbsoslkwprogdiv.supabase.co/**',lambda r:r.abort())
   pg=ctx.new_page();errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
   pg.goto(url)
+  pg.locator('.customer-bottom-nav [data-customer-view=catalog]').click()
   pg.locator('#customerCatalog article').filter(has_text='Reloj edición clásica').get_by_role('button',name='Agregar al carrito').click()
   pg.evaluate("""()=>{
      validarCheckout=()=>{};

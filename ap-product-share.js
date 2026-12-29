@@ -142,50 +142,112 @@
     const ratio=Math.min(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*ratio,ih=img.naturalHeight*ratio;
     ctx.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
   }
+  // Load only when generating a share image. The Inter Latin subsets are
+  // self-hosted and licensed under fonts/Inter-OFL.txt; no startup requests.
+  let cardFontPromise;
+  async function prepareCardFont(){
+    const fallback='-apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif';
+    if(typeof FontFace!=='function'||!document.fonts)return fallback;
+    if(!cardFontPromise){
+      cardFontPromise=Promise.all([400,700].map(async weight=>{
+        const url=new URL('fonts/inter-'+weight+'-latn.woff?v=1',document.baseURI);
+        const face=new FontFace('AP Share Inter','url('+JSON.stringify(url.href)+') format("woff")',{weight:String(weight)});
+        await face.load();document.fonts.add(face);
+      })).then(()=>true).catch(()=>{cardFontPromise=null;return false;});
+    }
+    let timer;
+    try{
+      const ready=await Promise.race([cardFontPromise,new Promise(resolve=>{timer=setTimeout(()=>resolve(false),2200);})]);
+      return ready?'"AP Share Inter", '+fallback:fallback;
+    }finally{clearTimeout(timer);}
+  }
+  function roundedPath(ctx,x,y,w,h,r){
+    r=Math.max(0,Math.min(r,w/2,h/2));ctx.beginPath();
+    if(ctx.roundRect){ctx.roundRect(x,y,w,h,r);return;}
+    ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+  }
+  function roundedFill(ctx,x,y,w,h,r,fill,stroke){
+    roundedPath(ctx,x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
+  }
+  function cardDisplayTitle(product){
+    const raw=String(product.name).trim();
+    // Match the approved sample only when the published description confirms
+    // its specific reference; otherwise keep the catalog's display label.
+    if(/^9\s*A\.?M\.?\s*[·–-]\s*Presentación rosada$/i.test(raw)&&/\b9\s*AM\s+Pour\s+Femme\b/i.test(String(product.description||'')))return '9 AM Pour Femme';
+    return typeof apCatalogDisplayName==='function'?apCatalogDisplayName(raw):raw;
+  }
   async function createShareCard(product){
     const cover=validCover(product.image_url);
-    const [logo,initialPhoto]=await Promise.all([loadCardPhoto(new URL('ap-icon-512.png?v=3',document.baseURI).href,2500),loadCardPhoto(cover)]);
+    const [logo,initialPhoto,family]=await Promise.all([loadCardPhoto(new URL('ap-icon-512.png?v=3',document.baseURI).href,2500),loadCardPhoto(cover),prepareCardFont()]);
     // An optimized, same-product public preview is an acceptable fallback,
     // but never substitute another product or transmit an external/private URL.
     const preview=cover?window.apProductGallery?.preview?.(cover):null;
     const photo=initialPhoto||await loadCardPhoto(preview&&preview!==cover?preview:null,3000);
     const canvas=document.createElement('canvas');canvas.width=960;
     let ctx=canvas.getContext('2d');if(!ctx)throw Error('canvas');
-    const x=52,contentWidth=856;
-    const title=String(product.name).trim().slice(0,500);
-    const description=String(product.description||'Sin descripción adicional.').trim().slice(0,6000);
-    ctx.font='bold 48px Arial,sans-serif';const titleLines=wrapCard(ctx,title,contentWidth,12);
-    ctx.font='34px Arial,sans-serif';let descLines=wrapCard(ctx,description,contentWidth,76);
-    const truncated=descLines.length>=76;
-    if(truncated)descLines=[...descLines.slice(0,74),'… Consulta la descripción completa en el enlace.'];
-    const photoH=photo?Math.round(Math.min(890,Math.max(480,contentWidth*photo.naturalHeight/photo.naturalWidth))):230;
-    const photoY=148,titleY=photoY+photoH+101,priceY=titleY+Math.max(0,titleLines.length-1)*60+38,descY=priceY+130;
-    const footerY=descY+58+Math.max(0,descLines.length-1)*45+55;
-    canvas.height=footerY+118;ctx=canvas.getContext('2d');
-    ctx.fillStyle='#101010';ctx.fillRect(0,0,960,canvas.height);
-    ctx.fillStyle='#e3b75d';ctx.fillRect(0,0,960,7);
-    if(logo)drawContained(ctx,logo,x,24,92,92);
-    else{ctx.font='bold 45px Arial,sans-serif';ctx.fillText('AP',x,80);}
-    ctx.font='bold 38px Arial,sans-serif';ctx.fillStyle='#fff4dd';ctx.fillText('AP',160,67);
-    ctx.fillStyle='#e3b75d';ctx.fillText('ACCESORIOS',222,67);
-    ctx.font='24px Arial,sans-serif';ctx.fillStyle='#b7b1a6';ctx.fillText('TU TIENDA DE CONFIANZA',160,106);
-    ctx.save();ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,photoY,contentWidth,photoH,18);else ctx.rect(x,photoY,contentWidth,photoH);ctx.clip();
-    ctx.fillStyle='#242222';ctx.fillRect(x,photoY,contentWidth,photoH);
-    if(photo)drawContained(ctx,photo,x,photoY,contentWidth,photoH);
-    else{ctx.font='30px Arial,sans-serif';ctx.fillStyle='#d8d1c4';ctx.textAlign='center';ctx.fillText('Foto no disponible',480,photoY+photoH/2+10);ctx.textAlign='left';}
-    ctx.restore();
-    ctx.fillStyle='#e3b75d';ctx.font='bold 24px Arial,sans-serif';
-    const category=String(product.category||'PRODUCTO').trim().toLocaleUpperCase('es');ctx.fillText(category.slice(0,60),x,photoY+photoH+43,contentWidth);
-    ctx.fillStyle='#fff4dd';ctx.font='bold 48px Arial,sans-serif';titleLines.forEach((line,i)=>ctx.fillText(line,x,titleY+i*60,contentWidth));
-    ctx.fillStyle='#e3b75d';ctx.fillRect(x,priceY,contentWidth,86);
-    ctx.fillStyle='#16120b';ctx.font='bold 51px Arial,sans-serif';ctx.fillText(format.format(product.sale_price)+' COP',x+30,priceY+59,contentWidth-60);
-    ctx.fillStyle='#e3b75d';ctx.font='bold 28px Arial,sans-serif';ctx.fillText('DESCRIPCIÓN',x,descY);
-    ctx.fillStyle='#fff4dd';ctx.font='34px Arial,sans-serif';descLines.forEach((line,i)=>ctx.fillText(line,x,descY+58+i*45,contentWidth));
-    ctx.fillStyle='#40362a';ctx.fillRect(x,footerY,contentWidth,2);
-    ctx.fillStyle='#e3b75d';ctx.font='bold 27px Arial,sans-serif';ctx.fillText('COMPRA EN NUESTRA APP',x,footerY+40);
-    ctx.font='23px Arial,sans-serif';ctx.fillStyle='#ded6c5';ctx.fillText('apaccesorios.github.io/apaccesorios',x,footerY+76,contentWidth);
-    ctx.font='19px Arial,sans-serif';ctx.fillStyle='#b7b1a6';ctx.fillText('Precio sujeto a actualización y disponibilidad.',x,footerY+105,contentWidth);
-    const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('image')),'image/jpeg',.9));
+    const font=(weight,size)=>weight+' '+size+'px '+family;
+    const W=960,photoX=36,photoY=136,photoW=888,infoX=35,infoW=890,tx=64,tw=832;
+    const photoH=photo?Math.round(Math.min(1060,Math.max(420,photoW*photo.naturalHeight/photo.naturalWidth))):270;
+    const infoY=photoY+photoH-24;
+    // Measure every line before setting the canvas height. A long title or
+    // description expands the card, not the price or the original photograph.
+    const title=cardDisplayTitle(product).slice(0,500),description=String(product.description||'Sin descripción adicional.').trim().slice(0,6000)||'Sin descripción adicional.';
+    const titleSize=60,titleLH=72,descSize=30,descLH=44;
+    ctx.font=font(700,titleSize);let titleLines=wrapCard(ctx,title,tw,12);
+    if(titleLines.length>=12)titleLines=[...titleLines.slice(0,11),'…'];
+    const price=format.format(Number(product.sale_price));
+    let priceSize=41;
+    ctx.font=font(700,priceSize);
+    while(ctx.measureText(price).width>358&&priceSize>28){priceSize--;ctx.font=font(700,priceSize);}
+    const pillW=Math.min(430,Math.max(276,Math.ceil(ctx.measureText(price).width)+60));
+    const pillX=infoX+infoW-30-pillW;
+    const category=String(product.category||'PRODUCTO').trim().toLocaleUpperCase('es').slice(0,100)||'PRODUCTO';
+    ctx.font=font(700,22);let catLines=wrapCard(ctx,category,pillX-tx-24,3);
+    if(catLines.length>=3)catLines=[...catLines.slice(0,2),'…'];
+    const titleY=infoY+Math.max(108,catLines.length*30+35);
+    const descY=titleY+titleLines.length*titleLH+2;
+    ctx.font=font(400,descSize);
+    // Bound image dimensions on phones. The untouched full description always
+    // remains in the shared text and the exact product link.
+    const maxLines=Math.max(1,Math.min(76,Math.floor((4090-descY-220)/descLH)));
+    let descLines=wrapCard(ctx,description,tw,maxLines);
+    if(descLines.length>=maxLines)descLines=[...descLines.slice(0,Math.max(0,maxLines-1)),'… Consulta la descripción completa en el enlace.'];
+    const bottom=Math.max(infoY+319,descY+descLines.length*descLH+28);
+    const footerY=bottom+37;
+    canvas.height=footerY+142;ctx=canvas.getContext('2d');
+    if(!ctx)throw Error('canvas');
+    ctx.textBaseline='top';
+    const bg=ctx.createLinearGradient(0,0,0,canvas.height);bg.addColorStop(0,'#fef9ec');bg.addColorStop(1,'#e8d9b9');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,W,canvas.height);
+    roundedFill(ctx,29,19,902,98,49,'#0e0e10');
+    if(logo)drawContained(ctx,logo,46,32,71,71);
+    else{ctx.fillStyle='#ebbd64';ctx.font=font(700,40);ctx.fillText('AP',46,45);}
+    ctx.fillStyle='#fff5df';ctx.font=font(700,36);ctx.fillText('AP ACCESORIOS',132,43);
+    ctx.fillStyle='#e8bd65';ctx.font=font(400,17);ctx.fillText('TU TIENDA DE CONFIANZA',133,85);
+    // A complete, unaltered product image, including unusual aspect ratios.
+    ctx.save();roundedPath(ctx,photoX,photoY,photoW,photoH,60);ctx.clip();
+    ctx.fillStyle='#f6eedb';ctx.fillRect(photoX,photoY,photoW,photoH);
+    if(photo)drawContained(ctx,photo,photoX,photoY,photoW,photoH);
+    else{ctx.font=font(400,32);ctx.fillStyle='#755e30';ctx.textAlign='center';ctx.fillText('Foto no disponible',480,photoY+photoH/2-18);ctx.textAlign='left';}
+    ctx.restore();roundedPath(ctx,photoX,photoY,photoW,photoH,60);ctx.strokeStyle='#b59758';ctx.lineWidth=2;ctx.stroke();
+    ctx.save();ctx.shadowColor='rgba(45,32,14,.23)';ctx.shadowBlur=22;ctx.shadowOffsetY=10;
+    roundedFill(ctx,infoX,infoY,infoW,bottom-infoY,48,'#fff8e9');ctx.restore();
+    roundedPath(ctx,infoX,infoY,infoW,bottom-infoY,48);ctx.strokeStyle='#c8ad73';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#745821';ctx.font=font(700,22);catLines.forEach((line,i)=>ctx.fillText(line,tx,infoY+30+i*30,pillX-tx-24));
+    roundedFill(ctx,pillX,infoY+19,pillW,72,36,'#0e0e10');
+    ctx.fillStyle='#e8bd65';ctx.font=font(700,priceSize);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(price,pillX+pillW/2,infoY+56,pillW-30);
+    ctx.textAlign='left';ctx.textBaseline='top';
+    ctx.fillStyle='#211d15';ctx.font=font(700,titleSize);titleLines.forEach((line,i)=>ctx.fillText(line,tx,titleY+i*titleLH,tw));
+    ctx.fillStyle='#4a4133';ctx.font=font(400,descSize);descLines.forEach((line,i)=>ctx.fillText(line,tx,descY+i*descLH,tw));
+    ctx.fillStyle='#c9b789';ctx.fillRect(44,footerY,872,2);
+    ctx.fillStyle='#795d24';ctx.font=font(700,24);ctx.fillText('COMPRA EN NUESTRA APP',44,footerY+17);
+    // Vector arrow works even when the fallback font lacks the glyph.
+    ctx.strokeStyle='#795d24';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(899,footerY+43);ctx.lineTo(913,footerY+29);ctx.moveTo(899,footerY+29);ctx.lineTo(913,footerY+29);ctx.lineTo(913,footerY+43);ctx.stroke();
+    ctx.font=font(400,28);ctx.fillStyle='#211d15';ctx.fillText('apaccesorios.github.io/apaccesorios',44,footerY+52,872);
+    ctx.font=font(400,20);ctx.fillStyle='#6d604a';ctx.fillText('Precio sujeto a actualización y disponibilidad.',44,footerY+94,872);
+    const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('image')),'image/jpeg',.92));
     if(!blob.size)throw Error('image');canvas.width=canvas.height=1;
     return {file:new File([blob],'AP-'+product.id.slice(0,8)+'.jpg',{type:'image/jpeg'}),hasPhoto:!!photo};
   }

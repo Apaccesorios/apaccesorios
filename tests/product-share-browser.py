@@ -55,6 +55,7 @@ with sync_playwright() as pw:
         ctx=setup(browser,w,light)
         page=ctx.new_page();page.set_default_timeout(7000)
         page.goto(base+'/?referido=ignore')
+        page.locator('#apPublicCatalogTab').click()
         button=page.get_by_role('button',name='Compartir producto: Perfume Compartible')
         button.click()
         sheet=page.get_by_role('dialog',name='Compartir producto')
@@ -77,6 +78,7 @@ with sync_playwright() as pw:
         sheet.get_by_role('button',name='Cerrar compartir producto').click()
         expect(button).to_be_focused()
         page.evaluate("showCustomer({full_name:'Cuenta de prueba'},'33333333-3333-4333-8333-333333333333')")
+        page.locator('.customer-bottom-nav [data-customer-view=catalog]').click()
         expect(page.locator('#customerCatalog').get_by_role('button',name='Compartir producto: Perfume Compartible')).to_be_visible()
         page.evaluate("showAdmin(); mostrarVistaAdmin('products')")
         expect(page.locator('#productList').get_by_role('button',name='Compartir producto: Perfume Compartible')).to_be_visible()
@@ -127,7 +129,8 @@ with sync_playwright() as pw:
         assert page.evaluate('apPublicCatalog.getCart().length')==1
         cart.get_by_role('button',name='Seguir explorando').click()
         page.wait_for_function("!new URL(location.href).searchParams.has('producto')")
-        expect(page.get_by_role('heading',name='Nuestro catálogo')).to_be_visible()
+        expect(page.locator('#apPremiumGuest')).to_be_visible()
+        expect(page.get_by_role('heading',name='Nuestro catálogo')).to_be_hidden()
         # A signed-in customer uses their own cart, never the guest's cart.
         page.goto(link)
         page.evaluate("showCustomer({full_name:'Cuenta de prueba'},'33333333-3333-4333-8333-333333333333')")
@@ -153,7 +156,7 @@ with sync_playwright() as pw:
         print('PASS',w,'guest/customer/admin share, clipboard, fresh deep link and original gallery, inactive and invalid guarded')
     # Photo missing, stale requests, cancelled native share, and fallback text.
     ctx=setup(browser,390,False,native=True)
-    page=ctx.new_page();page.goto(base);button=page.get_by_role('button',name='Compartir producto: Perfume Compartible')
+    page=ctx.new_page();page.goto(base);page.locator('#apPublicCatalogTab').click();button=page.get_by_role('button',name='Compartir producto: Perfume Compartible')
     sheet=page.get_by_role('dialog',name='Compartir producto')
     page.evaluate('window.noPhoto=true;window.delayShare=true')
     button.click();page.wait_for_function("typeof window.resolveShare==='function'")

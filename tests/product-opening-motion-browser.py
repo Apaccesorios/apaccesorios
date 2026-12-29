@@ -61,7 +61,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox'])
     for w in (320,390,1024):
         c=context(b,w);page=c.new_page();page.set_default_timeout(7000)
-        page.goto(base)
+        page.goto(base);page.locator('#apPublicCatalogTab').click()
         trigger=product_button(page)
         # The detail is opened immediately; the photo flight happens only when loaded.
         trigger.click()
@@ -101,7 +101,7 @@ with sync_playwright() as pw:
         detail.get_by_role('button',name='Cerrar ficha').click()
         c.close()
         print('PASS',w,'actual flight, no loading delay, direct/missing/slow paths',flush=True)
-    c=context(b,390,True);page=c.new_page();page.goto(base)
+    c=context(b,390,True);page=c.new_page();page.goto(base);page.locator('#apPublicCatalogTab').click()
     product_button(page).click();detail=page.locator('#apProductDetail')
     expect(detail.locator('.ap-detail-name')).to_have_text('Producto con foto')
     page.wait_for_timeout(350)
@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     expect(detail.locator('.ap-product-detail-photo img')).to_be_visible()
     c.close()
     # Closing early must clean up the overlay and preserve later opening behavior.
-    c=context(b,390);page=c.new_page();page.goto(base);product_button(page).click()
+    c=context(b,390);page=c.new_page();page.goto(base);page.locator('#apPublicCatalogTab').click();product_button(page).click()
     page.wait_for_function('apMotionEvents.length===1')
     page.evaluate("document.querySelector('#apProductDetail').close()")
     expect(page.locator('#apProductDetail .ap-detail-opening-layer')).to_have_count(0)
