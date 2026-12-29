@@ -28,7 +28,10 @@ window.supabase={{createClient:()=>({{
   if(name==='ap_public_catalogue_categories')return {{data:[{{category:'Perfumes'}}]}};
   if(name==='ap_public_catalogue_gallery')return {{data:[product.image_url]}};
   if(name==='ap_public_catalogue_v2')return {{data:args.p_query?[{{...product,available:!window.outOfStock,sale_price:window.newPrice||product.sale_price}}] :window.hideInBrowse?[]:[product]}};
-  if(name==='ap_public_catalogue')return {{data:args.p_ids?.includes(product.id)?[product]:[]}};
+  if(name==='ap_public_catalogue'){{
+    if(window.delayShare){{window.delayShare=false;await new Promise(r=>window.resolveShare=r);}}
+    return {{data:args.p_ids?.includes(product.id)&&!window.notPublished?[window.noPhoto?{{...product,image_url:null}}:product]:[]}};
+  }};
   if(name==='admin_obtener_productos')return {{data:[product,unpublished]}};
   return {{data:[]}};
  }}
@@ -39,9 +42,10 @@ def setup(b,w,light,native=False):
     ctx.add_init_script(f"""
         localStorage.setItem('ap-tema',{'true' if light else 'false'}?'light':'dark');
         Object.defineProperty(navigator,'share',{{value:{'(async data=>window.shareResult=data)' if native else 'undefined'},configurable:true}});
+        Object.defineProperty(navigator,'canShare',{{value:{'(data=>!!data.files?.length)' if native else 'undefined'},configurable:true}});
     """)
     ctx.route('**/vendor/supabase-*.js*',lambda r:r.fulfill(content_type='text/javascript',body=stub))
-    ctx.route('https://*.supabase.co/**',lambda r:r.fulfill(content_type='image/svg+xml',body=poto) if r.request.url==cover else r.abort())
+    ctx.route('https://*.supabase.co/**',lambda r:r.fulfill(content_type='image/svg+xml',headers={'access-control-allow-origin':'*'},body=poto) if r.request.url==cover else r.abort())
     ctx.route('https://challenges.cloudflare.com/**',lambda r:r.abort())
     return ctx
 
@@ -61,6 +65,14 @@ with sync_playwright() as pw:
         sheet.get_by_role('button',name='Copiar enlace').click()
         expect(sheet.get_by_role('status')).to_have_text('Enlace copiado.')
         assert page.evaluate("navigator.clipboard.readText()")==link
+        expect(sheet.locator('[data-card-status]')).to_have_text('Ficha lista para compartir.')
+        expect(sheet.locator('[data-card-image]')).to_be_visible()
+        expect(sheet.get_by_role('link',name='Guardar imagen')).to_be_visible()
+        expect(sheet.get_by_role('button',name='Compartir ficha',include_hidden=True)).to_be_hidden()
+        sheet.get_by_role('button',name='Copiar información').click()
+        expect(sheet.get_by_role('status')).to_have_text('Información y enlace copiados.')
+        caption=page.evaluate('navigator.clipboard.readText()')
+        assert '100.000' in caption and 'Azafrán y lavanda' in caption and link in caption and '43210' not in caption and '98765' not in caption
         assert 'wa.me' in sheet.get_by_role('link',name='WhatsApp').get_attribute('href')
         sheet.get_by_role('button',name='Cerrar compartir producto').click()
         expect(button).to_be_focused()
@@ -70,6 +82,11 @@ with sync_playwright() as pw:
         expect(page.locator('#productList').get_by_role('button',name='Compartir producto: Perfume Compartible')).to_be_visible()
         expect(page.locator('#productList').get_by_text('No publicado',exact=True)).to_be_visible()
         expect(page.get_by_role('button',name='Compartir producto: No publicado')).to_have_count(0)
+        # Actual sharing as administrator also reads only the public row.
+        page.locator('#productList').get_by_role('button',name='Compartir producto: Perfume Compartible').click()
+        expect(sheet.locator('[data-card-status]')).to_have_text('Ficha lista para compartir.')
+        expect(sheet.get_by_role('link',name='Guardar imagen')).to_be_visible()
+        sheet.get_by_role('button',name='Cerrar compartir producto').click()
         ctx.close()
 
         # The recipient has a fresh, signed-out browser.
@@ -90,7 +107,15 @@ with sync_playwright() as pw:
         gallery.get_by_role('button',name='Cerrar fotos').click()
         detail=page.locator('#apProductDetail')
         detail.get_by_role('button',name='Compartir producto: Perfume Compartible').click()
+        sheet=page.get_by_role('dialog',name='Compartir producto')
+        expect(sheet.get_by_role('button',name='Compartir ficha')).to_be_enabled()
+        expect(sheet.locator('[data-card-status]')).to_have_text('Ficha lista para compartir.')
+        page.wait_for_function("document.querySelector('[data-card-image]').naturalWidth===960")
+        sheet.get_by_role('button',name='Compartir ficha').click()
         assert page.evaluate('shareResult.url')==link
+        assert page.evaluate("shareResult.files.length===1 && shareResult.files[0].type==='image/jpeg' && shareResult.files[0].size>1000")
+        assert page.evaluate("shareResult.text.includes('100.000') && shareResult.text.includes('Azafrán y lavanda') && !shareResult.text.includes('43210') && !shareResult.text.includes('98765')")
+        sheet.get_by_role('button',name='Cerrar compartir producto').click()
         page.evaluate("window.hideInBrowse=true;window.newPrice=120000")
         detail.get_by_role('button',name='Agregar al carrito').click()
         expect(detail.get_by_role('status')).to_have_text('El precio cambió. Revísalo antes de agregar el producto.')
@@ -126,4 +151,27 @@ with sync_playwright() as pw:
         assert not page.evaluate("calls.some(x=>x[0]==='ap_public_catalogue'&&x[1]?.p_ids?.includes('invalid'))")
         ctx.close()
         print('PASS',w,'guest/customer/admin share, clipboard, fresh deep link and original gallery, inactive and invalid guarded')
-    browser.close()
+    # Photo missing, stale requests, cancelled native share, and fallback text.
+    ctx=setup(browser,390,False,native=True)
+    page=ctx.new_page();page.goto(base);button=page.get_by_role('button',name='Compartir producto: Perfume Compartible')
+    sheet=page.get_by_role('dialog',name='Compartir producto')
+    page.evaluate('window.noPhoto=true;window.delayShare=true')
+    button.click();page.wait_for_function("typeof window.resolveShare==='function'")
+    sheet.get_by_role('button',name='Cerrar compartir producto').click()
+    page.evaluate('window.noPhoto=false;window.resolveShare()')
+    expect(sheet).to_be_hidden()
+    button.click();expect(sheet.locator('[data-card-status]')).to_have_text('Ficha lista para compartir.')
+    page.evaluate("Object.defineProperty(navigator,'share',{value:async()=>{throw new DOMException('cancel','AbortError')},configurable:true})")
+    sheet.get_by_role('button',name='Compartir ficha').click()
+    expect(sheet.get_by_role('status')).to_have_text('')
+    sheet.get_by_role('button',name='Cerrar compartir producto').click()
+    page.evaluate('window.noPhoto=true')
+    button.click();expect(sheet.locator('[data-card-status]')).to_have_text('Ficha lista, pero no fue posible cargar la foto.')
+    expect(sheet.get_by_role('link',name='Guardar imagen')).to_be_visible()
+    sheet.get_by_role('button',name='Cerrar compartir producto').click()
+    page.evaluate('window.notPublished=true')
+    button.click();expect(sheet.locator('[data-card-status]')).to_have_text('Este producto ya no está publicado o no tiene precio disponible.')
+    expect(sheet.get_by_role('button',name='Compartir ficha')).to_be_disabled()
+    expect(sheet.get_by_role('button',name='Copiar información')).to_be_disabled()
+    print('PASS stale generation, photo unavailable, native cancellation, no unlisted product data')
+    ctx.close();browser.close()

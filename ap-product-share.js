@@ -23,6 +23,7 @@
   // modal-back controller must not insert a second Volver underneath it.
   detailClose.dataset.apLocalBack='';
   detailClose.textContent='‹ Volver';
+  const shareClose=sheet.querySelector('[data-close]');shareClose.dataset.apLocalBack='';shareClose.textContent='‹ Volver';
   let shareButton=null,detailShare=null,detailRequest=0,purchaseButton=null,purchaseBusy=false,quantityControl=null;
   const guestScreen=document.getElementById('apPublicCatalog'), login=document.getElementById('loginSection');
   const customer=document.getElementById('customerSection'), admin=document.getElementById('adminSection');
@@ -94,25 +95,164 @@
     link.searchParams.set('producto',id.toLowerCase());
     return link.href;
   }
+  // Prepare the image before the user taps Share; native sharing requires a
+  // fresh, direct user gesture and the recipient app is chosen by the user.
+  const cardPreview=sheet.querySelector('[data-card-preview]'),cardImage=sheet.querySelector('[data-card-image]');
+  const cardStatus=sheet.querySelector('[data-card-status]'),cardHelp=sheet.querySelector('[data-card-help]');
+  const cardShare=sheet.querySelector('[data-share-card]'),cardDownload=sheet.querySelector('[data-download-card]');
+  const copyInfo=sheet.querySelector('[data-copy-info]');
+  let shareEpoch=0,shareFile=null,shareObjectUrl='',shareCaption='',shareTitle='',shareNativeBusy=false;
+  const currentShare=epoch=>sheet.open&&shareEpoch===epoch;
+  function releaseCard(){
+    if(shareObjectUrl)URL.revokeObjectURL(shareObjectUrl);
+    shareObjectUrl='';shareFile=null;shareCaption='';shareTitle='';shareNativeBusy=false;
+    cardImage.removeAttribute('src');cardPreview.hidden=true;cardDownload.hidden=true;cardDownload.removeAttribute('href');
+    cardShare.hidden=false;cardShare.disabled=true;cardDownload.classList.remove('primary-btn');cardDownload.classList.add('secondary-btn');copyInfo.disabled=true;cardHelp.hidden=true;cardStatus.textContent='';
+  }
+  function loadCardPhoto(src,ms=6500){
+    return new Promise(resolve=>{
+      if(!src){resolve(null);return;}
+      const img=new Image();img.crossOrigin='anonymous';img.decoding='async';
+      let done=false;
+      const finish=result=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;resolve(result);};
+      const timer=setTimeout(()=>{finish(null);img.removeAttribute('src');},ms);
+      img.onload=()=>finish(img.naturalWidth&&img.naturalHeight?img:null);img.onerror=()=>finish(null);img.src=src;
+    });
+  }
+  function wrapCard(ctx,value,width,limit){
+    const lines=[];
+    for(const paragraph of String(value).replace(/\r\n/g,'\n').split('\n')){
+      if(lines.length>=limit)break;
+      if(!paragraph.trim()){if(lines.length)lines.push('');continue;}
+      let line='';
+      for(const word of paragraph.trim().split(/\s+/)){
+        if(lines.length>=limit)break;
+        if(ctx.measureText((line?line+' ':'')+word).width<=width){line+=(line?' ':'')+word;continue;}
+        if(line){lines.push(line);line='';}
+        for(const ch of Array.from(word)){
+          if(ctx.measureText(line+ch).width>width&&line){lines.push(line);line='';if(lines.length>=limit)break;}
+          line+=ch;
+        }
+      }
+      if(lines.length<limit&&line)lines.push(line);
+    }
+    return lines;
+  }
+  function drawContained(ctx,img,x,y,w,h){
+    const ratio=Math.min(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*ratio,ih=img.naturalHeight*ratio;
+    ctx.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
+  }
+  async function createShareCard(product){
+    const cover=validCover(product.image_url);
+    const [logo,initialPhoto]=await Promise.all([loadCardPhoto(new URL('ap-icon-512.png?v=3',document.baseURI).href,2500),loadCardPhoto(cover)]);
+    // An optimized, same-product public preview is an acceptable fallback,
+    // but never substitute another product or transmit an external/private URL.
+    const preview=cover?window.apProductGallery?.preview?.(cover):null;
+    const photo=initialPhoto||await loadCardPhoto(preview&&preview!==cover?preview:null,3000);
+    const canvas=document.createElement('canvas');canvas.width=960;
+    let ctx=canvas.getContext('2d');if(!ctx)throw Error('canvas');
+    const x=52,contentWidth=856;
+    const title=String(product.name).trim().slice(0,500);
+    const description=String(product.description||'Sin descripción adicional.').trim().slice(0,6000);
+    ctx.font='bold 48px Arial,sans-serif';const titleLines=wrapCard(ctx,title,contentWidth,12);
+    ctx.font='34px Arial,sans-serif';let descLines=wrapCard(ctx,description,contentWidth,76);
+    const truncated=descLines.length>=76;
+    if(truncated)descLines=[...descLines.slice(0,74),'… Consulta la descripción completa en el enlace.'];
+    const photoH=photo?Math.round(Math.min(890,Math.max(480,contentWidth*photo.naturalHeight/photo.naturalWidth))):230;
+    const photoY=148,titleY=photoY+photoH+101,priceY=titleY+Math.max(0,titleLines.length-1)*60+38,descY=priceY+130;
+    const footerY=descY+58+Math.max(0,descLines.length-1)*45+55;
+    canvas.height=footerY+118;ctx=canvas.getContext('2d');
+    ctx.fillStyle='#101010';ctx.fillRect(0,0,960,canvas.height);
+    ctx.fillStyle='#e3b75d';ctx.fillRect(0,0,960,7);
+    if(logo)drawContained(ctx,logo,x,24,92,92);
+    else{ctx.font='bold 45px Arial,sans-serif';ctx.fillText('AP',x,80);}
+    ctx.font='bold 38px Arial,sans-serif';ctx.fillStyle='#fff4dd';ctx.fillText('AP',160,67);
+    ctx.fillStyle='#e3b75d';ctx.fillText('ACCESORIOS',222,67);
+    ctx.font='24px Arial,sans-serif';ctx.fillStyle='#b7b1a6';ctx.fillText('TU TIENDA DE CONFIANZA',160,106);
+    ctx.save();ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,photoY,contentWidth,photoH,18);else ctx.rect(x,photoY,contentWidth,photoH);ctx.clip();
+    ctx.fillStyle='#242222';ctx.fillRect(x,photoY,contentWidth,photoH);
+    if(photo)drawContained(ctx,photo,x,photoY,contentWidth,photoH);
+    else{ctx.font='30px Arial,sans-serif';ctx.fillStyle='#d8d1c4';ctx.textAlign='center';ctx.fillText('Foto no disponible',480,photoY+photoH/2+10);ctx.textAlign='left';}
+    ctx.restore();
+    ctx.fillStyle='#e3b75d';ctx.font='bold 24px Arial,sans-serif';
+    const category=String(product.category||'PRODUCTO').trim().toLocaleUpperCase('es');ctx.fillText(category.slice(0,60),x,photoY+photoH+43,contentWidth);
+    ctx.fillStyle='#fff4dd';ctx.font='bold 48px Arial,sans-serif';titleLines.forEach((line,i)=>ctx.fillText(line,x,titleY+i*60,contentWidth));
+    ctx.fillStyle='#e3b75d';ctx.fillRect(x,priceY,contentWidth,86);
+    ctx.fillStyle='#16120b';ctx.font='bold 51px Arial,sans-serif';ctx.fillText(format.format(product.sale_price)+' COP',x+30,priceY+59,contentWidth-60);
+    ctx.fillStyle='#e3b75d';ctx.font='bold 28px Arial,sans-serif';ctx.fillText('DESCRIPCIÓN',x,descY);
+    ctx.fillStyle='#fff4dd';ctx.font='34px Arial,sans-serif';descLines.forEach((line,i)=>ctx.fillText(line,x,descY+58+i*45,contentWidth));
+    ctx.fillStyle='#40362a';ctx.fillRect(x,footerY,contentWidth,2);
+    ctx.fillStyle='#e3b75d';ctx.font='bold 27px Arial,sans-serif';ctx.fillText('COMPRA EN NUESTRA APP',x,footerY+40);
+    ctx.font='23px Arial,sans-serif';ctx.fillStyle='#ded6c5';ctx.fillText('apaccesorios.github.io/apaccesorios',x,footerY+76,contentWidth);
+    ctx.font='19px Arial,sans-serif';ctx.fillStyle='#b7b1a6';ctx.fillText('Precio sujeto a actualización y disponibilidad.',x,footerY+105,contentWidth);
+    const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('image')),'image/jpeg',.9));
+    if(!blob.size)throw Error('image');canvas.width=canvas.height=1;
+    return {file:new File([blob],'AP-'+product.id.slice(0,8)+'.jpg',{type:'image/jpeg'}),hasPhoto:!!photo};
+  }
+  function supportsFiles(file){
+    try{return typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]});}
+    catch{return false;}
+  }
+  function updateShareActions(){
+    const native=!!shareFile&&supportsFiles(shareFile);
+    cardShare.disabled=!shareFile||!native||shareNativeBusy;
+    cardShare.hidden=!!shareFile&&!native;
+    cardDownload.hidden=!shareFile;
+    cardDownload.classList.toggle('primary-btn',!native);cardDownload.classList.toggle('secondary-btn',native);
+    cardHelp.hidden=!shareFile;
+    cardHelp.textContent=native?'Comparte la ficha con la foto. Si el chat no conserva el texto o el enlace, usa Copiar información.':'Este navegador no comparte imágenes directamente. Guarda la ficha y adjúntala al chat; puedes copiar la información y el enlace.';
+  }
   async function share(id,name,opener){
     if(sheet.open)return;
-    const url=urlFor(id);
-    const text='Te recomiendo '+name+' de AP Accesorios.';
-    const data={title:name+' · AP Accesorios',text,url};
+    releaseCard();const epoch=++shareEpoch,url=urlFor(id);
+    shareButton=opener;shareInput.value=url;shareStatus.textContent='';
+    shareWhatsapp.href='https://wa.me/?text='+encodeURIComponent(url);
+    sheet.showModal();cardStatus.textContent='Preparando ficha con el precio actualizado…';
+    sheet.querySelector('[data-close]').focus({preventScroll:true});
     try{
-      if(typeof navigator.share==='function'&&(!navigator.canShare||navigator.canShare(data))){
-        await navigator.share(data);
-        return;
+      // Fetch only the published row; never use admin cost, stock, or notes.
+      const {data,error}=await supabaseClient.rpc('ap_public_catalogue',{p_ids:[id.toLowerCase()]});
+      if(!currentShare(epoch))return;
+      if(error||!Array.isArray(data))throw Error('catalog');
+      const p=data.find(row=>row?.id===id.toLowerCase());
+      if(!p||p.active===false||typeof p.name!=='string'||!p.name.trim()||!Number.isFinite(Number(p.sale_price))||Number(p.sale_price)<=0){
+        cardStatus.textContent='Este producto ya no está publicado o no tiene precio disponible.';return;
       }
-    }catch(error){if(error?.name==='AbortError')return;}
-    if(sheet.open)return;
-    shareButton=opener;
-    shareInput.value=url;
-    shareStatus.textContent='';
-    shareWhatsapp.href='https://wa.me/?text='+encodeURIComponent(text+' '+url);
-    sheet.showModal();
-    shareCopy.focus({preventScroll:true});
+      shareTitle=p.name+' · AP Accesorios';
+      shareCaption=p.name+'\nPrecio: '+format.format(p.sale_price)+' COP\n'+(String(p.description||'').trim()||'Sin descripción adicional.');
+      shareWhatsapp.href='https://wa.me/?text='+encodeURIComponent(shareCaption+'\n\n'+url);
+      copyInfo.disabled=false;
+      const result=await createShareCard(p);
+      if(!currentShare(epoch))return;
+      shareFile=result.file;shareObjectUrl=URL.createObjectURL(shareFile);
+      cardImage.src=shareObjectUrl;cardPreview.hidden=false;cardDownload.href=shareObjectUrl;cardDownload.download=shareFile.name;
+      cardStatus.textContent=result.hasPhoto?'Ficha lista para compartir.':'Ficha lista, pero no fue posible cargar la foto.';
+      updateShareActions();
+    }catch{if(currentShare(epoch))cardStatus.textContent='No pudimos preparar la imagen. Puedes compartir el enlace o la información disponible.';}
   }
+  cardShare.addEventListener('click',async()=>{
+    const epoch=shareEpoch,file=shareFile;
+    if(!currentShare(epoch)||!file||!supportsFiles(file)||shareNativeBusy)return;
+    const full={files:[file],title:shareTitle,text:shareCaption,url:shareInput.value};
+    const textAndFile={files:[file],text:shareCaption+'\n\n'+shareInput.value};
+    let data={files:[file]};
+    try{if(navigator.canShare(full))data=full;else if(navigator.canShare(textAndFile))data=textAndFile;}catch{}
+    shareNativeBusy=true;updateShareActions();
+    try{await navigator.share(data);if(currentShare(epoch))shareStatus.textContent='Ficha entregada al menú de compartir.';}
+    catch(err){if(currentShare(epoch)&&err?.name!=='AbortError')shareStatus.textContent='No fue posible compartir la imagen directamente. Usa Guardar imagen y adjúntala al chat.';}
+    finally{if(currentShare(epoch)){shareNativeBusy=false;updateShareActions();}}
+  });
+  copyInfo.addEventListener('click',async()=>{
+    const epoch=shareEpoch,text=shareCaption+'\n\n'+shareInput.value;
+    if(!shareCaption||!currentShare(epoch))return;
+    try{await navigator.clipboard.writeText(text);if(currentShare(epoch))shareStatus.textContent='Información y enlace copiados.';}
+    catch{
+      if(!currentShare(epoch))return;
+      const field=node('textarea');field.value=text;field.setAttribute('readonly','');field.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0';sheet.append(field);field.focus();field.select();
+      let ok=false;try{ok=document.execCommand('copy');}catch{}field.remove();copyInfo.focus();
+      shareStatus.textContent=ok?'Información y enlace copiados.':'No se pudo copiar la información. Puedes usar WhatsApp para enviarla como texto.';
+    }
+  });
   function button(product){
     if(product?.active===false||!idPattern.test(product?.id)||typeof product.name!=='string')return null;
     const id=product.id, name=product.name.trim().slice(0,180);
@@ -124,11 +264,13 @@
     return b;
   }
   shareCopy.addEventListener('click',async()=>{
+    const epoch=shareEpoch;
     try{
       if(!navigator.clipboard?.writeText)throw Error('No clipboard');
       await navigator.clipboard.writeText(shareInput.value);
-      shareStatus.textContent='Enlace copiado.';
+      if(currentShare(epoch))shareStatus.textContent='Enlace copiado.';
     }catch{
+      if(!currentShare(epoch))return;
       shareInput.focus();
       shareInput.select();
       try{shareInput.setSelectionRange(0,shareInput.value.length);}catch{}
@@ -141,6 +283,8 @@
     dialog.querySelector('[data-close]').addEventListener('click',()=>dialog.close());
   }
   sheet.addEventListener('close',()=>{
+    if(sheet.open)return;
+    ++shareEpoch;releaseCard();
     if(shareButton?.isConnected&&!shareButton.closest('[hidden]'))shareButton.focus({preventScroll:true});
     shareButton=null;
   });

@@ -95,7 +95,7 @@
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
   <script defer src="app.js?v=60-vitrina" onerror="apBoot.error()"></script>
-  <script defer src="ap-product-share.js?v=4-vitrina"></script>
+  <script defer src="ap-product-share.js?v=5-ficha"></script>
   <script defer src="ap-public-catalog.js?v=19-vitrina"></script>
   <script defer src="ap-store-modules.js?v=33cb9c532c0f"></script>
   
@@ -206,7 +206,7 @@
       #apSuggestionCustomer .aps-choice .aps-choice-display { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="ap-public-catalog.css?v=21-opciones">
+  <link rel="stylesheet" href="ap-public-catalog.css?v=22-ficha">
   <link rel="stylesheet" href="ap-guest-checkout.css?v=10-visual" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-customer-spacing.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="ap-premium.css?v=5-vitrina">
@@ -2584,14 +2584,24 @@
     <h2 id="apProductShareTitle">Compartir producto</h2>
     <button type="button" class="secondary-btn" data-close aria-label="Cerrar compartir producto">Cerrar</button>
   </header>
-  <p>Envía este enlace por chat para abrir la ficha del producto directamente.</p>
+  <p>Envía la ficha con foto, descripción y precio. Incluye el enlace para comprar.</p>
+  <div class="ap-share-card-preview" data-card-preview hidden>
+    <img alt="Vista previa de la ficha del producto" data-card-image>
+  </div>
+  <p class="muted" data-card-status aria-live="polite"></p>
+  <div class="ap-product-share-actions ap-card-actions">
+    <button type="button" class="primary-btn" data-share-card disabled>Compartir ficha</button>
+    <a class="secondary-btn" data-download-card hidden download>Guardar imagen</a>
+  </div>
+  <p data-card-help class="muted" hidden></p>
   <label for="apProductShareUrl">Enlace del producto</label>
   <input id="apProductShareUrl" type="text" readonly>
   <div class="ap-product-share-actions">
-    <button type="button" class="primary-btn" data-copy>Copiar enlace</button>
+    <button type="button" class="secondary-btn" data-copy>Copiar enlace</button>
+    <button type="button" class="secondary-btn" data-copy-info disabled>Copiar información</button>
     <a class="secondary-btn" data-whatsapp target="_blank" rel="noopener noreferrer">WhatsApp</a>
   </div>
-  <p role="status" class="muted"></p>
+  <p role="status" class="muted" data-share-status></p>
 </dialog>
 <dialog id="apGuestFaq" aria-labelledby="apGuestFaqTitle">
   <div class="ap-guest-faq-panel">

@@ -294,3 +294,18 @@ body.light .ap-public-home #apGuestSupportFab { background:#fcf1d3;color:#68480d
   border:1px solid var(--line); border-radius:18px; background:var(--panel); color:var(--text);
 }
 #apPublicCartPanel header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem; }
+
+/* Share visual product card; the selected app remains controlled by the buyer. */
+#apProductShareSheet .ap-share-card-preview{
+  display:grid;place-items:center;margin:.65rem 0;border-radius:12px;
+  border:1px solid var(--line);background:#111;overflow:hidden;
+}
+#apProductShareSheet .ap-share-card-preview[hidden],#apProductShareSheet [data-download-card][hidden],#apProductShareSheet [data-card-help][hidden],#apProductShareSheet [data-share-card][hidden]{display:none!important}
+#apProductShareSheet [data-card-image]{display:block;width:100%;max-height:39dvh;object-fit:contain}
+#apProductShareSheet .ap-card-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.55rem;margin:.7rem 0}
+#apProductShareSheet .ap-card-actions:has([data-download-card][hidden]),#apProductShareSheet .ap-card-actions:has([data-share-card][hidden]){grid-template-columns:1fr}
+#apProductShareSheet .ap-product-share-actions>*{white-space:normal;min-width:0}
+#apProductShareSheet [data-card-help]{font-size:.84rem;line-height:1.35;margin:.5rem 0 .75rem}
+#apProductShareSheet [data-card-status]{font-size:.87rem;line-height:1.35;margin:.4rem 0}
+#apProductShareSheet [data-card-status]:empty{margin:0}
+#apProductShareSheet label{display:block;margin-top:.8rem}

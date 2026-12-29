@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-vitrina-v85';
+const CACHE = 'ap-accesorios-vitrina-v86';
 
 const FILES = [
   './',
@@ -24,9 +24,9 @@ const FILES = [
 
   './ap-guest-checkout.css?v=10-visual',
   './ap-customer-spacing.css?v=1',
-  './ap-public-catalog.css?v=21-opciones',
+  './ap-public-catalog.css?v=22-ficha',
   './ap-public-catalog.js?v=19-vitrina',
-  './ap-product-share.js?v=4-vitrina',
+  './ap-product-share.js?v=5-ficha',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './ap-account-modules.js?v=c1236f6d9af2',
 
