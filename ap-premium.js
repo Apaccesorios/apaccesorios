@@ -12,11 +12,31 @@
   const safePhoto=value=>{
     try {const u=new URL(value);return u.protocol==='https:'&&u.origin===new URL(SUPABASE_URL).origin&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/storage\/v1\/object\/public\/productos\/[\w-]{1,151}\.(jpe?g|png|webp)$/i.test(u.pathname)?u.href:null;}catch{return null;}
   };
-  let cached=[], heroSlides=[], entry=0, completed=0, pending=false, activeRole='';
+  let cached=[], heroSlides=[], entry=0, activeRole='', currentLoad=null;
   let previous=[];
   try {const raw=JSON.parse(localStorage.getItem(noveltyKey)||'[]');if(Array.isArray(raw))previous=raw.filter(x=>typeof x==='string'&&uuid.test(x)).slice(0,6);}catch{}
   const shuffle=array=>{const out=[...array];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;};
-  const eligible=p=>p&&uuid.test(p.id)&&p.available===true&&typeof p.name==='string'&&Number(p.sale_price)>0&&Number.isFinite(Number(p.sale_price))&&safePhoto(p.image_url);
+  const visual=p=>p&&uuid.test(p.id)&&typeof p.name==='string'&&p.name.trim()&&typeof p.category==='string'&&safePhoto(p.image_url);
+  const eligible=p=>visual(p)&&p.available===true&&Number(p.sale_price)>0&&Number.isFinite(Number(p.sale_price));
+  const previewKey='ap-premium-visual-preview-v1', previewTTL=5*60*1000;
+  function visualPreview(){
+    try{
+      const raw=localStorage.getItem(previewKey);
+      if(!raw||raw.length>40000)return [];
+      const data=JSON.parse(raw), age=Date.now()-data.at;
+      if(!Number.isFinite(age)||age<0||age>previewTTL||!Array.isArray(data.rows))return [];
+      return data.rows.slice(0,48).filter(visual).map(({id,name,category,image_url})=>({id,name,category,image_url}));
+    }catch{return [];}
+  }
+  function saveVisualPreview(rows){
+    const visuals=rows.filter(eligible).slice(0,48).map(({id,name,category,image_url})=>({
+      id,name:name.slice(0,180),category:category.slice(0,100),image_url:safePhoto(image_url)
+    }));
+    try{
+      if(visuals.length)localStorage.setItem(previewKey,JSON.stringify({at:Date.now(),rows:visuals}));
+      else localStorage.removeItem(previewKey);
+    }catch{}
+  }
   const currentRole=()=>visible(customer)?'customer':visible(guest)?'guest':'';
   const categoryValues=role=>[...el(role==='customer'?'customerCategory':'apPublicCategory').options].map(o=>o.value).filter(Boolean);
   function guestMode(home){
@@ -61,7 +81,7 @@
       const b=make('button','ap-premium-category',label);b.type='button';b.addEventListener('click',()=>browse(isCustomer,value));rail.append(b);
     }
   }
-  function draw(root,rows){
+  function draw(root,rows,previewOnly=false){
     const rail=root.querySelector('.ap-premium-rail'), section=root.querySelector('.ap-premium-novelty');
     rail.replaceChildren();
     for(const p of rows){
@@ -77,7 +97,7 @@
         photo.append(img);
       }else photo.textContent='Foto no disponible';
       const name=make('span','ap-premium-tile-name');name.append(make('span','ap-premium-tile-name-text',p.name));
-      card.append(photo,name,make('strong','ap-premium-tile-price',format.format(Number(p.sale_price))));
+      card.append(photo,name,make('strong','ap-premium-tile-price',previewOnly?'Ver precio':format.format(Number(p.sale_price))));
       card.addEventListener('click',()=>window.apProductShare?.open(p.id));rail.append(card);
     }
     section.hidden=!rows.length;
@@ -99,8 +119,8 @@
     const other=shuffle(controls.filter(c=>!primary.includes(c)));
     return [...primary,...other.slice(0,Math.max(1,4-primary.length))].slice(0,5);
   }
-  function pickHeroes(rows){
-    const unique=[...new Map(rows.filter(p=>eligible(p)&&typeof p.category==='string'&&p.category).map(p=>[p.id,p])).values()];
+  function pickHeroes(rows,previewOnly=false){
+    const unique=[...new Map(rows.filter(p=>(previewOnly?visual(p):eligible(p))&&p.category).map(p=>[p.id,p])).values()];
     const groups=heroFamilies.map(f=>{
       const product=shuffle(unique.filter(p=>family(p.category)===f))[0];
       return product?{...f,category:product.category,product}:null;
@@ -192,6 +212,7 @@
     updatePause(s);
   }
   function selectHero(s,index,manual=false,animate=true){
+    if(manual||animate)s.engaged=true;
     s.index=Math.max(0,Math.min(index,s.slides.length-1));
     const f=s.slides[s.index]||genericHero;
     s.kicker.textContent=f.label?(String(s.index+1).padStart(2,'0')+' / '+String(s.slides.length).padStart(2,'0')+'  ·  '+f.label.toLocaleUpperCase('es')):'';
@@ -207,7 +228,7 @@
         s.img.dataset.source=url;s.img.alt=f.product.name;
         s.img.classList.add('ap-premium-product-image');
         s.hero.classList.add('ap-premium-hero-has-product');
-        s.img.src=url;
+        s.img.src=window.apProductGallery?.preview?.(url)||url;
       }else{s.img.alt=f.product.name;}
     }else{
       delete s.img.dataset.source;s.img.alt='';
@@ -230,7 +251,7 @@
     const previous=s.hero.dataset.category;
     s.slides=slides;
     buildHeroDots(s);
-    const i=slides.findIndex(f=>f.category===previous);
+    const i=s.engaged?slides.findIndex(f=>f.category===previous):-1;
     selectHero(s,i<0?0:i,false,false);
     syncTimer(s);
   }
@@ -275,6 +296,7 @@
     for(const type of ['pointercancel','lostpointercapture'])hero.addEventListener(type,()=>{s.swipe=null;syncTimer(s);});
     img.addEventListener('error',()=>{
       const bad=img.dataset.source;if(!bad)return;
+      if(img.src!==bad){img.src=bad;return;}
       const live=s.slides.filter(f=>safePhoto(f.product?.image_url)!==bad);
       setHeroSlides(s,live);
     });
@@ -290,8 +312,8 @@
     if(s&&visible(s.root))setHeroSlides(s,slides);
   }
 
-  function choose(rows,prior){
-    const unique=[...new Map(rows.filter(eligible).map(p=>[p.id,p])).values()];
+  function choose(rows,prior,previewOnly=false){
+    const unique=[...new Map(rows.filter(previewOnly?visual:eligible).map(p=>[p.id,p])).values()];
     const shuffled=shuffle(unique), seen=new Set(prior);
     const result=[...shuffled.filter(p=>!seen.has(p.id)),...shuffled.filter(p=>seen.has(p.id))].slice(0,6);
     if(result.length>1&&result.map(p=>p.id).join('|')===prior.join('|'))result.push(result.shift());
@@ -299,48 +321,110 @@
   }
   const sorts=['name_asc','name_desc','price_asc','price_desc'];
   async function page(category,limit=8){
+    const controller=typeof AbortController==='function'?new AbortController():null;
+    let timer;
     try{
-      const {data,error}=await supabaseClient.rpc('ap_public_catalogue_v2',{
+      const rpc=supabaseClient.rpc('ap_public_catalogue_v2',{
         p_category:category,p_sort:sorts[Math.floor(Math.random()*sorts.length)],p_offset:0,p_available_only:true,p_limit:limit
       });
+      const request=controller&&typeof rpc?.abortSignal==='function'?rpc.abortSignal(controller.signal):rpc;
+      const {data,error}=await Promise.race([
+        Promise.resolve(request),
+        new Promise(resolve=>{timer=setTimeout(()=>{controller?.abort();resolve({error:true});},5500);})
+      ]);
       return error||!Array.isArray(data)?null:data;
-    }catch{return null;}
+    }catch{return null;}finally{clearTimeout(timer);}
   }
-  async function refresh(){
-    const role=currentRole(), version=entry;
-    if(!role||document.hidden||pending||completed===version)return;
-    // Wait for the first public catalogue/categories so the showcase does not delay opening.
-    const controls=categoryValues(role);
-    const existing=el(role==='customer'?'customerCatalog':'apPublicResults')?.querySelector('article');
-    if(!controls.length&&(!existing||(role==='guest'&&el('apPublicCategoryStatus')?.textContent.startsWith('Cargando categorías'))))return;
-    pending=true;completed=version;
-    try{
-      const selected=heroCategories(controls);
-      const groups=await Promise.all((selected.length?selected:['']).map(c=>page(c,6)));
-      let rows=groups.flatMap(x=>x||[]);
-      const unseen=new Set(rows.filter(eligible).filter(p=>!previous.includes(p.id)).map(p=>p.id));
-      if(unseen.size<6){
-        const fallback=await page('',18);
-        if(fallback)rows.push(...fallback);
-      }
-      if(version!==entry||!currentRole())return;
-      heroSlides=pickHeroes(rows);
-      showHero(role,heroSlides);
-      const fresh=choose(rows,previous);
-      cached=fresh;
-      if(fresh.length){
-        previous=fresh.map(p=>p.id);
-        try{localStorage.setItem(noveltyKey,JSON.stringify(previous));}catch{}
-      }
-      draw(guest,cached);draw(customer,cached);
-    }finally{
-      pending=false;
-      if(entry!==version&&currentRole())void refresh();
+  function showRetry(state){
+    if(!loadCurrent(state))return;
+    for(const root of [guest,customer]){
+      const rail=root.querySelector('.ap-premium-rail');
+      if(rail.querySelector('[data-ap-premium-retry]'))continue;
+      const retry=make('button','secondary-btn','Reintentar novedades');retry.type='button';
+      retry.dataset.apPremiumRetry='';retry.addEventListener('click',()=>{if(!loadCurrent(state))return;++entry;refresh();});
+      rail.append(retry);
+      root.querySelector('.ap-premium-novelty').hidden=false;
     }
+  }
+  function loadCurrent(state){
+    return currentLoad===state&&state.version===entry&&currentRole()===state.role;
+  }
+  function paintFresh(state){
+    if(!loadCurrent(state)||!state.rows.length)return;
+    const rows=[...new Map(state.rows.filter(eligible).map(p=>[p.id,p])).values()];
+    if(!rows.length)return;
+    heroSlides=pickHeroes(rows);
+    showHero(state.role,heroSlides);
+    // Once a complete selection of unseen products is painted, add new hero
+    // families without replacing the user's already visible Novedades.
+    if(state.fresh.length<6||state.fresh.some(p=>state.prior.includes(p.id))){
+      state.fresh=choose(rows,state.prior);
+      cached=state.fresh;
+      draw(guest,cached);draw(customer,cached);
+      previous=cached.map(p=>p.id);
+      try{localStorage.setItem(noveltyKey,JSON.stringify(previous));}catch{}
+    }
+    saveVisualPreview(rows);
+  }
+  function enrich(state){
+    if(!loadCurrent(state)||!state.firstDone)return;
+    const controls=categoryValues(state.role);
+    const signature=controls.join('|');
+    if(!controls.length||signature===state.controls)return;
+    state.controls=signature;
+    const selected=heroCategories(controls);
+    const existing=new Set(state.rows.filter(eligible).map(p=>p.category));
+    const unseen=state.rows.filter(p=>eligible(p)&&!state.prior.includes(p.id)).length;
+    const missing=selected.filter(c=>!state.queried.has(c)&&(!existing.has(c)||unseen<6)).slice(0,Math.max(0,6-state.queried.size));
+    if(!missing.length)return;
+    // Optional enrichment is never on the initial paint's critical path.
+    for(const category of missing){
+      state.queried.add(category);
+      void page(category,6).then(rows=>{
+        if(!loadCurrent(state)||!rows)return;
+        state.rows.push(...rows);
+        paintFresh(state);
+      });
+    }
+  }
+  function refresh(){
+    const role=currentRole(),version=entry;
+    if(!role||document.hidden)return;
+    if(currentLoad?.version===version){enrich(currentLoad);return;}
+    const state={role,version,rows:[],fresh:[],prior:[...previous],firstDone:false,controls:'',queried:new Set()};
+    currentLoad=state;
+    const activeHero=heroStates.find(s=>s.role===role);
+    if(activeHero)activeHero.engaged=false;
+    const visuals=visualPreview();
+    if(visuals.length){
+      heroSlides=pickHeroes(visuals,true);
+      showHero(role,heroSlides);
+      const preview=choose(visuals,state.prior,true);
+      draw(guest,preview,true);draw(customer,preview,true);
+    }else{
+      draw(guest,[],true);draw(customer,[],true);
+      heroSlides=[];showHero(role,heroSlides);
+    }
+    // One bounded, independent available-only public request starts as soon
+    // as Inicio is visible, before either catalogue or category list settles.
+    void page('',18).then(rows=>{
+      if(!loadCurrent(state))return;
+      state.firstDone=true;
+      if(rows!==null){
+        state.rows=rows.filter(eligible);
+        if(state.rows.length)paintFresh(state);
+        else{
+          heroSlides=[];showHero(role,heroSlides);
+          draw(guest,[]);draw(customer,[]);
+          saveVisualPreview([]);
+        }
+      }else showRetry(state);
+      enrich(state);
+    });
   }
   function syncEntry(){
     const role=currentRole();
-    if(role!==activeRole){activeRole=role;if(role){++entry;showHero(role,heroSlides);}
+    if(role!==activeRole){activeRole=role;if(role){++entry;}
       updateAllHeroTimers();
     }
     if(role)void refresh();
