@@ -1,15 +1,15 @@
 
-const CACHE = 'ap-accesorios-vitrina-v97-sesion-persistente';
+const CACHE = 'ap-accesorios-v98-estilos-compactos';
 
 const FILES = [
   './',
   './index.html',
-  './ap-premium.css?v=6-inicio',
-  './ap-premium-catalog.css?v=3-foto-vertical',
-  './ap-premium-detail.css?v=2-motion',
-  './ap-order-motion.css?v=2-micro',
+
+
+
+
   './ap-premium.js?v=6-nombres',
-  './styles.css?v=42-numeros-limpios',
+
   './ap-start-modules.js?v=fb8b2e2b7764',
 
   './app.js?v=97-sesion-persistente',
@@ -20,35 +20,22 @@ const FILES = [
 
 
 
-  './ap-guest-support.css?v=1',
+  './ap-core-styles.css?v=40fbc469856b',
 
 
-  './ap-guest-checkout.css?v=10-visual',
-  './ap-customer-spacing.css?v=1',
-  './ap-public-catalog.css?v=23-micro',
+
+
+  './ap-store-styles.css?v=61a74b053ef7',
   './ap-public-catalog.js?v=24-fluidez',
   './ap-product-share.js?v=9-disponibilidad',
   './vendor/supabase-2.120.1.js?v=2.120.1',
   './ap-account-modules.js?v=c1236f6d9af2',
 
 
-  './ap-support.css?v=10-opciones',
 
-  './shipping-ui.css?v=4-guia-texto',
+
+
   './product-gallery.js?v=5-nombres',
-  './product-gallery.css?v=2-vitrina',
-
-  './ap-profile.css?v=3-compacto',
-
-
-  './ap-suggestions.css?v=2-tema',
-  './ap-notices.css?v=3-invitado',
-
-
-  './ap-referrals.css?v=3-usados',
-  './ap-loan-pilot.css?v=1',
-
-  './ap-catalog-drafts.css?v=2-archivar',
 
 
 
@@ -56,19 +43,32 @@ const FILES = [
 
 
 
-  './ap-focus.css?v=2',
-  './ap-care-visual.css?v=1',
-  './ap-visual-polish.css?v=4-ayuda-invitado',
 
-  './ap-back.css?v=3-header',
-  './ap-customer-directory.css?v=2-limpiar',
 
-  './ap-posventa.css?v=1',
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   './ap-install.js?v=5-confirmar',
 
 
 
-  './admin-stats.css?v=2-corte-ventas',
+  './ap-account-styles.css?v=2278b4e22747',
   './manifest.webmanifest?v=3',
   './ap-icon-180.png?v=3',
   './ap-icon-192.png?v=3',

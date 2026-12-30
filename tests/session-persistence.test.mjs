@@ -80,7 +80,7 @@ test('SDK persistence and unchanged storage key, pending interface, cache marker
   assert.match(source,/auth:\s*\{\s*persistSession:\s*true,\s*autoRefreshToken:\s*true\s*\}/);
   assert.match(html,/id="apSessionPending"[^>]+hidden/);
   assert.match(html,/app\.js\?v=97-sesion-persistente/);
-  assert.match(readFileSync(new URL('../sw.js',import.meta.url),'utf8'),/v97-sesion-persistente/);
+  assert.match(readFileSync(new URL('../sw.js',import.meta.url),'utf8'),/app\.js\?v=97-sesion-persistente/);
 });
 test('existing session opens with fresh profile role for admins and customers',async()=>{
   for(const role of ['admin','customer']){
