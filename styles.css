@@ -11,6 +11,19 @@ html::-webkit-scrollbar, *::-webkit-scrollbar {
   height: 0 !important;
 }
 
+
+/* Hide browser number steppers while keeping numeric input and validation. */
+input[type="number"] {
+  -moz-appearance: textfield;
+  -webkit-appearance: textfield;
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 :root {
   --bg: #090909;
   --panel: #151515;
