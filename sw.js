@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-vitrina-v94';
+const CACHE = 'ap-accesorios-vitrina-v95-scroll-limpio';
 
 const FILES = [
   './',
@@ -9,10 +9,10 @@ const FILES = [
   './ap-premium-detail.css?v=2-motion',
   './ap-order-motion.css?v=2-micro',
   './ap-premium.js?v=6-nombres',
-  './styles.css?v=40-cupo',
+  './styles.css?v=41-scroll-limpio',
   './ap-start-modules.js?v=fb8b2e2b7764',
 
-  './app.js?v=65-pedido-seguro',
+  './app.js?v=66-scroll-limpio',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-store-modules.js?v=bcc7a91f2036',

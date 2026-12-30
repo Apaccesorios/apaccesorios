@@ -12740,3 +12740,47 @@ async function cerrarSesionConAvisos() {
     window.apPushAfterSignOut?.();
   }
 }
+
+// Desktop horizontal strips: keep mouse access after removing native scrollbars.
+(() => {
+  const selector='.ap-premium-categories,.ap-premium-rail,.category-tabs,.apeople-navigation,.apeople-filters,#apProductDetail .ap-detail-thumbs';
+  const railAt=event=>event.target instanceof Element?event.target.closest(selector):null;
+  const scrollable=rail=>rail&&rail.scrollWidth>rail.clientWidth+1;
+  let drag=null,suppress=null;
+  const finish=()=>{
+    if(!drag)return;
+    if(drag.moved){drag.rail.style.scrollSnapType=drag.snap;suppress=drag.rail;}
+    drag=null;
+    document.removeEventListener('pointermove',move,true);
+  };
+  document.addEventListener('pointerdown',event=>{
+    if(event.pointerType!=='mouse'||event.button!==0||!event.isPrimary)return;
+    suppress=null;
+    const rail=railAt(event);
+    if(!scrollable(rail)||event.target.closest('input,select,textarea,[contenteditable]'))return;
+    drag={rail,id:event.pointerId,x:event.clientX,y:event.clientY,start:rail.scrollLeft,
+      snap:rail.style.scrollSnapType,moved:false};
+    document.addEventListener('pointermove',move,{passive:false,capture:true});
+  },{passive:true,capture:true});
+  function move(event){
+    if(!drag||drag.id!==event.pointerId)return;
+    if(!(event.buttons&1)){finish();return;}
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    if(!drag.moved){
+      if(Math.abs(dy)>7&&Math.abs(dy)>Math.abs(dx)){finish();return;}
+      if(Math.abs(dx)<7||Math.abs(dx)<=Math.abs(dy))return;
+      drag.moved=true;drag.rail.style.scrollSnapType='none';
+    }
+    event.preventDefault();
+    drag.rail.scrollLeft=drag.start-dx;
+  }
+  document.addEventListener('dragstart',event=>{if(drag&&drag.rail.contains(event.target))event.preventDefault();},{capture:true});
+  document.addEventListener('pointerup',event=>{if(drag?.id===event.pointerId)finish();},{passive:true,capture:true});
+  document.addEventListener('pointercancel',event=>{if(drag?.id===event.pointerId)finish();},{passive:true,capture:true});
+  window.addEventListener('blur',finish);
+  document.addEventListener('click',event=>{
+    if(!suppress||event.detail===0)return;
+    const rail=suppress;suppress=null;
+    if(rail.contains(event.target)){event.preventDefault();event.stopImmediatePropagation();}
+  },{capture:true});
+})();
