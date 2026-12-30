@@ -1,5 +1,5 @@
 
-const CACHE = 'ap-accesorios-vitrina-v96-numeros-limpios';
+const CACHE = 'ap-accesorios-vitrina-v97-sesion-persistente';
 
 const FILES = [
   './',
@@ -12,7 +12,7 @@ const FILES = [
   './styles.css?v=42-numeros-limpios',
   './ap-start-modules.js?v=fb8b2e2b7764',
 
-  './app.js?v=66-scroll-limpio',
+  './app.js?v=97-sesion-persistente',
   './ap-captcha-config.js?v=3',
   './ap-guest-challenge.js?v=2',
   './ap-store-modules.js?v=bcc7a91f2036',

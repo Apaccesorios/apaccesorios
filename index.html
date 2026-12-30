@@ -71,7 +71,7 @@
   
   <script defer src="ap-captcha-config.js?v=3"></script>
   <script defer src="ap-guest-challenge.js?v=2"></script>
-  <script defer src="app.js?v=66-scroll-limpio" onerror="apBoot.error()"></script>
+  <script defer src="app.js?v=97-sesion-persistente" onerror="apBoot.error()"></script>
   <script defer src="ap-product-share.js?v=9-disponibilidad"></script>
   <script defer src="ap-public-catalog.js?v=24-fluidez"></script>
   <script defer src="ap-store-modules.js?v=bcc7a91f2036"></script>
@@ -259,6 +259,18 @@
     <!-- ========================================= -->
     <!-- INICIO DE SESIÓN -->
     <!-- ========================================= -->
+
+    <section id="apSessionPending" class="section" hidden aria-labelledby="apSessionTitle">
+      <div class="welcome"><div>
+        <p class="eyebrow">ACCESO SEGURO</p>
+        <h1 id="apSessionTitle">Restaurar sesión</h1>
+      </div></div>
+      <div class="metric">
+        <p role="status">Comprobando tu sesión…</p>
+        <button type="button" id="apSessionRetry" class="primary-btn">Volver a intentar</button>
+        <button type="button" id="apSessionLogout" class="secondary-btn">Cerrar sesión</button>
+      </div>
+    </section>
 
     <section id="loginSection" class="section">
 

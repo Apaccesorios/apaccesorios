@@ -6,7 +6,8 @@ const BUCKET_NAME = 'productos';
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
-  SUPABASE_KEY
+  SUPABASE_KEY,
+  { auth: { persistSession: true, autoRefreshToken: true } }
 );
 
 // ==================================================
@@ -38,6 +39,14 @@ const adminSection = document.getElementById('adminSection');
 const customerSection = document.getElementById('customerSection');
 const resetPasswordSection = document.getElementById('resetPasswordSection');
 const resetPasswordMessage = document.getElementById('resetPasswordMessage');
+const apSessionPanel = document.getElementById('apSessionPending');
+let apSessionEpoch = 0;
+let apSessionWaiting = false;
+let apSessionJob = null;
+let apExplicitLogout = false;
+let apLogoutObserved = false;
+let apRoleClosePending = false;
+
 
 const loginForm = document.getElementById('loginForm');
 const loginMessage = document.getElementById('loginMessage');
@@ -1005,6 +1014,8 @@ function ocultarTodasLasPantallas() {
   window.apCustomerInbox?.reset();
   window.apAdminStats?.reset();
   window.apCreditPayments?.stop();
+  apSessionWaiting = false;
+  if (apSessionPanel) apSessionPanel.hidden = true;
   if (loginSection) loginSection.hidden = true;
   if (registerSection) registerSection.hidden = true;
   if (adminSection) adminSection.hidden = true;
@@ -1026,6 +1037,24 @@ function showLogin(message = '', catalogueFirst = false) {
   if (loginSection) loginSection.hidden = false;
   if (loginMessage) loginMessage.textContent = useCatalogue ? '' : message;
   if (useCatalogue) { window.apPremium?.guestHome(); window.scrollTo(0, 0); }
+}
+
+function mostrarSesionPendiente(message = 'No pudimos verificar tu sesión. Revisa la conexión y vuelve a intentar; no necesitas ingresar tu contraseña otra vez.') {
+  window.apBack?.before();
+  ocultarTodasLasPantallas();
+  apSessionWaiting = true;
+  if (apSessionPanel) {
+    apSessionPanel.hidden = false;
+    apSessionPanel.querySelector('[role=status]').textContent = message;
+  }
+}
+
+// Supabase conserva y renueva el token en el dispositivo. Un fallo de red o
+// del perfil no prueba que el servidor haya revocado el acceso.
+function sesionTerminada(error) {
+  return error?.name === 'AuthSessionMissingError' ||
+    ['session_not_found','session_expired','refresh_token_not_found',
+     'refresh_token_already_used','invalid_refresh_token','user_not_found'].includes(error?.code);
 }
 
 function showRegister() {
@@ -2306,34 +2335,52 @@ registerForm?.addEventListener('submit', async (event) => {
 // OBTENER PERFIL Y DIRIGIR SEGÚN EL ROL
 // ==================================================
 
-async function dirigirSegunRol(user) {
-  const { data: profile, error: profileError } = await supabaseClient
-    .from('profiles')
-    .select('full_name, role')
-    .eq('id', user.id)
-    .single();
-
-  if (profileError || !profile) {
-    await cerrarSesionConAvisos();
-    showLogin(
-      'No se encontró el perfil de esta cuenta. Contacta al administrador.'
-    );
+async function dirigirSegunRol(user, epoch = ++apSessionEpoch) {
+  if (!user?.id || epoch !== apSessionEpoch) return;
+  let result;
+  try {
+    result = await supabaseClient.from('profiles')
+      .select('full_name, role').eq('id', user.id).single();
+  } catch {
+    if (epoch === apSessionEpoch) mostrarSesionPendiente();
     return;
   }
-
-  if (profile.role === 'admin') {
+  if (epoch !== apSessionEpoch) return;
+  const { data: profile, error: profileError } = result;
+  // No mostrar información privada hasta recibir el perfil del servidor.
+  // PGRST116 refleja una consulta singular sin una fila válida, no un fallo de red.
+  if (profileError && profileError.code !== 'PGRST116') {
+    mostrarSesionPendiente();
+    return;
+  }
+  if (profile && !profileError && profile.role === 'admin') {
     showAdmin(profile);
     return;
   }
-
-  if (profile.role === 'customer') {
+  if (profile && !profileError && profile.role === 'customer') {
     notify('Bienvenido a AP ACCESORIOS');
     showCustomer(profile,user.id);
     return;
   }
-
-  await cerrarSesionConAvisos();
-  showLogin('Esta cuenta no tiene un rol autorizado para ingresar.');
+  // Mantener la denegación de acceso para perfiles ausentes o roles inválidos.
+  // No reintentar un rol no autorizado ni concederlo desde información local.
+  const message = profile && !profileError
+    ? 'Esta cuenta no tiene un rol autorizado para ingresar.'
+    : 'No se encontró el perfil de esta cuenta. Contacta al administrador.';
+  mostrarSesionPendiente(message);
+  const retry = document.getElementById('apSessionRetry');
+  apRoleClosePending = true;
+  if (retry) retry.disabled = true;
+  try {
+    const { error } = await cerrarSesionConAvisos();
+    if (epoch === apSessionEpoch) {
+      if (error) mostrarSesionPendiente(message + ' No pudimos cerrar la sesión; reintenta al recuperar la conexión.');
+      else showLogin(message);
+    }
+  } finally {
+    apRoleClosePending = false;
+    if (retry) retry.disabled = false;
+  }
 }
 
 // ==================================================
@@ -2344,6 +2391,7 @@ if (loginForm) {
   loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
 
+    const epoch = ++apSessionEpoch;
     if (loginMessage) loginMessage.textContent = 'Verificando acceso...';
 
     const submitButton = loginForm.querySelector('button[type="submit"]');
@@ -2358,6 +2406,7 @@ if (loginForm) {
         password
       });
 
+      if (epoch !== apSessionEpoch) return;
       if (error) {
         if (loginMessage) {
           const code=error.code||'';
@@ -2372,7 +2421,7 @@ if (loginForm) {
         return;
       }
 
-      await dirigirSegunRol(data.user);
+      await dirigirSegunRol(data.user, epoch);
 
     } catch (error) {
       console.error('Error al iniciar sesión:', error);
@@ -2499,13 +2548,24 @@ if (resetPasswordForm) {
 // ==================================================
 
 async function cerrarSesion() {
-  const { error } = await cerrarSesionConAvisos();
-
-  if (error) {
-    notify('No se pudo cerrar la sesión. Revisa tu conexión e intenta de nuevo.');
-    return;
+  if (apExplicitLogout || apRoleClosePending) return;
+  apExplicitLogout = true;
+  apLogoutObserved = false;
+  ++apSessionEpoch;
+  try {
+    const { error } = await cerrarSesionConAvisos();
+    if (error && !apLogoutObserved) {
+      notify('No se pudo cerrar la sesión. Revisa tu conexión e intenta de nuevo.');
+      return;
+    }
+    if (!apLogoutObserved) limpiarSesionLocal();
+  } finally {
+    apExplicitLogout = false;
+    apLogoutObserved = false;
   }
+}
 
+function limpiarSesionLocal() {
   window.apTransfer?.reset();
   limpiarFormulario();
 
@@ -2603,6 +2663,7 @@ document.getElementById('logoutBtn')
 
 document.getElementById('customerLogoutBtn')
   ?.addEventListener('click', cerrarSesion);
+document.getElementById('apSessionLogout')?.addEventListener('click', cerrarSesion);
 
 // ==================================================
 // SUBIR FOTOGRAFÍA
@@ -7617,37 +7678,71 @@ themeButton?.addEventListener('click', () => {
 
 supabaseClient.auth.onAuthStateChange((event) => {
   if (event === 'PASSWORD_RECOVERY') {
+    ++apSessionEpoch;
     showResetPassword();
   }
-  if(event==='SIGNED_OUT'&&(cartOwner||catalogOwner))showLogin('Sesión cerrada.', true);
+  if (event === 'SIGNED_OUT') {
+    ++apSessionEpoch;
+    if (apExplicitLogout) {
+      apLogoutObserved = true;
+      limpiarSesionLocal();
+      return;
+    }
+    if (cartOwner || catalogOwner || (adminSection && !adminSection.hidden) ||
+        (customerSection && !customerSection.hidden)) limpiarSesionLocal();
+    else if (apSessionWaiting || apSessionJob || (resetPasswordSection && !resetPasswordSection.hidden))
+      showLogin('Sesión cerrada.', true);
+  }
 });
 
 // ==================================================
-// COMPROBAR SESIÓN EXISTENTE
+// COMPROBAR Y RESTAURAR SESIÓN EXISTENTE
 // ==================================================
 
-async function iniciarAplicacion() {
-  const { data, error } =
-    await supabaseClient.auth.getSession();
-
-  if (error || !data.session) {
-    showLogin('', true);
-    return;
-  }
-
-  const hash = window.location.hash;
-
-  const params = new URLSearchParams(
-    hash.replace(/^#/, '')
-  );
-
-  if (params.get('type') === 'recovery') {
-    showResetPassword();
-    return;
-  }
-
-  await dirigirSegunRol(data.session.user);
+function iniciarAplicacion() {
+  if (apSessionJob || apExplicitLogout || apRoleClosePending) return apSessionJob || Promise.resolve();
+  const epoch = ++apSessionEpoch;
+  const retry = document.getElementById('apSessionRetry');
+  if (retry) retry.disabled = true;
+  const job = (async () => {
+    let result;
+    try { result = await supabaseClient.auth.getSession(); }
+    catch {
+      if (epoch === apSessionEpoch) mostrarSesionPendiente();
+      return;
+    }
+    if (epoch !== apSessionEpoch) return;
+    const { data, error } = result;
+    if (error) {
+      if (sesionTerminada(error)) showLogin('Tu sesión ha finalizado. Vuelve a iniciar sesión.', true);
+      else mostrarSesionPendiente();
+      return;
+    }
+    if (!data?.session) {
+      showLogin('', true);
+      return;
+    }
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    if (params.get('type') === 'recovery') {
+      showResetPassword();
+      return;
+    }
+    await dirigirSegunRol(data.session.user, epoch);
+  })().finally(() => {
+    if (apSessionJob === job) apSessionJob = null;
+    if (retry) retry.disabled = false;
+  });
+  apSessionJob = job;
+  return job;
 }
+
+document.getElementById('apSessionRetry')?.addEventListener('click', () => void iniciarAplicacion());
+window.addEventListener('online', () => {
+  if (apSessionWaiting) void iniciarAplicacion();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && apSessionWaiting) void iniciarAplicacion();
+});
 
 // ==================================================
 // APEOPLE - VARIABLES GENERALES
